@@ -103,4 +103,24 @@ class DocumentEditorTest extends TestCase
         $this->assertSame('#abcdef', app(DocumentDesigns::class)->design($test)['style']['background']);
         (new TestMail())->assertSeeInHtml('background:#abcdef', false)->assertSeeInHtml('E-mail de test');
     }
+
+    public function test_a_theme_and_a_shared_look_never_change_the_page_of_a_pdf(): void
+    {
+        $this->actingAs($this->admin());
+        $pdf = app(DocumentTypes::class)->find('pdf.reservations_pages');
+        $design = $pdf->defaultDesign();
+        $design['style'] = ['orientation' => 'landscape', 'footer' => 'Feuille d\'appel', 'font' => 'times'] + $design['style'];
+        app(DocumentDesigns::class)->save($pdf, $design);
+
+        $themes = app(\App\Documents\DocumentThemes::class)->all('pdf');
+        $this->assertArrayNotHasKey('orientation', $themes[0]['style']);
+        $this->assertSame('dejavu', $themes[0]['style']['font'], 'le theme classique d un PDF garde la police des PDF');
+
+        $other = app(DocumentTypes::class)->find('pdf.reservations_list')->defaultDesign();
+        $other['style']['font'] = 'georgia';
+        $this->postJson(route('admin.documents.apply-style', 'pdf.reservations_list'), ['design' => json_encode($other)])->assertOk();
+
+        $style = app(DocumentDesigns::class)->design($pdf)['style'];
+        $this->assertSame(['georgia', 'landscape', 'Feuille d\'appel'], [$style['font'], $style['orientation'], $style['footer']]);
+    }
 }

@@ -46,13 +46,18 @@ final class RichText
      */
     public static function fill(string $html, array $variables): string
     {
-        $html = preg_replace_callback(self::VARIABLE_LINK, function (array $m) use ($variables) {
-            $url = trim((string) ($variables[$m[1]] ?? ''));
+        // Un seul passage : une valeur qui contient elle-meme `{{ ... }}` n'est jamais remplacee a son tour
+        $pattern = '/' . trim(self::VARIABLE_LINK, '/') . '|' . trim(self::VARIABLE, '/') . '/';
 
-            return 'href="' . (preg_match(self::SAFE_LINK, $url) ? e($url) : '#') . '"';
+        return preg_replace_callback($pattern, function (array $m) use ($variables) {
+            if (($m[1] ?? '') !== '') {
+                $url = trim((string) ($variables[$m[1]] ?? ''));
+
+                return 'href="' . (preg_match(self::SAFE_LINK, $url) ? e($url) : '#') . '"';
+            }
+
+            return nl2br(e((string) ($variables[$m[2]] ?? '')));
         }, $html);
-
-        return preg_replace_callback(self::VARIABLE, fn (array $m) => nl2br(e((string) ($variables[$m[1]] ?? ''))), $html);
     }
 
     /** Remplace les variables d'un texte simple ; le resultat n'est pas echappe (a echapper la ou il est place). */

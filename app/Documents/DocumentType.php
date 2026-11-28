@@ -10,6 +10,10 @@ final class DocumentType
 {
     public const MAIL = 'mail';
     public const PDF = 'pdf';
+    /** Nom d'une variable ou d'une donnee : celui qu'on ecrit `{{ nom }}` */
+    private const NAME = '/^[a-z][a-z0-9_]*$/';
+
+    private ?array $checkedDatasets = null;
 
     /**
      * @param  string  $key  identifiant (`mail.reservation_confirmed`, `presences.pdf` pour une extension)
@@ -26,19 +30,36 @@ final class DocumentType
         public readonly string $group,
         public readonly string $description,
         public readonly array $variables,
-        private array|\Closure $datasets,
+        private readonly array|\Closure $datasets,
         private readonly \Closure $defaultDesign,
         private readonly \Closure $sample,
-    ) {}
+    ) {
+        // Verifie ce qu'une extension declare : une erreur ici la desactive avec un message clair, au lieu d'une page 500
+        if (! in_array($kind, [self::MAIL, self::PDF], true)) {
+            throw new \InvalidArgumentException("Document {$key} : genre « {$kind} » inconnu (mail ou pdf).");
+        }
+        foreach ($variables as $name => $variable) {
+            if (! is_string($name) || ! preg_match(self::NAME, $name) || ! is_array($variable) || ! is_string($variable[0] ?? null) || ! is_string($variable[1] ?? null)) {
+                throw new \InvalidArgumentException("Document {$key} : variable « {$name} » invalide (nom en minuscules => [libellé, exemple]).");
+            }
+        }
+    }
 
-    /** @return array<string, array{label: string, kind: string, columns?: array<string, string>}> */
+    /**
+     * @return array<string, array{label: string, kind: string, columns?: array<string, string>}> donnees declarees (lues au premier
+     *         usage) ; une entree mal formee (extension) est ignoree
+     */
     public function datasets(): array
     {
-        if ($this->datasets instanceof \Closure) {
-            $this->datasets = ($this->datasets)();
+        if ($this->checkedDatasets === null) {
+            $declared = $this->datasets instanceof \Closure ? ($this->datasets)() : $this->datasets;
+            $this->checkedDatasets = array_filter(is_array($declared) ? $declared : [], fn ($dataset, $name) => is_string($name) && preg_match(self::NAME, $name)
+                && is_array($dataset) && is_string($dataset['label'] ?? null) && in_array($dataset['kind'] ?? null, ['details', 'table'], true)
+                && ($dataset['kind'] === 'details' || (is_array($dataset['columns'] ?? null) && array_filter($dataset['columns'], 'is_string') === $dataset['columns'])),
+                ARRAY_FILTER_USE_BOTH);
         }
 
-        return $this->datasets;
+        return $this->checkedDatasets;
     }
 
     public function defaultDesign(): array
@@ -48,7 +69,9 @@ final class DocumentType
 
     public function sample(): DocumentData
     {
-        return ($this->sample)();
+        $sample = ($this->sample)();
+
+        return $sample instanceof DocumentData ? $sample : new DocumentData();
     }
 
     /** @return array<string, array{0: string, 1: string}> variables propres au document, puis celles de tous les documents */

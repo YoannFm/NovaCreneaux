@@ -6,8 +6,8 @@ use App\Models\DocumentTheme;
 use App\Services\ActivityLogger;
 
 /**
- * Themes : styles generaux prets a l'emploi (PRESETS) et ceux enregistres par l'administrateur. Un theme ne change que
- * le style (fond, carte, police, couleurs, page) : les blocs du document restent.
+ * Themes : apparences pretes a l'emploi (PRESETS) et celles enregistrees par l'administrateur. Un theme ne change que
+ * l'apparence (fond, carte, police, couleurs) : les blocs du document et les reglages de page d'un PDF restent.
  */
 final class DocumentThemes
 {
@@ -28,11 +28,12 @@ final class DocumentThemes
     public function all(string $kind): array
     {
         $themes = [];
+        $base = DocumentStyle::look(DocumentStyle::defaults($kind));
         foreach (self::PRESETS as $id => [$name, $style]) {
-            $themes[] = ['id' => $id, 'name' => $name, 'style' => $style + DocumentStyle::DEFAULTS, 'saved' => false];
+            $themes[] = ['id' => $id, 'name' => $name, 'style' => $style + $base, 'saved' => false];
         }
         foreach (DocumentTheme::where('kind', $kind)->orderBy('name')->get() as $theme) {
-            $themes[] = ['id' => (string) $theme->id, 'name' => $theme->name, 'style' => $theme->style + DocumentStyle::DEFAULTS, 'saved' => true];
+            $themes[] = ['id' => (string) $theme->id, 'name' => $theme->name, 'style' => DocumentStyle::look($theme->style) + $base, 'saved' => true];
         }
 
         return $themes;
@@ -44,7 +45,8 @@ final class DocumentThemes
         if (DocumentTheme::where('kind', $type->kind)->count() >= self::MAX_SAVED) {
             return null;
         }
-        $theme = DocumentTheme::create(['name' => $name, 'kind' => $type->kind, 'style' => Design::normalize(['style' => $style], $type)['style']]);
+        $look = DocumentStyle::look(Design::normalize(['style' => $style], $type)['style']);
+        $theme = DocumentTheme::create(['name' => $name, 'kind' => $type->kind, 'style' => $look]);
         ActivityLogger::log('Thème de document enregistré', $name);
 
         return $theme;

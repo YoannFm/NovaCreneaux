@@ -68,7 +68,9 @@
     let caret = null;
     document.addEventListener('selectionchange', () => {
         const selection = document.getSelection();
-        const field = selection.rangeCount ? selection.anchorNode?.parentElement?.closest('[data-field][contenteditable="true"]') : null;
+        const node = selection.rangeCount ? selection.anchorNode : null;
+        // Le curseur peut etre sur un texte ou directement sur un element (champ vide)
+        const field = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('[data-field][contenteditable="true"]');
         if (field) caret = { field, range: selection.getRangeAt(0).cloneRange() };
     });
 
@@ -91,10 +93,15 @@
 
     document.addEventListener('keydown', (event) => {
         const typing = event.target.closest && event.target.closest('[data-field]');
-        if ((event.ctrlKey || event.metaKey) && !typing && (event.key === 'z' || event.key === 'y')) {
+        const key = event.key.toLowerCase();
+        if ((event.ctrlKey || event.metaKey) && key === 's') {
+            event.preventDefault(); // sinon le navigateur proposerait d'enregistrer la page
+            send({ type: 'save' });
+        } else if ((event.ctrlKey || event.metaKey) && !typing && (key === 'z' || key === 'y')) {
             event.preventDefault();
-            send({ type: 'undo', redo: event.key === 'y' || event.shiftKey });
-        } else if (!typing && selected !== null && (event.key === 'Delete' || event.key === 'Backspace')) {
+            send({ type: 'undo', redo: key === 'y' || event.shiftKey });
+        } else if (!typing && selected !== null && event.key === 'Delete') {
+            // Suppr seulement : Retour arriere, tape hors du texte par megarde, effacait tout le bloc
             event.preventDefault();
             send({ type: 'action', action: 'delete', index: selected });
         }
@@ -147,7 +154,8 @@
         });
     }
 
-    /** Bloc depose depuis la palette : place selon la hauteur du pointeur, montre par un trait. */
+    /** Bloc depose depuis la palette (type propre, voir editor.js) : place selon la hauteur du pointeur, montre par un trait. */
+    const PALETTE_TYPE = 'application/x-nc-block';
     const marker = document.createElement('div');
     marker.className = 'nc-drop-marker';
 
@@ -161,7 +169,7 @@
     }
 
     document.addEventListener('dragover', (event) => {
-        if (!editable || !event.dataTransfer.types.includes('text/plain')) return;
+        if (!editable || !event.dataTransfer.types.includes(PALETTE_TYPE)) return;
         event.preventDefault();
         const index = dropIndex(event.clientY);
         const list = blocks();
@@ -171,11 +179,11 @@
         if (!event.relatedTarget) marker.remove();
     });
     document.addEventListener('drop', (event) => {
-        const data = event.dataTransfer.getData('text/plain');
+        const blockType = event.dataTransfer.getData(PALETTE_TYPE);
         marker.remove();
-        if (!editable || !data.startsWith('nc-block:')) return;
+        if (!editable || !blockType) return;
         event.preventDefault();
-        send({ type: 'add', blockType: data.slice(9), index: dropIndex(event.clientY) });
+        send({ type: 'add', blockType, index: dropIndex(event.clientY) });
     });
 
     // ---- Messages de l'editeur ----------------------------------------------------------------------------------
@@ -197,7 +205,10 @@
             select(message.index, false);
         } else if (message.type === 'format') {
             const field = restoreSelection();
-            if (!field) return;
+            if (!field) {
+                send({ type: 'no-text' });
+                return;
+            }
             document.execCommand('styleWithCSS', false, true);
             document.execCommand(message.command, false, message.value ?? null);
             field.dispatchEvent(new Event('input', { bubbles: true }));

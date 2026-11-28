@@ -48,7 +48,6 @@ class DocumentController extends Controller
             'config' => [
                 'schema' => EditorSchema::for($type),
                 'design' => $this->designs->design($type),
-                'original' => $type->defaultDesign(),
                 'themes' => $themes->all($type->kind),
                 'urls' => [
                     'preview' => route('admin.documents.preview', $document),
@@ -69,7 +68,7 @@ class DocumentController extends Controller
         $design = $this->design($request, $type);
         $mode = RequestText::get($request, 'mode') === DocumentRenderer::FINAL ? DocumentRenderer::FINAL : DocumentRenderer::EDIT;
 
-        return response()->json(['html' => $this->renderer->render($type, $design, $type->sample(), $mode), 'design' => $design]);
+        return response()->json(['html' => $this->renderer->render($type, $design, $type->sample(), $mode)]);
     }
 
     public function update(Request $request, string $document): JsonResponse
@@ -119,7 +118,7 @@ class DocumentController extends Controller
         $type = $this->type($document);
         $count = $this->designs->applyStyleToAll($type->kind, $this->design($request, $type)['style']);
 
-        return response()->json(['message' => "Style appliqué à {$count} modèles (le contenu de chacun ne change pas)."]);
+        return response()->json(['message' => "Apparence donnée à {$count} modèles (leur contenu et leur mise en page ne changent pas)."]);
     }
 
     public function storeTheme(Request $request, string $document, DocumentThemes $themes): JsonResponse

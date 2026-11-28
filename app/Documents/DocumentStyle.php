@@ -37,6 +37,21 @@ final class DocumentStyle
     /** Style d'origine des PDF : police qui a tous les accents et symboles, texte plus petit qu'a l'ecran. */
     public const PDF_DEFAULTS = ['font' => 'dejavu', 'font_size' => 13, 'line_height' => 140, 'padding' => 0] + self::DEFAULTS;
 
+    /** Reglages propres a la page d'un PDF : un theme ou « le meme style pour tous » ne les change pas. */
+    public const PAGE_KEYS = ['paper', 'orientation', 'page_margin', 'footer', 'page_numbers'];
+
+    /** Style d'origine d'un genre de document. */
+    public static function defaults(string $kind): array
+    {
+        return $kind === DocumentType::PDF ? self::PDF_DEFAULTS : self::DEFAULTS;
+    }
+
+    /** Apparence d'un style (fond, police, couleurs...), sans les reglages de la page. */
+    public static function look(array $style): array
+    {
+        return array_diff_key($style, array_flip(self::PAGE_KEYS));
+    }
+
     /** @return array<string, array> champs utiles a ce genre de document */
     public static function fields(string $kind): array
     {

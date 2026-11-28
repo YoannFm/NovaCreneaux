@@ -9,7 +9,7 @@
 
     const config = JSON.parse(document.getElementById('document-editor-config').textContent);
     const schema = config.schema;
-    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    let csrf = document.querySelector('meta[name="csrf-token"]').content;
     const frame = root.querySelector('[data-canvas]');
     const panel = root.querySelector('[data-panel]');
     const subject = root.querySelector('#nc-subject');
@@ -21,6 +21,7 @@
     let previewRequest = 0;
     let scrollY = 0;
     let variableTarget = null; // dernier champ de texte du panneau (ou l'objet) qui a eu le focus
+    let textVersion = 0; // augmente a chaque saisie dans le document : un apercu demande avant est perime
 
     function clone(value) {
         return JSON.parse(JSON.stringify(value));
@@ -88,23 +89,48 @@
         previewTimer = setTimeout(preview, delay);
     }
 
-    function post(url, data, method = 'POST') {
+    const ERRORS = {
+        419: 'La session a expiré : reconnectez-vous dans un autre onglet, puis recommencez ici (le modèle en cours est gardé).',
+        429: 'Trop de demandes en peu de temps : attendez une minute.',
+    };
+
+    /**
+     * Envoi au serveur. Un jeton de formulaire expire (419, page restee longtemps ouverte) est renouvele en relisant la
+     * page, puis l'envoi est refait une fois : le modele en cours n'est jamais perdu.
+     */
+    function post(url, data, method = 'POST', retried = false) {
         const body = new FormData();
         for (const [key, value] of Object.entries(data)) body.append(key, value);
         if (method !== 'POST') body.append('_method', method);
         return fetch(url, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }, body })
             .then(async (response) => {
+                if (response.status === 419 && !retried && await refreshCsrf()) return post(url, data, method, true);
                 const json = await response.json().catch(() => ({}));
-                if (!response.ok) throw new Error(json.message || 'Le serveur a refusé la demande.');
+                if (!response.ok) throw new Error(ERRORS[response.status] || json.message || 'Le serveur a refusé la demande.');
                 return json;
             });
     }
 
+    /** Relit le jeton de formulaire sur la page de l'editeur ; faux si la session est fermee (page de connexion). */
+    function refreshCsrf() {
+        return fetch(window.location.href, { headers: { 'Accept': 'text/html' } })
+            .then((response) => response.ok && !response.redirected ? response.text() : '')
+            .then((html) => {
+                const token = new DOMParser().parseFromString(html, 'text/html').querySelector('meta[name="csrf-token"]')?.content;
+                if (token) csrf = token;
+                return !!token;
+            })
+            .catch(() => false);
+    }
+
     function preview() {
         const request = ++previewRequest;
+        const version = textVersion;
         post(config.urls.preview, { design: JSON.stringify(state.design), mode: state.mode })
             .then((json) => {
                 if (request !== previewRequest) return; // une demande plus recente est partie
+                // Texte saisi pendant la demande : ce rendu l'effacerait a l'ecran, on redemande avec le texte a jour
+                if (version !== textVersion) return schedulePreview(0);
                 try { scrollY = frame.contentWindow.scrollY; } catch (e) { scrollY = 0; }
                 frame.srcdoc = json.html;
             })
@@ -134,6 +160,7 @@
                 renderPanel();
                 break;
             case 'text':
+                textVersion++;
                 if (blocks[message.index]) {
                     change((design) => { design.blocks[message.index].props[message.field] = message.html; },
                         { key: 'text-' + message.index + message.field, redraw: false, panel: false });
@@ -151,10 +178,19 @@
             case 'undo':
                 undo(message.redo);
                 break;
+            case 'save':
+                commands.save();
+                break;
+            case 'no-text':
+                toast('Cliquez d\'abord dans un texte du document (ou sélectionnez des mots).', 'warning');
+                break;
         }
     });
 
     // ---- Blocs ----------------------------------------------------------------------------------------------
+
+    /** Type des donnees glissees depuis la palette (le canevas ignore tout autre glisser : texte, deplacement d'un bloc). */
+    const PALETTE_TYPE = 'application/x-nc-block';
 
     function addBlock(type, index) {
         if (!schema.blocks[type]) return;
@@ -192,7 +228,7 @@
         for (const [type, block] of Object.entries(schema.blocks)) {
             palette.append(el('button', {
                 type: 'button', class: 'nc-palette-item', draggable: 'true',
-                ondragstart: (event) => event.dataTransfer.setData('text/plain', 'nc-block:' + type),
+                ondragstart: (event) => event.dataTransfer.setData(PALETTE_TYPE, type),
                 onclick: () => addBlock(type),
             }, [el('i', { class: 'bi ' + block.icon }), el('span', { text: block.label })]));
         }
@@ -306,14 +342,17 @@
 
     /** Couleur : couleur principale, choisie, ou (selon le reglage) aucune / automatique. */
     function colorInput(id, field, value, set) {
-        const choices = { primary: 'Couleur principale', custom: 'Choisie' };
+        // Le style « primary » du document suit Parametres > E-mail ; un bloc « primary » suit la couleur principale du document
+        const sitePrimary = field.group === 'Document' && field.key === 'primary';
+        const choices = { primary: sitePrimary ? 'Couleur des e-mails (Paramètres > E-mail)' : 'Couleur principale du document', custom: 'Choisie' };
         if (field.options.allow_empty) choices[''] = 'Aucune (celle du document)';
         if (field.options.auto) choices.auto = 'Automatique (lisible)';
         const mode = /^#/.test(value) ? 'custom' : value;
         const picker = el('input', { type: 'color', class: 'form-control form-control-sm form-control-color', value: /^#/.test(value) ? value : '#333333', 'aria-label': field.label });
         const select = el('select', { class: 'form-select form-select-sm', id },
             Object.entries(choices).map(([key, text]) => el('option', { value: key, selected: key === mode, text })));
-        const primarySwatch = el('span', { class: 'nc-swatch', style: 'background:' + schema.primary, title: 'Couleur principale' });
+        const documentPrimary = /^#/.test(state.design.style.primary) ? state.design.style.primary : schema.primary;
+        const primarySwatch = el('span', { class: 'nc-swatch', style: 'background:' + (sitePrimary ? schema.primary : documentPrimary), title: choices.primary });
         const refresh = () => {
             picker.hidden = select.value !== 'custom';
             primarySwatch.hidden = select.value !== 'primary';
@@ -419,8 +458,8 @@
         for (const theme of themes) {
             const row = el('div', { class: 'd-flex align-items-center' }, [
                 el('button', {
-                    type: 'button', class: 'dropdown-item', onclick: () => change((design) => { design.style = clone(theme.style); }),
-                }, [el('span', { class: 'nc-swatch me-2', style: 'background:' + theme.style.background }), theme.name]),
+                    type: 'button', class: 'dropdown-item', onclick: () => change((design) => { Object.assign(design.style, clone(theme.style)); }),
+                }, [el('span', { class: 'nc-swatch me-2', style: 'background:' + (schema.kind === 'pdf' ? theme.style.card_background : theme.style.background) }), theme.name]),
             ]);
             if (theme.saved) {
                 row.append(actionButton('x', 'Supprimer le thème ' + theme.name, () => {
@@ -467,7 +506,7 @@
             form.remove();
         },
         'apply-all': () => {
-            if (!confirm('Donner ce style (fond, police, couleurs) à tous les modèles du même genre ? Leur contenu ne change pas.')) return;
+            if (!confirm('Donner cette apparence (fond, police, couleurs) à tous les modèles du même genre ? Leur contenu et leur mise en page ne changent pas.')) return;
             post(config.urls.applyAll, { design: JSON.stringify(state.design) }).then((json) => toast(json.message)).catch((error) => toast(error.message, 'danger'));
         },
     };
@@ -483,10 +522,11 @@
 
     document.addEventListener('keydown', (event) => {
         if (!(event.ctrlKey || event.metaKey) || ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
-        if (event.key === 'z' || event.key === 'y') {
+        const key = event.key.toLowerCase();
+        if (key === 'z' || key === 'y') {
             event.preventDefault();
-            undo(event.key === 'y' || event.shiftKey);
-        } else if (event.key === 's') {
+            undo(key === 'y' || event.shiftKey);
+        } else if (key === 's') {
             event.preventDefault();
             commands.save();
         }
@@ -497,6 +537,8 @@
         root.querySelector('[data-toasts]').append(item);
         setTimeout(() => item.remove(), 4000);
     }
+
+    document.getElementById('document-reset')?.addEventListener('submit', () => setDirty(false));
 
     renderPalette();
     renderVariables();

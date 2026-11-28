@@ -36,12 +36,16 @@ final class DocumentDesigns
         return $design;
     }
 
-    /** Donne un meme style (fond, police, couleurs...) a tous les documents d'un genre ; leurs blocs ne changent pas. */
-    public function applyStyleToAll(string $kind, mixed $style): int
+    /**
+     * Donne une meme apparence (fond, police, couleurs...) a tous les documents d'un genre ; leurs blocs et les
+     * reglages de page de chaque PDF (format, marges, pied de page) ne changent pas.
+     */
+    public function applyStyleToAll(string $kind, array $style): int
     {
         $count = 0;
         foreach ($this->types->ofKind($kind) as $type) {
-            $this->store($type, ['style' => $style] + $this->design($type));
+            $design = $this->design($type);
+            $this->store($type, ['style' => DocumentStyle::look($style) + $design['style']] + $design);
             $count++;
         }
         ActivityLogger::log('Style appliqué à tous les modèles', $kind === DocumentType::MAIL ? "{$count} e-mails" : "{$count} PDF");

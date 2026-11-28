@@ -118,4 +118,39 @@ class DocumentEngineTest extends TestCase
         $this->assertStringContainsString('href="https://exemple.fr/?a=1&amp;b=2"', \App\Documents\RichText::fill($html, ['lien' => 'https://exemple.fr/?a=1&b=2']));
         $this->assertStringContainsString('href="#"', \App\Documents\RichText::fill($html, ['lien' => 'javascript:alert(1)']));
     }
+
+    public function test_a_value_is_never_read_again_as_a_variable(): void
+    {
+        $html = \App\Documents\RichText::clean('<p><a href="{{ lien }}">x</a> {{ nom }}</p>');
+
+        $filled = \App\Documents\RichText::fill($html, ['lien' => 'https://exemple.fr/{{ nom }}', 'nom' => '{{ lien }}']);
+
+        $this->assertStringContainsString('href="https://exemple.fr/{{ nom }}"', $filled);
+        $this->assertStringContainsString('</a> {{ lien }}</p>', $filled);
+    }
+
+    public function test_a_document_key_is_taken_once_and_declarations_are_checked(): void
+    {
+        $make = fn (array $variables = [], mixed $datasets = [], ?\Closure $sample = null, string $key = 'x.y') => new \App\Documents\DocumentType($key, 'mail',
+            'X', 'X', 'X', $variables, $datasets, fn () => [], $sample ?? fn () => new DocumentData());
+
+        $refused = function (\Closure $declare): void {
+            try {
+                $declare();
+                $this->fail('déclaration acceptée');
+            } catch (\LogicException) {
+                $this->addToAssertionCount(1);
+            }
+        };
+        $refused(fn () => app(DocumentTypes::class)->register($make(key: 'mail.test')));
+        $refused(fn () => $make(['nom avec espace' => ['A', 'a']]));
+        $refused(fn () => $make(['nom' => 'pas un tableau']));
+        $refused(fn () => $make(['nom' => ['seulement le libellé']]));
+
+        $type = $make([], fn () => ['ok' => ['label' => 'Liste', 'kind' => 'details'], 'sans_genre' => ['label' => 'X'],
+            'colonnes' => ['label' => 'T', 'kind' => 'table', 'columns' => ['a' => ['pas un texte']]], 'Majuscule' => ['label' => 'X', 'kind' => 'details']],
+            fn () => 'pas des données');
+        $this->assertSame(['ok'], array_keys($type->datasets()), 'données mal formées ignorées');
+        $this->assertEquals(new DocumentData(), $type->sample());
+    }
 }
