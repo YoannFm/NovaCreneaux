@@ -2,13 +2,12 @@
 
 namespace App\Mail;
 
+use App\Documents\DocumentData;
+use App\Services\OtpService;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class MfaOtpMail extends Mailable
+class MfaOtpMail extends DocumentMail
 {
     use Queueable, SerializesModels;
 
@@ -17,13 +16,13 @@ class MfaOtpMail extends Mailable
         public readonly string $type = 'email',
     ) {}
 
-    public function envelope(): Envelope
+    protected function documentKey(): string
     {
-        return new Envelope(subject: 'Code de vérification - ' . setting('app_name', 'NovaCreneaux'));
+        return 'mail.mfa_code';
     }
 
-    public function content(): Content
+    protected function documentData(): DocumentData
     {
-        return new Content(view: 'emails.mfa-otp');
+        return new DocumentData(['code' => $this->code, 'validite' => (string) OtpService::EXPIRY_MINUTES]);
     }
 }

@@ -1,18 +1,26 @@
 <?php
+
 namespace App\Mail;
+
+use App\Documents\DocumentData;
+use App\Documents\SiteDocuments;
 use App\Models\Reservation;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
-class ReservationConfirmed extends Mailable {
+
+class ReservationConfirmed extends DocumentMail
+{
     use Queueable, SerializesModels;
+
     public function __construct(public Reservation $reservation) {}
-    public function envelope(): Envelope {
-        return new Envelope(subject: 'Réservation confirmée - '.setting('app_name','NovaCreneaux'));
+
+    protected function documentKey(): string
+    {
+        return 'mail.reservation_confirmed';
     }
-    public function content(): Content {
-        return new Content(view: 'emails.reservation-confirmed');
+
+    protected function documentData(): DocumentData
+    {
+        return SiteDocuments::reservationData($this->reservation);
     }
 }

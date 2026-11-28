@@ -61,6 +61,7 @@ class AdminNavigation
                     $this->link("Compte de l'établissement", null, 'admin.settings.sso', self::ADMIN_ONLY),
                     $this->link('Sécurité', null, 'admin.settings.security', self::ADMIN_ONLY),
                     $this->link('E-mail', null, 'admin.settings.mail', self::ADMIN_ONLY),
+                    $this->link('E-mails et PDF', null, 'admin.documents.index', self::ADMIN_ONLY, 'admin.documents.*'),
                     $this->link('Maintenance', null, 'admin.settings.maintenance', self::ADMIN_ONLY),
                     $this->link('Réservations', null, 'admin.settings.reservations', self::ADMIN_ONLY),
                     $this->link('Configuration', null, 'admin.settings.configuration.index', self::ADMIN_ONLY, 'admin.settings.configuration.*'),

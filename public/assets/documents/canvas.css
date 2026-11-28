@@ -1,0 +1,26 @@
+/* Canevas de l'editeur de modeles : reperes autour des blocs, poignee, outils, trait de depot. Jamais dans un envoi. */
+body.nc-editing { padding-bottom: 120px !important; }
+.nc-editing .nc-block { position: relative; outline: 1px dashed transparent; outline-offset: -1px; cursor: pointer; }
+.nc-editing .nc-block:hover { outline-color: #9ca3af; }
+.nc-editing .nc-block.nc-selected { outline: 2px solid #2563eb; cursor: default; z-index: 1; }
+.nc-tools {
+    display: none; position: absolute; top: 0; right: 0; transform: translateY(-100%); z-index: 2;
+    background: #2563eb; color: #fff; font: 12px/1 Arial, sans-serif; border-radius: 4px 4px 0 0; white-space: nowrap;
+}
+.nc-editing .nc-block:hover > .nc-tools { display: flex; background: #6b7280; }
+.nc-editing .nc-block.nc-selected > .nc-tools { display: flex; background: #2563eb; }
+.nc-editing .nc-block:first-child > .nc-tools { transform: none; border-radius: 0 0 0 4px; }
+.nc-tools > * { padding: 5px 7px; }
+.nc-handle { cursor: grab; user-select: none; }
+.nc-tools button { border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; }
+.nc-tools button:hover { background: rgba(255, 255, 255, .2); }
+.nc-condition {
+    position: absolute; left: 0; bottom: 0; background: #fef3c7; color: #92400e; font: 11px/1.4 Arial, sans-serif; padding: 1px 6px;
+    border-radius: 0 4px 0 0; pointer-events: none;
+}
+[data-field][contenteditable="true"] { outline: none; cursor: text; min-height: 1em; }
+[data-field][contenteditable="true"]:focus { background: rgba(37, 99, 235, .04); }
+.nc-placeholder { border: 1px dashed #9ca3af; color: #6b7280; padding: 10px; text-align: center; font: 13px Arial, sans-serif; }
+.nc-page-break { border-top: 2px dashed #9ca3af; color: #6b7280; text-align: center; font: 11px Arial, sans-serif; padding-top: 2px; }
+.nc-drop-marker { height: 4px; background: #2563eb; border-radius: 2px; margin: 2px 0; }
+.sortable-ghost { opacity: .4; }

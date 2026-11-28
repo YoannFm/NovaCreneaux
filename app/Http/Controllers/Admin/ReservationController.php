@@ -1,12 +1,13 @@
 <?php
 namespace App\Http\Controllers\Admin;
+use App\Documents\DocumentPdf;
+use App\Documents\ReservationsPdf;
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
 use App\Models\Resource;
 use App\Models\Slot;
 use App\Models\User;
 use App\Services\ActivityLogger;
-use App\Services\PdfRenderer;
 use App\Services\ReservationService;
 use App\Support\CsvCell;
 use App\Support\Customization;
@@ -16,17 +17,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use App\Support\RequestText;
 class ReservationController extends Controller {
-    /** Mises en page de l'export PDF, au choix de la personne qui exporte. */
-    public const PDF_LAYOUTS = ['list' => 'Une seule liste', 'slots' => 'Un bloc par créneau', 'pages' => 'Une page par créneau'];
-
-    public function __construct(private ReservationService $service, private PdfRenderer $pdf) {}
+    public function __construct(private ReservationService $service, private DocumentPdf $pdf) {}
 
     public function index(Request $request) {
         // La date sert aussi au nom du fichier exporte : format strict. Un filtre invalide est ignore (QueryFilters)
         $filters = QueryFilters::valid($request, [
             'date' => 'date_format:Y-m-d',
             'resource_id' => 'integer',
-            'layout' => 'in:' . implode(',', array_keys(self::PDF_LAYOUTS)),
+            'layout' => 'in:' . implode(',', array_keys(ReservationsPdf::LAYOUTS)),
         ]);
         $date = $filters['date'] ?? now()->toDateString();
         $resourceId = $filters['resource_id'] ?? null;
@@ -43,7 +41,7 @@ class ReservationController extends Controller {
             'resources' => $resources,
             'planning' => $this->planning($reservations, $resources, $resourceId),
             'total' => $reservations->count(),
-            'pdfLayouts' => self::PDF_LAYOUTS,
+            'pdfLayouts' => array_map(fn (array $layout) => $layout[1], ReservationsPdf::LAYOUTS),
         ]);
     }
 
@@ -129,22 +127,18 @@ class ReservationController extends Controller {
         return back()->with('success','Réservation supprimée.');
     }
     /**
-     * Liste a imprimer : classee par ressource, horaire du creneau puis nom. $layout (PDF_LAYOUTS) : une seule liste,
-     * un bloc par creneau, ou une page par creneau (feuille d'appel avec une case de presence).
+     * Liste a imprimer : classee par ressource, horaire du creneau puis nom. $layout (ReservationsPdf::LAYOUTS) : une
+     * seule liste, un bloc par creneau, ou une page par creneau ; chacune a son modele (Admin > Modeles).
      */
     private function exportPdf($reservations, string $date, ?Resource $resource, string $layout) {
-        ActivityLogger::log('Export PDF des réservations', $date . ($resource ? ", {$resource->name}" : '') . ($layout !== 'list' ? ', ' . mb_strtolower(self::PDF_LAYOUTS[$layout]) : ''));
+        ActivityLogger::log('Export PDF des réservations', $date . ($resource ? ", {$resource->name}" : '') . ($layout !== 'list' ? ', ' . mb_strtolower(ReservationsPdf::LAYOUTS[$layout][1]) : ''));
+        $sorted = $reservations->sortBy([
+            fn ($a, $b) => strcmp(self::sortKey($a->slot->resource->name), self::sortKey($b->slot->resource->name)),
+            fn ($a, $b) => strcmp($a->slot->start_time, $b->slot->start_time),
+            fn ($a, $b) => strcmp(self::sortKey($a->user->name), self::sortKey($b->user->name)),
+        ])->values();
 
-        return $this->pdf->download('admin.reservations.pdf', [
-            'reservations' => $reservations->sortBy([
-                fn ($a, $b) => strcmp(self::sortKey($a->slot->resource->name), self::sortKey($b->slot->resource->name)),
-                fn ($a, $b) => strcmp($a->slot->start_time, $b->slot->start_time),
-                fn ($a, $b) => strcmp(self::sortKey($a->user->name), self::sortKey($b->user->name)),
-            ])->values(),
-            'date' => Carbon::parse($date),
-            'resource' => $resource,
-            'layout' => $layout,
-        ], "reservations_{$date}.pdf");
+        return $this->pdf->download(ReservationsPdf::key($layout), ReservationsPdf::data($sorted, Carbon::parse($date), $resource, $layout), "reservations_{$date}.pdf");
     }
 
     /** Ordre alphabetique sans tenir compte des accents ni des majuscules ("Élodie" avant "Noah"). */

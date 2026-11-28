@@ -2,22 +2,20 @@
 
 namespace App\Mail;
 
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
+use App\Documents\DocumentData;
 
-/** Prevenu l'ancien titulaire : le compte n'existe plus, donc le message ne porte que des textes, pas le modele. */
-class AccountDeleted extends Mailable
+/** Prevenu l'ancien titulaire : le compte n'existe plus, donc le message recoit son nom, pas le compte. */
+class AccountDeleted extends DocumentMail
 {
     public function __construct(public string $name, public bool $byAdmin) {}
 
-    public function envelope(): Envelope
+    protected function documentKey(): string
     {
-        return new Envelope(subject: 'Votre compte a été supprimé - ' . setting('app_name', 'NovaCreneaux'));
+        return 'mail.account_deleted';
     }
 
-    public function content(): Content
+    protected function documentData(): DocumentData
     {
-        return new Content(view: 'emails.account-deleted');
+        return new DocumentData(['nom' => $this->name, 'par_administrateur' => $this->byAdmin ? 'oui' : '']);
     }
 }

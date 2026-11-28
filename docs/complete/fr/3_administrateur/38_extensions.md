@@ -67,7 +67,8 @@ Une extension est un dossier qui contient au minimum un fichier `plugin.json`. E
 - `dashboardWidget($titre, $vue, $permission, $donnees)` (API 2) : un bloc du tableau de bord, visible seulement avec la permission ;
 - `daily($nom, $fonction, 'HH:MM')` et `hourly($nom, $fonction)` (API 2) : tâches lancées par le planificateur (tâche cron du serveur) ;
 - `setting($cle)` (API 2) : valeur d'un réglage déclaré dans `plugin.json` ;
-- `userRoutes($fichier)` et `publicRoutes($fichier)` (API 3) : pages des comptes connectés et pages publiques, sous `/ext/<id>/...`, nommées `plugin.<id>....` ; les pages publiques sont limitées à 120 requêtes par minute et ne montrent rien de personnel sans jeton secret dans l'adresse.
+- `userRoutes($fichier)` et `publicRoutes($fichier)` (API 3) : pages des comptes connectés et pages publiques, sous `/ext/<id>/...`, nommées `plugin.<id>....` ; les pages publiques sont limitées à 120 requêtes par minute et ne montrent rien de personnel sans jeton secret dans l'adresse ;
+- `document($nom, $genre, $libelle, $description, $variables, $donnees, $modele, $exemples)` (API 4, NovaCreneaux 1.9.0) : un e-mail ou un PDF personnalisable dans Paramètres > E-mails et PDF, rangé sous le nom de l'extension. L'e-mail s'envoie avec une classe qui étend `App\Mail\DocumentMail`, le PDF avec `App\Documents\DocumentPdf`.
 
 Le code de l'extension appelé par le site (écouteur, bloc, tâche) est isolé : s'il échoue, l'erreur est inscrite dans le journal du serveur avec le nom de l'extension, et la réservation, le tableau de bord ou les autres tâches continuent.
 

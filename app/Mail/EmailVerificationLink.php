@@ -2,22 +2,20 @@
 
 namespace App\Mail;
 
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
+use App\Documents\DocumentData;
 
 /** Lien pour confirmer son adresse e-mail (Parametres > Securite : confirmation exigee). */
-class EmailVerificationLink extends Mailable
+class EmailVerificationLink extends DocumentMail
 {
     public function __construct(public string $name, public string $url, public int $expiresInMinutes) {}
 
-    public function envelope(): Envelope
+    protected function documentKey(): string
     {
-        return new Envelope(subject: 'Confirmer votre adresse e-mail - ' . setting('app_name', 'NovaCreneaux'));
+        return 'mail.email_verification';
     }
 
-    public function content(): Content
+    protected function documentData(): DocumentData
     {
-        return new Content(view: 'emails.email-verification');
+        return new DocumentData(['nom' => $this->name, 'lien' => $this->url, 'validite' => (string) $this->expiresInMinutes]);
     }
 }

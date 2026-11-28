@@ -1,5 +1,6 @@
 {{--
-    Modele commun des e-mails : bandeau a la couleur de Parametres > E-mail (sinon l'accent du site),
+    Gabarit des e-mails des extensions ecrites avant les modeles (API 1 a 3), garde pour elles : les e-mails du site
+    passent par App\Mail\DocumentMail (Admin > Modeles). Bandeau a la couleur de Parametres > E-mail (sinon l'accent du site),
     nom du site, contenu (sections title et content), puis la signature reglable.
     Styles en ligne : la plupart des messageries ignorent les feuilles de style.
 --}}

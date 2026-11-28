@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Documents\DocumentTypes;
+use App\Documents\SiteDocuments;
 use Illuminate\Cache\RateLimiting\Limit;
 use App\Rules\TrustedProxyList;
 use App\Support\CanonicalUrl;
@@ -16,7 +18,18 @@ use Illuminate\Validation\Rules\Password;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        // Documents personnalisables (Admin > Modeles) : ceux du site ; les extensions ajoutent les leurs au chargement
+        $this->app->singleton(DocumentTypes::class, function () {
+            $types = new DocumentTypes();
+            foreach (SiteDocuments::all() as $type) {
+                $types->register($type);
+            }
+
+            return $types;
+        });
+    }
 
     /**
      * Pages ouvertes aux visiteurs (connexion par l'etablissement, inscription, mot de passe oublie). Une classe entiere

@@ -13,7 +13,7 @@ final class SafeStyleAttributeSanitizer implements AttributeSanitizerInterface
 {
     private const PROPERTIES = [
         'color', 'background-color', 'text-align', 'font-weight', 'font-style', 'font-size', 'font-family',
-        'text-decoration', 'line-height', 'margin-left', 'padding-left', 'text-indent', 'width', 'height',
+        'text-decoration', 'text-decoration-line', 'line-height', 'margin-left', 'padding-left', 'text-indent', 'width', 'height',
         'vertical-align', 'border', 'border-collapse', 'border-color', 'border-style', 'border-width',
     ];
 

@@ -65,6 +65,20 @@ Après chaque modification, utilisez **E-mail de test** pour envoyer un message 
 
 Exemple pour une messagerie Gmail : hôte `smtp.gmail.com`, port `587`, chiffrement `tls`, identifiant = adresse complète, mot de passe = mot de passe d'application créé dans le compte Google.
 
+## Modèles des e-mails et des PDF
+
+*Paramètres > E-mails et PDF.* Chaque e-mail du site (réservation confirmée, annulée, horaire modifié, mot de passe oublié, code de vérification...) et chaque PDF (planning des réservations, et ceux des extensions actives) a son modèle. Un modèle jamais modifié garde sa présentation d'origine.
+
+**Construire un document.** L'éditeur montre le document tel qu'il sera reçu ou imprimé :
+
+- à gauche, les **blocs** à ajouter : titre, texte, bouton, bandeau de couleur, séparateur, espace, logo, deux colonnes, liste de détails, tableau de données, saut de page (PDF). Glissez-en un dans le document, ou cliquez pour l'ajouter sous le bloc choisi ;
+- au milieu, le **document** : cliquez sur un texte pour l'écrire, sélectionnez des mots pour les mettre en **gras**, *italique*, souligné, barré, en couleur ou en lien. La poignée d'un bloc (en haut à droite) le déplace ; les flèches, la copie et la croix le montent, le descendent, le dupliquent ou le suppriment ;
+- à droite, les **réglages** du bloc choisi (alignement, police, taille, couleurs, fond, bordure, côtés de la bordure, angles arrondis, marges, colonnes d'un tableau et leur ordre, lignes alternées...) ou, sans bloc choisi, ceux du document entier (fond, largeur, police, couleur principale ; format, orientation, marges et pied de page d'un PDF).
+
+**Variables.** « Insérer une variable » place dans le texte, l'objet ou un champ une valeur remplie à l'envoi, écrite entre accolades, par exemple `{{ eleve }}` ou `{{ date }}`. Un lien peut aussi viser une variable (`{{ lien }}`). Un bloc peut n'être affiché que si une variable est renseignée (ou vide) : le motif d'une annulation n'apparaît que s'il y en a un.
+
+**Aperçu, essai, thèmes.** « Aperçu » remplit le document avec des exemples. « Plus » envoie un e-mail d'essai à votre adresse, ou ouvre le PDF d'exemple. « Thèmes » applique un style prêt (classique, épuré, moderne arrondi, contraste, lettre) ou un style enregistré ; « Donner ce style à tous les e-mails » l'applique d'un coup à tous les modèles du même genre, sans toucher à leur contenu. Rien n'est enregistré avant **Enregistrer** ; « Modèle d'origine » annule toutes les modifications d'un modèle.
+
 ## Maintenance
 
 *Paramètres > Maintenance.*

@@ -2,22 +2,20 @@
 
 namespace App\Mail;
 
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
+use App\Documents\DocumentData;
 
 /** Envoye a l'ancienne adresse quand l'adresse du compte change : son titulaire peut reagir si ce n'est pas lui. */
-class EmailChanged extends Mailable
+class EmailChanged extends DocumentMail
 {
     public function __construct(public string $name, public string $newEmail) {}
 
-    public function envelope(): Envelope
+    protected function documentKey(): string
     {
-        return new Envelope(subject: 'Adresse e-mail modifiée - ' . setting('app_name', 'NovaCreneaux'));
+        return 'mail.email_changed';
     }
 
-    public function content(): Content
+    protected function documentData(): DocumentData
     {
-        return new Content(view: 'emails.email-changed');
+        return new DocumentData(['nom' => $this->name, 'nouvelle_adresse' => $this->newEmail]);
     }
 }

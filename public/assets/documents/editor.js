@@ -1,0 +1,507 @@
+/*
+ * Editeur visuel des modeles (Admin > Modeles). L'etat du modele (objet, style, blocs) vit ici ; le serveur le
+ * normalise et le dessine (route preview), affiche dans un cadre ou canvas.js gere selection, glisser-deposer et
+ * saisie du texte. Les deux cotes se parlent par messages.
+ */
+(() => {
+    const root = document.getElementById('document-editor');
+    if (!root) return;
+
+    const config = JSON.parse(document.getElementById('document-editor-config').textContent);
+    const schema = config.schema;
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+    const frame = root.querySelector('[data-canvas]');
+    const panel = root.querySelector('[data-panel]');
+    const subject = root.querySelector('#nc-subject');
+    const status = root.querySelector('[data-status]');
+
+    const state = { design: clone(config.design), selected: null, mode: 'edit', dirty: false };
+    const history = { past: [], future: [], lastKey: null, lastTime: 0 };
+    let previewTimer = null;
+    let previewRequest = 0;
+    let scrollY = 0;
+    let variableTarget = null; // dernier champ de texte du panneau (ou l'objet) qui a eu le focus
+
+    function clone(value) {
+        return JSON.parse(JSON.stringify(value));
+    }
+
+    function el(tag, attributes = {}, children = []) {
+        const node = document.createElement(tag);
+        for (const [key, value] of Object.entries(attributes)) {
+            if (key === 'text') node.textContent = value;
+            else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+            else if (value !== false && value !== null && value !== undefined) node.setAttribute(key, value === true ? '' : value);
+        }
+        for (const child of [].concat(children)) if (child) node.append(child);
+        return node;
+    }
+
+    // ---- Historique et modifications --------------------------------------------------------------------------
+
+    /**
+     * Applique une modification. $key regroupe les modifications rapides d'un meme reglage (curseur, saisie) en un
+     * seul pas d'annulation. $redraw : redessiner le document (faux pour le texte saisi dans le document lui-meme).
+     */
+    function change(mutate, { key = null, redraw = true, panel: refreshPanel = true } = {}) {
+        const now = Date.now();
+        if (!(key && key === history.lastKey && now - history.lastTime < 1000)) {
+            history.past.push(clone(state.design));
+            if (history.past.length > 100) history.past.shift();
+        }
+        history.future = [];
+        history.lastKey = key;
+        history.lastTime = now;
+        mutate(state.design);
+        setDirty(true);
+        if (refreshPanel) renderPanel();
+        if (redraw) schedulePreview();
+    }
+
+    function undo(redo = false) {
+        const from = redo ? history.future : history.past;
+        const to = redo ? history.past : history.future;
+        if (!from.length) return;
+        to.push(clone(state.design));
+        state.design = from.pop();
+        history.lastKey = null;
+        if (state.selected !== null && state.selected >= state.design.blocks.length) state.selected = null;
+        setDirty(true);
+        syncSubject();
+        renderPanel();
+        schedulePreview(0);
+    }
+
+    function setDirty(dirty) {
+        state.dirty = dirty;
+        status.textContent = dirty ? 'Modifications non enregistrées' : '';
+    }
+
+    window.addEventListener('beforeunload', (event) => {
+        if (state.dirty) event.preventDefault();
+    });
+
+    // ---- Rendu du document -------------------------------------------------------------------------------------
+
+    function schedulePreview(delay = 250) {
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(preview, delay);
+    }
+
+    function post(url, data, method = 'POST') {
+        const body = new FormData();
+        for (const [key, value] of Object.entries(data)) body.append(key, value);
+        if (method !== 'POST') body.append('_method', method);
+        return fetch(url, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' }, body })
+            .then(async (response) => {
+                const json = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(json.message || 'Le serveur a refusé la demande.');
+                return json;
+            });
+    }
+
+    function preview() {
+        const request = ++previewRequest;
+        post(config.urls.preview, { design: JSON.stringify(state.design), mode: state.mode })
+            .then((json) => {
+                if (request !== previewRequest) return; // une demande plus recente est partie
+                try { scrollY = frame.contentWindow.scrollY; } catch (e) { scrollY = 0; }
+                frame.srcdoc = json.html;
+            })
+            .catch((error) => toast(error.message, 'danger'));
+    }
+
+    function send(message) {
+        frame.contentWindow?.postMessage(Object.assign({ nc: true }, message), '*');
+    }
+
+    window.addEventListener('message', (event) => {
+        if (event.source !== frame.contentWindow || !event.data || !event.data.nc) return;
+        const message = event.data;
+        const blocks = state.design.blocks;
+        switch (message.type) {
+            case 'ready':
+                send({
+                    type: 'init', selected: state.selected, scroll: scrollY, editable: state.mode === 'edit',
+                    labels: Object.fromEntries(Object.entries(schema.blocks).map(([key, block]) => [key, block.label])),
+                });
+                break;
+            case 'focus':
+                variableTarget = null; // la prochaine variable ira dans le texte du document
+                break;
+            case 'select':
+                state.selected = message.index;
+                renderPanel();
+                break;
+            case 'text':
+                if (blocks[message.index]) {
+                    change((design) => { design.blocks[message.index].props[message.field] = message.html; },
+                        { key: 'text-' + message.index + message.field, redraw: false, panel: false });
+                }
+                break;
+            case 'move':
+                moveBlock(message.from, message.to);
+                break;
+            case 'add':
+                addBlock(message.blockType, message.index);
+                break;
+            case 'action':
+                blockAction(message.action, message.index);
+                break;
+            case 'undo':
+                undo(message.redo);
+                break;
+        }
+    });
+
+    // ---- Blocs ----------------------------------------------------------------------------------------------
+
+    function addBlock(type, index) {
+        if (!schema.blocks[type]) return;
+        const position = index ?? (state.selected === null ? state.design.blocks.length : state.selected + 1);
+        change((design) => design.blocks.splice(position, 0, { type, props: clone(schema.blocks[type].defaults) }));
+        state.selected = position;
+        renderPanel();
+    }
+
+    function moveBlock(from, to) {
+        const blocks = state.design.blocks;
+        if (from === to || to < 0 || to >= blocks.length) return;
+        change((design) => design.blocks.splice(to, 0, design.blocks.splice(from, 1)[0]));
+        state.selected = to;
+        renderPanel();
+    }
+
+    function blockAction(action, index) {
+        if (!state.design.blocks[index]) return;
+        if (action === 'up') moveBlock(index, index - 1);
+        else if (action === 'down') moveBlock(index, index + 1);
+        else if (action === 'copy') {
+            change((design) => design.blocks.splice(index + 1, 0, clone(design.blocks[index])));
+            state.selected = index + 1;
+            renderPanel();
+        } else if (action === 'delete') {
+            change((design) => design.blocks.splice(index, 1));
+            state.selected = null;
+            renderPanel();
+        }
+    }
+
+    function renderPalette() {
+        const palette = root.querySelector('[data-palette]');
+        for (const [type, block] of Object.entries(schema.blocks)) {
+            palette.append(el('button', {
+                type: 'button', class: 'nc-palette-item', draggable: 'true',
+                ondragstart: (event) => event.dataTransfer.setData('text/plain', 'nc-block:' + type),
+                onclick: () => addBlock(type),
+            }, [el('i', { class: 'bi ' + block.icon }), el('span', { text: block.label })]));
+        }
+    }
+
+    // ---- Panneau des reglages --------------------------------------------------------------------------------
+
+    function renderPanel() {
+        panel.replaceChildren();
+        const block = state.selected === null ? null : state.design.blocks[state.selected];
+        if (state.mode !== 'edit') {
+            panel.append(el('p', { class: 'text-muted small mb-0', text: 'Aperçu avec des exemples : revenez sur « Construire » pour modifier le document.' }));
+            return;
+        }
+        if (!block) {
+            panel.append(el('div', { class: 'd-flex align-items-center mb-2' }, [
+                el('h2', { class: 'h6 mb-0', text: 'Document' }),
+            ]), el('p', { class: 'small text-muted', text: 'Cliquez sur un bloc du document pour le régler. Ces réglages s\'appliquent à tout le document.' }));
+            renderFields(schema.style, state.design.style, (key, value, live) => change((design) => { design.style[key] = value; }, { key: 'style-' + key, panel: !live }));
+            return;
+        }
+
+        const info = schema.blocks[block.type];
+        const index = state.selected;
+        panel.append(el('div', { class: 'd-flex align-items-center gap-1 mb-3 flex-wrap' }, [
+            el('h2', { class: 'h6 mb-0 me-auto' }, [el('i', { class: 'bi ' + info.icon + ' me-1' }), info.label]),
+            actionButton('arrow-up', 'Monter', () => blockAction('up', index), index === 0),
+            actionButton('arrow-down', 'Descendre', () => blockAction('down', index), index === state.design.blocks.length - 1),
+            actionButton('copy', 'Dupliquer', () => blockAction('copy', index)),
+            actionButton('trash', 'Supprimer', () => blockAction('delete', index), false, 'btn-outline-danger'),
+            actionButton('x-lg', 'Fermer : réglages du document', () => { state.selected = null; send({ type: 'select', index: null }); renderPanel(); }),
+        ]));
+        if (info.fields.some((field) => field.type === 'rich')) {
+            panel.append(el('p', { class: 'small text-muted', text: 'Le texte de ce bloc s\'écrit directement dans le document.' }));
+        }
+        renderFields(info.fields, block.props, (key, value, live) => change((design) => { design.blocks[index].props[key] = value; }, { key: 'block-' + index + key, panel: !live }));
+    }
+
+    function actionButton(icon, label, onclick, disabled = false, style = 'btn-outline-secondary') {
+        return el('button', { type: 'button', class: 'btn btn-sm ' + style, title: label, 'aria-label': label, disabled, onclick }, el('i', { class: 'bi bi-' + icon }));
+    }
+
+    /** Reglages groupes (Contenu, Texte, Fond et bordure...) ; le premier groupe est ouvert. */
+    function renderFields(fields, values, onChange) {
+        const groups = {};
+        for (const field of fields) {
+            if (field.type === 'rich') continue;
+            if (field.key === 'show_when' && !values.show_if) continue;
+            (groups[field.group] ??= []).push(field);
+        }
+        Object.entries(groups).forEach(([group, list], position) => {
+            const details = el('details', { class: 'nc-group', open: position === 0 }, el('summary', { text: group }));
+            for (const field of list) details.append(renderField(field, values, onChange));
+            panel.append(details);
+        });
+    }
+
+    function renderField(field, values, onChange) {
+        const id = 'nc-field-' + field.key;
+        const value = values[field.key];
+        const wrap = el('div', { class: 'mb-2' });
+        const label = el('label', { class: 'form-label small mb-1', for: id, text: field.label });
+        const set = (newValue, live = false) => onChange(field.key, newValue, live);
+
+        switch (field.type) {
+            case 'toggle':
+                wrap.className = 'form-check form-switch mb-2';
+                wrap.append(el('input', { class: 'form-check-input', type: 'checkbox', id, checked: !!value, onchange: (e) => set(e.target.checked) }),
+                    el('label', { class: 'form-check-label small', for: id, text: field.label }));
+                return wrap;
+            case 'number':
+                wrap.append(label, numberInput(id, field, value, set));
+                return wrap;
+            case 'color':
+                wrap.append(label, colorInput(id, field, value, set));
+                return wrap;
+            case 'select':
+            case 'font':
+            case 'variable':
+            case 'dataset':
+                wrap.append(label, selectInput(id, field, value, set));
+                return wrap;
+            case 'text':
+                wrap.append(label, el('input', {
+                    type: 'text', class: 'form-control form-control-sm', id, value: value ?? '', maxlength: 500,
+                    oninput: (e) => set(e.target.value, true), onfocus: (e) => { variableTarget = e.target; }, 'data-variable-target': true,
+                }));
+                return wrap;
+            case 'columns':
+                wrap.append(label, columnsInput(values, value, set));
+                return wrap;
+        }
+        return wrap;
+    }
+
+    function numberInput(id, field, value, set) {
+        const min = field.options.min ?? 0;
+        const max = field.options.max ?? 100;
+        const number = el('input', { type: 'number', class: 'form-control form-control-sm nc-number', id, min, max, step: 1, value });
+        const range = el('input', { type: 'range', class: 'form-range', min, max, step: 1, value, 'aria-label': field.label });
+        const apply = (raw, source) => {
+            const parsed = Math.max(min, Math.min(max, parseInt(raw, 10)));
+            if (Number.isNaN(parsed)) return;
+            (source === range ? number : range).value = parsed;
+            set(parsed, true);
+        };
+        number.addEventListener('input', () => apply(number.value, number));
+        range.addEventListener('input', () => apply(range.value, range));
+        return el('div', { class: 'd-flex align-items-center gap-2' }, [range, number]);
+    }
+
+    /** Couleur : couleur principale, choisie, ou (selon le reglage) aucune / automatique. */
+    function colorInput(id, field, value, set) {
+        const choices = { primary: 'Couleur principale', custom: 'Choisie' };
+        if (field.options.allow_empty) choices[''] = 'Aucune (celle du document)';
+        if (field.options.auto) choices.auto = 'Automatique (lisible)';
+        const mode = /^#/.test(value) ? 'custom' : value;
+        const picker = el('input', { type: 'color', class: 'form-control form-control-sm form-control-color', value: /^#/.test(value) ? value : '#333333', 'aria-label': field.label });
+        const select = el('select', { class: 'form-select form-select-sm', id },
+            Object.entries(choices).map(([key, text]) => el('option', { value: key, selected: key === mode, text })));
+        const primarySwatch = el('span', { class: 'nc-swatch', style: 'background:' + schema.primary, title: 'Couleur principale' });
+        const refresh = () => {
+            picker.hidden = select.value !== 'custom';
+            primarySwatch.hidden = select.value !== 'primary';
+        };
+        select.addEventListener('change', () => { refresh(); set(select.value === 'custom' ? picker.value : select.value); });
+        picker.addEventListener('input', () => set(picker.value, true));
+        refresh();
+        return el('div', { class: 'd-flex align-items-center gap-2' }, [select, picker, primarySwatch]);
+    }
+
+    function selectInput(id, field, value, set) {
+        let options = field.options;
+        if (field.type === 'font') options = Object.assign(field.options.allow_empty ? { '': 'Celle du document' } : {}, schema.fonts);
+        if (field.type === 'variable') options = Object.assign({ '': 'Toujours afficher' }, schema.variables);
+        if (field.type === 'dataset') {
+            options = { '': 'Choisir...' };
+            for (const [key, dataset] of Object.entries(schema.datasets)) if (dataset.kind === field.options.kind) options[key] = dataset.label;
+        }
+        return el('select', { class: 'form-select form-select-sm', id, onchange: (e) => set(e.target.value) },
+            Object.entries(options).map(([key, text]) => el('option', { value: key, selected: String(key) === String(value ?? ''), text })));
+    }
+
+    /** Colonnes d'un tableau : cochees = affichees, fleches = ordre. */
+    function columnsInput(values, chosen, set) {
+        const available = schema.datasets[values.dataset]?.columns ?? {};
+        if (!Object.keys(available).length) return el('p', { class: 'small text-muted mb-0', text: 'Choisissez d\'abord les données.' });
+        const order = chosen.concat(Object.keys(available).filter((key) => !chosen.includes(key)));
+        const list = el('div', { class: 'nc-columns' });
+        order.forEach((key, position) => {
+            const shown = chosen.includes(key);
+            const toggle = () => set(shown ? chosen.filter((c) => c !== key) : chosen.concat(key));
+            const move = (delta) => {
+                const next = chosen.slice();
+                const from = next.indexOf(key);
+                if (from + delta < 0 || from + delta >= next.length) return;
+                next.splice(from + delta, 0, next.splice(from, 1)[0]);
+                set(next);
+            };
+            list.append(el('div', { class: 'd-flex align-items-center gap-1' }, [
+                el('input', { class: 'form-check-input mt-0', type: 'checkbox', id: 'nc-col-' + key, checked: shown, onchange: toggle }),
+                el('label', { class: 'small flex-grow-1', for: 'nc-col-' + key, text: available[key] }),
+                shown ? actionButton('chevron-up', 'Avant', () => move(-1), position === 0) : null,
+                shown ? actionButton('chevron-down', 'Après', () => move(1), position === chosen.length - 1) : null,
+            ]));
+        });
+        return list;
+    }
+
+    // ---- Mise en forme et variables -----------------------------------------------------------------------
+
+    root.querySelectorAll('[data-format]').forEach((button) => {
+        button.addEventListener('mousedown', (event) => event.preventDefault()); // garder la selection du document
+        button.addEventListener('click', () => {
+            const command = button.dataset.format;
+            if (command === 'link') {
+                const url = (window.prompt('Adresse du lien (https://..., mailto:..., tel:... ou une variable comme {{ lien }})', 'https://') || '').trim();
+                if (/^(https?:|mailto:|tel:)/i.test(url) || /^\{\{\s*[a-z][a-z0-9_]*\s*\}\}$/.test(url)) send({ type: 'format', command: 'createLink', value: url });
+                return;
+            }
+            send({ type: 'format', command });
+        });
+    });
+    root.querySelector('[data-format-color]').addEventListener('change', (event) => send({ type: 'format', command: 'foreColor', value: event.target.value }));
+
+    function renderVariables() {
+        const menu = root.querySelector('[data-variables]');
+        for (const [key, label] of Object.entries(schema.variables)) {
+            menu.append(el('button', {
+                type: 'button', class: 'dropdown-item', onmousedown: (event) => event.preventDefault(),
+                onclick: () => insertVariable('{{ ' + key + ' }}'),
+            }, [el('code', { text: '{{ ' + key + ' }}' }), el('span', { class: 'small text-muted ms-2', text: label })]));
+        }
+    }
+
+    /** Une variable va dans le champ du panneau qui a eu le focus en dernier, sinon dans le texte du document. */
+    function insertVariable(text) {
+        if (variableTarget && document.body.contains(variableTarget)) {
+            const input = variableTarget;
+            const start = input.selectionStart ?? input.value.length;
+            input.value = input.value.slice(0, start) + text + input.value.slice(input.selectionEnd ?? start);
+            input.dispatchEvent(new Event('input'));
+            input.focus();
+            return;
+        }
+        send({ type: 'format', command: 'insertText', value: text });
+    }
+
+    // ---- Objet de l'e-mail -------------------------------------------------------------------------------------
+
+    function syncSubject() {
+        if (subject) subject.value = state.design.subject ?? '';
+    }
+    if (subject) {
+        subject.addEventListener('input', () => change((design) => { design.subject = subject.value; }, { key: 'subject', redraw: false, panel: false }));
+        subject.addEventListener('focus', () => { variableTarget = subject; });
+    }
+
+    // ---- Themes ----------------------------------------------------------------------------------------------
+
+    function renderThemes(themes) {
+        const menu = root.querySelector('[data-themes]');
+        menu.replaceChildren(el('h6', { class: 'dropdown-header', text: 'Appliquer un thème (fond, police, couleurs)' }));
+        for (const theme of themes) {
+            const row = el('div', { class: 'd-flex align-items-center' }, [
+                el('button', {
+                    type: 'button', class: 'dropdown-item', onclick: () => change((design) => { design.style = clone(theme.style); }),
+                }, [el('span', { class: 'nc-swatch me-2', style: 'background:' + theme.style.background }), theme.name]),
+            ]);
+            if (theme.saved) {
+                row.append(actionButton('x', 'Supprimer le thème ' + theme.name, () => {
+                    if (!confirm('Supprimer le thème « ' + theme.name + ' » ?')) return;
+                    post(config.urls.themes + '/' + theme.id, {}, 'DELETE').then((json) => { renderThemes(json.themes); toast(json.message); })
+                        .catch((error) => toast(error.message, 'danger'));
+                }, false, 'btn-link text-danger'));
+            }
+            menu.append(row);
+        }
+        menu.append(el('div', { class: 'dropdown-divider' }), el('button', {
+            type: 'button', class: 'dropdown-item', onclick: () => {
+                const name = window.prompt('Nom du thème (style actuel du document)');
+                if (!name) return;
+                post(config.urls.themes, { name, design: JSON.stringify(state.design) })
+                    .then((json) => { renderThemes(json.themes); toast(json.message); })
+                    .catch((error) => toast(error.message, 'danger'));
+            },
+        }, [el('i', { class: 'bi bi-plus-lg me-2' }), 'Enregistrer le style actuel comme thème']));
+    }
+
+    // ---- Commandes -------------------------------------------------------------------------------------------
+
+    const commands = {
+        undo: () => undo(),
+        redo: () => undo(true),
+        save: () => post(config.urls.save, { design: JSON.stringify(state.design) }, 'PUT').then((json) => {
+            state.design = json.design;
+            setDirty(false);
+            syncSubject();
+            renderPanel();
+            toast(json.message);
+        }).catch((error) => toast(error.message, 'danger')),
+        test: () => post(config.urls.test, { design: JSON.stringify(state.design) })
+            .then((json) => toast(json.message)).catch((error) => toast(error.message, 'danger')),
+        // PDF du modele en cours dans un nouvel onglet (formulaire classique : le navigateur affiche le fichier)
+        pdf: () => {
+            const form = el('form', { method: 'POST', action: config.urls.pdf, target: '_blank', hidden: true }, [
+                el('input', { type: 'hidden', name: '_token', value: csrf }),
+                el('input', { type: 'hidden', name: 'design', value: JSON.stringify(state.design) }),
+            ]);
+            document.body.append(form);
+            form.submit();
+            form.remove();
+        },
+        'apply-all': () => {
+            if (!confirm('Donner ce style (fond, police, couleurs) à tous les modèles du même genre ? Leur contenu ne change pas.')) return;
+            post(config.urls.applyAll, { design: JSON.stringify(state.design) }).then((json) => toast(json.message)).catch((error) => toast(error.message, 'danger'));
+        },
+    };
+    root.querySelectorAll('[data-command]').forEach((button) => button.addEventListener('click', () => commands[button.dataset.command]()));
+
+    root.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => {
+        state.mode = button.dataset.mode;
+        root.querySelectorAll('[data-mode]').forEach((other) => other.classList.toggle('active', other === button));
+        root.classList.toggle('nc-previewing', state.mode !== 'edit');
+        renderPanel();
+        schedulePreview(0);
+    }));
+
+    document.addEventListener('keydown', (event) => {
+        if (!(event.ctrlKey || event.metaKey) || ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
+        if (event.key === 'z' || event.key === 'y') {
+            event.preventDefault();
+            undo(event.key === 'y' || event.shiftKey);
+        } else if (event.key === 's') {
+            event.preventDefault();
+            commands.save();
+        }
+    });
+
+    function toast(message, type = 'success') {
+        const item = el('div', { class: 'alert alert-' + type + ' py-2 px-3 mb-2 shadow-sm', role: 'status', text: message });
+        root.querySelector('[data-toasts]').append(item);
+        setTimeout(() => item.remove(), 4000);
+    }
+
+    renderPalette();
+    renderVariables();
+    renderThemes(config.themes);
+    syncSubject();
+    renderPanel();
+    preview();
+})();

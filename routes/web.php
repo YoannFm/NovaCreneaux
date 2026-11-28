@@ -189,6 +189,20 @@ Route::middleware(['auth','staff'])->prefix('admin')->name('admin.')->group(func
     });
 
     Route::middleware('admin')->group(function () {
+        // Modeles des e-mails et des PDF (cle du document : `mail.reservation_confirmed`)
+        Route::prefix('documents')->name('documents.')->controller(\App\Http\Controllers\Admin\DocumentController::class)
+            ->where(['document' => '[a-z0-9][a-z0-9._-]*', 'theme' => '[0-9]+'])->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{document}', 'edit')->name('edit');
+                Route::post('/{document}/preview', 'preview')->name('preview');
+                Route::put('/{document}', 'update')->name('update');
+                Route::delete('/{document}', 'destroy')->name('destroy');
+                Route::post('/{document}/pdf', 'pdf')->middleware('throttle:20,1,document-pdf')->name('pdf');
+                Route::post('/{document}/test', 'test')->middleware('throttle:6,1,document-test')->name('test');
+                Route::post('/{document}/apply-style', 'applyStyle')->name('apply-style');
+                Route::post('/{document}/themes', 'storeTheme')->name('themes.store');
+                Route::delete('/{document}/themes/{theme}', 'destroyTheme')->name('themes.destroy');
+            });
         Route::prefix('plugins')->name('plugins.')->controller(\App\Http\Controllers\Admin\PluginController::class)->where(['plugin' => '[a-z][a-z0-9-]*'])->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/refresh', 'refresh')->name('refresh');

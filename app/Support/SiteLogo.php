@@ -41,6 +41,18 @@ final class SiteLogo
         return $path === null ? null : route('site.logo', ['v' => substr(basename($path), 5, 16)]);
     }
 
+    /** Logo integre au document (data:), pour un PDF : dompdf ne lit aucune ressource distante. Null sans logo. */
+    public static function dataUri(): ?string
+    {
+        $path = self::path();
+        if ($path === null) {
+            return null;
+        }
+        $mime = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp'][pathinfo($path, PATHINFO_EXTENSION)];
+
+        return 'data:' . $mime . ';base64,' . base64_encode((string) file_get_contents($path));
+    }
+
     /** Remplace le logo ; $extension est deduite du contenu du fichier par l'appelant, jamais du nom envoye. */
     public static function store(UploadedFile $file, string $extension): void
     {

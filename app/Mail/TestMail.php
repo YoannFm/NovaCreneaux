@@ -2,23 +2,21 @@
 
 namespace App\Mail;
 
+use App\Documents\DocumentData;
 use Illuminate\Bus\Queueable;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
-class TestMail extends Mailable
+class TestMail extends DocumentMail
 {
     use Queueable, SerializesModels;
 
-    public function envelope(): Envelope
+    protected function documentKey(): string
     {
-        return new Envelope(subject: '[' . setting('app_name', 'NovaCreneaux') . '] E-mail de test');
+        return 'mail.test';
     }
 
-    public function content(): Content
+    protected function documentData(): DocumentData
     {
-        return new Content(view: 'emails.test');
+        return new DocumentData();
     }
 }

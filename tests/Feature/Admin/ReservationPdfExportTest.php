@@ -37,9 +37,9 @@ class ReservationPdfExportTest extends TestCase
     private function renderHtmlInsteadOfPdf(): void
     {
         $this->app->instance(PdfRenderer::class, new class extends PdfRenderer {
-            public function render(string $view, array $data = [], string $orientation = 'portrait'): string
+            public function renderHtml(string $html, string $paper = 'A4', string $orientation = 'portrait'): string
             {
-                return view($view, $data)->render();
+                return $html;
             }
         });
     }
@@ -84,7 +84,7 @@ class ReservationPdfExportTest extends TestCase
         $this->assertStringContainsString('Réservations du mardi 1 décembre 2026', $html);
         $this->assertStringContainsString('Toutes les ressources - 4 réservations', $html);
         $this->assertStringNotContainsString('Autre Jour', $html);
-        $this->assertMatchesRegularExpression('/CDI \(3\).*Zoé Moreau.*Élodie Durand.*Noah Thomas.*Postes informatiques \(1\).*Hugo Bernard/s', $html);
+        $this->assertMatchesRegularExpression('/>CDI <span[^>]*>\(3\).*Zoé Moreau.*Élodie Durand.*Noah Thomas.*>Postes informatiques <span[^>]*>\(1\).*Hugo Bernard/s', $html);
     }
 
     public function test_the_page_offers_the_three_layouts(): void
@@ -107,15 +107,14 @@ class ReservationPdfExportTest extends TestCase
         $this->actingAs($this->admin());
 
         $blocks = $this->export(['layout' => 'slots'])->assertOk()->getContent();
-        $this->assertMatchesRegularExpression('/1 \/ 30 places.*CDI - 08:00 - 23:00 - M1.*Zoé Moreau.*2 \/ 30 places.*CDI - 09:00 - 23:00 - M2.*Élodie Durand.*Noah Thomas/s',
-            preg_replace('/\s+/', ' ', $blocks));
-        $this->assertSame(2, substr_count($blocks, 'class="slot '));
-        $this->assertStringNotContainsString('slot-page"', $blocks);
+        $this->assertMatchesRegularExpression('/CDI - 08:00 - 23:00 - M1.*1 \/ 30 places.*Zoé Moreau.*CDI - 09:00 - 23:00 - M2.*2 \/ 30 places.*Élodie Durand.*Noah Thomas/s', $blocks);
+        $this->assertSame(2, substr_count($blocks, '<thead>'), 'un tableau par creneau');
+        $this->assertStringNotContainsString('page-break-before', $blocks);
         $this->assertStringNotContainsString('Présent', $blocks);
 
         $pages = $this->export(['layout' => 'pages'])->assertOk()->getContent();
-        $this->assertSame(1, substr_count($pages, 'slot-page"'), 'chaque creneau apres le premier commence une page');
-        $this->assertSame(2, substr_count($pages, '<th style="width:11%;">Présent</th>'));
+        $this->assertSame(1, substr_count($pages, 'page-break-before:always'), 'chaque creneau apres le premier commence une page');
+        $this->assertSame(2, substr_count($pages, '>Présent</th>'));
         $this->assertStringContainsString('Mardi 1 décembre 2026', $pages);
         $this->assertTrue(ActivityLog::where('action', 'Export PDF des réservations')->where('context', self::DATE . ', une page par créneau')->exists());
 

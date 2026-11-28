@@ -35,7 +35,7 @@ class PluginHooksTest extends TestCase
     {
         parent::setUp();
         $this->setUpPlugins();
-        config(['nova.version' => '1.8.0']);
+        config(['nova.version' => '1.9.0']);
     }
 
     protected function tearDown(): void
@@ -245,6 +245,8 @@ class PluginHooksTest extends TestCase
             'nom de tache' => fn ($p) => $p->daily('Mon Bilan', fn () => null),
             'heure' => fn ($p) => $p->daily('bilan2', fn () => null, '25:00'),
             'reglage inconnu' => fn ($p) => $p->setting('inconnu'),
+            'nom de document' => fn ($p) => $p->document('Mon Document', 'mail', 'X', 'X', [], [], fn () => [], fn () => new \App\Documents\DocumentData()),
+            'genre de document' => fn ($p) => $p->document('doc', 'word', 'X', 'X', [], [], fn () => [], fn () => new \App\Documents\DocumentData()),
         ];
         foreach ($invalid as $case => $boot) {
             try {
@@ -327,5 +329,36 @@ class PluginHooksTest extends TestCase
             $this->getJson(route('plugin.hooks.state'));
         }
         $this->getJson(route('plugin.hooks.state'))->assertStatus(429);
+    }
+
+    public function test_a_plugin_declares_its_own_email_and_pdf_templates(): void
+    {
+        $this->activate();
+        $types = app(\App\Documents\DocumentTypes::class);
+        $this->assertSame("Exemple de l'API 4", $types->find('hooks.resume')->group);
+
+        $this->actingAs($this->admin())->get(route('admin.documents.index'))->assertSee('Résumé de mes réservations')->assertSee('Liste des passages');
+        $this->get(route('admin.documents.edit', 'hooks.passages'))->assertOk();
+
+        (new \NovaPlugin\Hooks\SummaryMail('<Salle 1>'))->assertSeeInHtml('Vous avez réservé : &lt;Salle 1&gt;.', false)->assertSeeInHtml('merci de ne pas y répondre');
+        $design = $types->find('hooks.resume')->defaultDesign();
+        $design['subject'] = 'Nouveau résumé';
+        app(\App\Documents\DocumentDesigns::class)->save($types->find('hooks.resume'), $design);
+        $this->assertSame('Nouveau résumé', (new \NovaPlugin\Hooks\SummaryMail('CDI'))->envelope()->subject);
+
+        $pdf = app(\App\Documents\DocumentPdf::class)->render('hooks.passages', new \App\Documents\DocumentData([], ['passages' => \App\Documents\DocumentData::table([['nom' => 'Noah', 'heure' => '11:00']])]));
+        $this->assertStringStartsWith('%PDF-', $pdf);
+    }
+
+    public function test_a_failing_template_of_a_plugin_never_breaks_the_editor(): void
+    {
+        $this->activate();
+        Log::spy();
+        $this->registerProvider(fn ($provider) => $provider->document('panne', 'mail', 'En panne', 'X', [], [], fn () => throw new \RuntimeException('modèle cassé'),
+            fn () => throw new \RuntimeException('exemples cassés')));
+
+        $this->actingAs($this->admin())->get(route('admin.documents.edit', 'hooks.panne'))->assertOk();
+        $this->assertSame([], app(\App\Documents\DocumentTypes::class)->find('hooks.panne')->defaultDesign()['blocks']);
+        Log::shouldHaveReceived('error')->withArgs(fn ($message) => str_contains($message, 'Extension « hooks »') && str_contains($message, 'modèle cassé'));
     }
 }

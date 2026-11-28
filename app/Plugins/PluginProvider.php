@@ -2,6 +2,9 @@
 
 namespace App\Plugins;
 
+use App\Documents\DocumentData;
+use App\Documents\DocumentType;
+use App\Documents\DocumentTypes;
 use App\Events\SiteEvent;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
@@ -13,7 +16,8 @@ use Illuminate\Support\ServiceProvider;
  * Classe de base du fournisseur de services d'une extension. Fournit ce dont une extension a besoin et rien de plus :
  * - API 1 : vues, routes d'administration protegees par une de ses permissions ;
  * - API 2 : ecoute des evenements du site, blocs du tableau de bord, taches planifiees, lecture de ses reglages ;
- * - API 3 : pages des comptes connectes et pages publiques (`/ext/{id}/...`).
+ * - API 3 : pages des comptes connectes et pages publiques (`/ext/{id}/...`) ;
+ * - API 4 : e-mails et PDF personnalisables dans Admin > Modeles (document()).
  * Le code de l'extension appele par le site (ecouteur, bloc, tache) passe par PluginGuard : une erreur est inscrite dans
  * les logs et n'arrete jamais l'operation du site. Les migrations de database/migrations sont lancees par le site a
  * l'activation et a l'installation d'une mise a jour de l'extension, jamais par la mise a jour du site.
@@ -21,6 +25,7 @@ use Illuminate\Support\ServiceProvider;
 abstract class PluginProvider extends ServiceProvider
 {
     private const TASK_NAME = '/^[a-z][a-z0-9-]{0,39}$/';
+    private const DOCUMENT_NAME = '/^[a-z][a-z0-9_]{0,39}$/';
 
     protected Plugin $plugin;
 
@@ -98,6 +103,31 @@ abstract class PluginProvider extends ServiceProvider
             throw new \LogicException("Icône « {$icon} » invalide (bi-...).");
         }
         $this->app->make(PluginWidgets::class)->add($this->plugin->id, $title, $icon, $view, $this->permissionKey($permission), $data);
+    }
+
+    /**
+     * E-mail ou PDF personnalisable dans Admin > Modeles, cle `{id}.{nom}`, range sous le nom de l'extension. L'envoi
+     * passe par une classe qui etend App\Mail\DocumentMail (e-mail) ou par App\Documents\DocumentPdf (PDF).
+     * Une erreur dans les fonctions de l'extension donne un modele vide ou des exemples vides, jamais une erreur du site.
+     *
+     * @param  string  $kind  DocumentType::MAIL ou DocumentType::PDF
+     * @param  array<string, array{0: string, 1: string}>  $variables  cle => [libelle, exemple]
+     * @param  array|\Closure(): array  $datasets  listes et tableaux (voir DocumentType)
+     * @param  \Closure(): array  $defaultDesign  modele d'origine (voir App\Documents\Design ; App\Documents\MailFrame aide pour un e-mail)
+     * @param  \Closure(): DocumentData  $sample  donnees d'exemple de l'apercu
+     */
+    protected function document(string $name, string $kind, string $label, string $description, array $variables, array|\Closure $datasets,
+        \Closure $defaultDesign, \Closure $sample): void
+    {
+        if (! preg_match(self::DOCUMENT_NAME, $name) || ! in_array($kind, [DocumentType::MAIL, DocumentType::PDF], true)) {
+            throw new \LogicException("Document « {$name} » ({$kind}) invalide : nom en minuscules (a-z, 0-9, _), genre mail ou pdf.");
+        }
+        $id = $this->plugin->id;
+        $guard = fn (string $what, \Closure $code, mixed $fallback) => fn () => PluginGuard::run($id, "{$what} du document {$name}", $code, $fallback);
+        $this->app->make(DocumentTypes::class)->register(new DocumentType("{$id}.{$name}", $kind, $label, $this->plugin->name(), $description, $variables,
+            $guard('données', $datasets instanceof \Closure ? $datasets : fn () => $datasets, []),
+            $guard('modèle d\'origine', $defaultDesign, ['blocks' => []]),
+            $guard('exemples', $sample, new DocumentData())));
     }
 
     /** Tache lancee chaque jour a l'heure donnee (HH:MM, fuseau du site) par le planificateur (cron du serveur). */
