@@ -25,7 +25,7 @@ Cela fonctionne même après 11 h 30 et même si le créneau a commencé : seule
 
 1. Dans **Réservations**, choisissez la date et supprimez chaque réservation avec le motif « CDI fermé ce jour-là ».
 2. Prévenez tous les élèves avec **Notifications** (destinataires : tous les comptes).
-3. Pour éviter de nouvelles réservations ce jour-là, désactivez la ressource CDI la veille avant 17 h, puis réactivez-la le lendemain.
+3. Pour éviter de nouvelles réservations ce jour-là, désactivez la ressource CDI la veille avant 17 h, puis réactivez-la le lendemain. La désactivation n'annule rien : si l'avertissement signale des réservations restantes, retirez-les depuis le planning.
 
 Ne supprimez jamais la ressource ni ses créneaux : la suppression annule **toutes** les réservations à venir.
 
@@ -55,7 +55,7 @@ Pour une simple remarque sans conséquence, donnez plutôt un **avertissement** 
 ## Rentrée : créer les comptes des élèves
 
 1. Demandez au secrétariat ou à la vie scolaire la liste des élèves, puis préparez un fichier CSV : nom, prénom, classe, e-mail (`prenom.nom@e.rascol.net`).
-2. **Utilisateurs**, bouton **Import CSV**, choisissez le fichier. Le bilan indique les comptes créés et les lignes ignorées (adresse invalide ou déjà connue).
+2. **Utilisateurs**, bouton **Import CSV**, choisissez le fichier (un CSV enregistré depuis Excel convient). Le bilan indique les comptes créés et cite les lignes ignorées avec leur motif (adresse absente, invalide ou déjà utilisée). Si une erreur survient, aucun compte n'est créé : corrigez le fichier et recommencez.
 3. Cochez les nouveaux comptes dans la liste, puis lancez l'action groupée d'envoi d'un lien de réinitialisation du mot de passe.
 4. Chaque élève ouvre le lien reçu et choisit son mot de passe. Expliquez-leur le guide de l'élève (partie 1).
 

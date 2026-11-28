@@ -4,14 +4,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Events\UserCreated;
+use App\Events\UserDeleted;
 use App\Casts\EncryptedOrUnreadable;
 use App\Mail\EmailVerificationLink;
 use App\Mail\PasswordResetLink;
 use App\Services\ApiTokenService;
 use App\Services\ReservationService;
-use App\Services\Webhook\WebhookDispatcher;
-use App\Services\Webhook\WebhookPayload;
-use App\Support\WebhookEvent;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
@@ -145,20 +144,20 @@ class User extends Authenticatable
     }
     protected static function booted(): void
     {
-        static::created(fn (self $user) => app(WebhookDispatcher::class)->dispatch(WebhookEvent::USER_CREATED, ['user' => WebhookPayload::user($user)]));
+        static::created(fn (self $user) => event(new UserCreated($user)));
         // Tous les chemins de suppression (profil, fiche, action groupee). Ne rien renvoyer : une valeur renvoyee par un
         // ecouteur "deleting" arrete les ecouteurs suivants (et false annulerait la suppression).
         static::deleting(function (self $user): void {
-            // Places a venir liberees et annoncees aux webhooks
+            // Places a venir liberees et annoncees (evenement ReservationCancelled : webhooks et extensions)
             app(ReservationService::class)->releaseUpcomingOfDeletedAccount($user);
             // Jetons d'API : rien ne les relie au compte par une cle etrangere (relation polymorphe), ils restaient en base
             $user->tokens()->delete();
         });
-        static::deleted(fn (self $user) => app(WebhookDispatcher::class)->dispatch(WebhookEvent::USER_DELETED, [
-            'user' => WebhookPayload::user($user),
-            // Qui a supprime le compte : lui-meme, un administrateur, ou le systeme (commande, nettoyage)
-            'deleted_by' => auth()->check() ? (auth()->id() === $user->id ? 'self' : 'admin') : 'system',
-        ]));
+        static::deleted(fn (self $user) => event(new UserDeleted($user, match (true) {
+            ! auth()->check() => UserDeleted::BY_SYSTEM,
+            auth()->id() === $user->id => UserDeleted::BY_SELF,
+            default => UserDeleted::BY_ADMIN,
+        })));
     }
 
     /** Notifications affichees sur le site (`notifications()` est deja pris par le trait Notifiable de Laravel). */

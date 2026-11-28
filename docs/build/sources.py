@@ -614,7 +614,8 @@ def theme_table():
 # Titres des versions : les messages de commit sont sans accents ; corrections typographiques seulement
 ACCENTS = {'reservations': 'réservations', 'reservation': 'réservation', 'generes': 'générés', 'oublie': 'oublié', 'securite': 'sécurité',
            'cle': 'clé', 'mise a jour': 'mise à jour', 'reparee': 'réparée', 'acces': 'accès', 'role': 'rôle', 'Roles': 'Rôles',
-           'glisser-deposer': 'glisser-déposer', 'theme': 'thème', 'detail': 'détail', 'admin': 'administration'}
+           'glisser-deposer': 'glisser-déposer', 'theme': 'thème', 'detail': 'détail', 'admin': 'administration',
+           'creneaux': 'créneaux', 'modifies': 'modifiés', 'entieres': 'entières', 'Reserver': 'Réserver', 'francais': 'français'}
 
 AREAS = [('app/Services/Webhook', 'webhooks'), ('app/Services/Backup', 'sauvegardes'), ('app/Services/Update', 'mises à jour'),
          ('app/Plugins', 'extensions'), ('app/Http/Controllers/Api', 'API'), ('app/Http/Controllers/Admin', 'administration'),
@@ -690,6 +691,14 @@ SUMMARY = {
     'v1.6.11': "Export PDF du planning au choix : une seule liste, un bloc par créneau, ou une page par créneau (feuille d'appel avec une case de présence).",
     'v1.6.10': "Connexion avec le compte de l'établissement (OpenID Connect ou CAS). Export, import et modèles de configuration (ressources, créneaux, rôles, textes). Mises à jour plus sûres : arrêt si la sauvegarde de la base échoue, nouvel essai des migrations, retour à la version précédente avec la base d'avant la mise à jour. Le compte est verrouillé pendant une réservation, pour que deux demandes simultanées ne dépassent pas les limites du rôle.",
     'v1.6.9': "Les adresses e-mail sont enregistrées en minuscules : « Lea.Martin@... » et « lea.martin@... » sont le même compte. Les adresses existantes sont converties à la mise à jour.",
+    'v1.6.12': "Correctifs de sécurité et mise à jour des dépendances (composants Symfony, dont le nettoyage du HTML).",
+    'v1.6.13': "Pages de vérification de l'adresse, de confirmation du mot de passe, d'inscription et de double authentification en français, au format des autres pages ; e-mail de vérification en français. Éditeur de texte en français. L'assistant d'installation vérifie aussi les extensions PHP utilisées par les mises à jour, les signatures et le nettoyage du HTML.",
+    'v1.6.14': "La description du site devient la balise meta description des pages publiques (texte simple). Les réglages inutilisés « Langue » et « Mots-clés » sont retirés.",
+    'v1.6.15': "Pages d'erreur (403, 404, 405, 419, 429, 500, 503) et messages de validation entièrement en français ; page de maintenance au même format.",
+    'v1.6.16': "Assistant d'installation accessible même sans base joignable. Date de réservation au format strict. Désactiver un compte libère ses places à venir. Import CSV d'Excel (point-virgule, Windows-1252, motif de chaque ligne ignorée, tout ou rien). Ressources et créneaux supprimés gardés pour l'historique. Statut d'administrateur aligné sur le rôle, dernier administrateur protégé. Secret de l'application d'authentification chiffré. Mot de passe demandé pour changer d'adresse e-mail. Nom, adresse et classe verrouillables dans le profil. Bouton Réserver qui annonce la raison d'un refus.",
+    'v1.6.17': "Chacun choisit les e-mails facultatifs qu'il reçoit. Un changement d'horaire de créneau prévient les personnes inscrites ; une capacité trop basse est signalée sans rien annuler. Logo gardé hors du dossier public et servi à l'adresse /logo. Un code de l'application d'authentification ne sert qu'une fois.",
+    'v1.6.18': "Adresses des pages normalisées avant le contrôle d'unicité, rôles vérifiés. Filtres invalides des listes ignorés avec un avertissement, sans redirection. Textes trop longs du journal raccourcis au lieu d'être perdus.",
+    'v1.6.19': "Mot de passe demandé pour ajouter une méthode de double authentification, codes de récupération à usage unique. Limites de débit par personne : une classe entière peut se connecter depuis la même adresse IP. Le personnel ne voit que les comptes qu'il gère (listes, exports, notifications, tableau de bord). Sanctions conservées après la suppression du compte qui les a données. Heures lues de MySQL normalisées. Changements de sécurité, de barre de navigation et de couleurs inscrits au journal.",
 }
 
 

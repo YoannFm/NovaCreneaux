@@ -28,10 +28,8 @@ class SlotController extends Controller {
             $warned = $reservations->notifyRescheduled($slot, $previousStart, $previousEnd);
             $message .= $warned > 0 ? " {$warned} personne(s) ayant réservé ont été prévenues du nouvel horaire." : '';
         }
-        $deactivated = $wasActive && !$slot->is_active ? $reservations->countUpcomingForSlots([$slot->id]) : 0;
-        $warning = $deactivated > 0
-            ? "Créneau désactivé : {$deactivated} réservation(s) à venir sont conservées et les personnes n'ont pas été prévenues. Retirez-les depuis le planning si besoin."
-            : $this->overbookedWarning($slot);
+        $kept = ReservationService::keptNote($wasActive && !$slot->is_active ? $reservations->countUpcomingForSlots([$slot->id]) : 0);
+        $warning = $kept !== null ? "Créneau désactivé : {$kept}" : $this->overbookedWarning($slot);
 
         return redirect()->route('admin.slots.index',$resource)->with('success', $message)->with('warning', $warning);
     }

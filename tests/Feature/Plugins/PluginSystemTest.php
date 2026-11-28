@@ -95,8 +95,8 @@ class PluginSystemTest extends TestCase
 
     public function test_the_plugin_requirements_are_checked(): void
     {
-        $this->installFixture(edit: fn (array $m) => ['api' => 2] + $m);
-        $this->assertStringContainsString("API 2", (string) $this->app->make(PluginManager::class)->unusable($this->app->make(PluginManager::class)->find('hello')));
+        $this->installFixture(edit: fn (array $m) => ['api' => PluginManager::API_VERSION + 1] + $m);
+        $this->assertStringContainsString('API ' . (PluginManager::API_VERSION + 1), (string) $this->app->make(PluginManager::class)->unusable($this->app->make(PluginManager::class)->find('hello')));
 
         $this->installFixture('hello', edit: fn (array $m) => ['requires_nova' => '9.0.0'] + $m);
         $this->assertStringContainsString('NovaCreneaux 9.0.0', (string) $this->app->make(PluginManager::class)->unusable($this->app->make(PluginManager::class)->find('hello')));

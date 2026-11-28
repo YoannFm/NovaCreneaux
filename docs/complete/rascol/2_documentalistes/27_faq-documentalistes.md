@@ -24,6 +24,9 @@ Gardez celui qui porte ses réservations et supprimez l'autre. Depuis la version
 **Un élève suspendu peut-il venir à ses réservations déjà prises ?**
 Oui : la suspension bloque les nouvelles réservations, sans annuler les anciennes. Supprimez-les depuis le planning si nécessaire.
 
+**Je ne vois pas la corbeille sur une réservation.**
+La séance est terminée : elle reste dans l'historique. Ou la réservation appartient à un membre du personnel, que seul un administrateur peut retirer.
+
 **J'ai supprimé un créneau par erreur.**
 Les réservations à venir de ce créneau ont été annulées : leur nombre s'est affiché après la suppression, et chaque élève concerné a reçu un e-mail et une notification avec le motif. **Activité** note la suppression du créneau, mais pas la liste des élèves. Recréez le créneau, puis prévenez les élèves (**Notifications**) pour qu'ils réservent à nouveau.
 

@@ -21,8 +21,13 @@ use Illuminate\Support\Facades\Artisan;
  */
 class PluginManager
 {
-    /** Numero de l'API des extensions : a incrementer si une version casse leurs points d'accroche. */
-    public const API_VERSION = 1;
+    /**
+     * Numero de l'API des extensions : a incrementer quand une version ajoute, change ou retire un point d'accroche.
+     * MIN_API_VERSION monte seulement quand une version retire ou change un point d'accroche (les extensions plus
+     * anciennes sont alors refusees). 2 : evenements, blocs du tableau de bord, reglages, taches planifiees.
+     */
+    public const API_VERSION = 2;
+    public const MIN_API_VERSION = 1;
     public const SIGNATURE_FILE = '.nova-signed';
 
     /** @var array<string, Plugin> */
@@ -56,6 +61,12 @@ class PluginManager
     public function find(string $id): ?Plugin
     {
         return $this->all()[$id] ?? null;
+    }
+
+    /** Extension chargee dans cette requete (active et sans erreur), sans relire le dossier des extensions. */
+    public function loaded(string $id): ?Plugin
+    {
+        return $this->loaded[$id] ?? null;
     }
 
     /** Charge les extensions actives : appele une fois au demarrage, avant le demarrage des fournisseurs. */
@@ -122,8 +133,9 @@ class PluginManager
     /** Verifie la version de l'API des extensions et celle de NovaCreneaux demandee par un manifeste valide. */
     public function incompatibility(Plugin $plugin): ?string
     {
-        if ($plugin->manifest['api'] !== self::API_VERSION) {
-            return "Cette extension vise l'API {$plugin->manifest['api']} des extensions ; ce site utilise l'API " . self::API_VERSION . '.';
+        $api = $plugin->manifest['api'];
+        if ($api < self::MIN_API_VERSION || $api > self::API_VERSION) {
+            return "Cette extension vise l'API {$api} des extensions ; ce site accepte les API " . self::MIN_API_VERSION . ' à ' . self::API_VERSION . '.';
         }
         $required = $plugin->manifest['requires_nova'];
         if ($required !== null && version_compare((string) config('nova.version'), $required, '<')) {

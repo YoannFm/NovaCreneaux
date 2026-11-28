@@ -38,7 +38,9 @@ Un rôle a :
 | Accès à l'API | Autorise les comptes de ce rôle à créer des jetons d'API (chapitre [[n integrations]]). Coché par défaut. |
 | Permissions | Cases à cocher, voir le tableau ci-dessous. |
 
-Un nouveau rôle reprend les limites de réservation du rôle `user`, à ajuster ensuite dans **Paramètres > Réservations**. La liste des rôles s'ordonne par glisser-déposer. Un rôle ne peut être supprimé que s'il n'est plus attribué à aucun compte.
+Un nouveau rôle reprend les limites de réservation du rôle `user`, à ajuster ensuite dans **Paramètres > Réservations**. La liste des rôles s'ordonne par glisser-déposer. Un rôle ne peut être supprimé que s'il n'est plus attribué à aucun compte, et s'il ne donne pas accès à une page restreinte : une page restreinte sans rôle s'ouvrirait à tous les comptes connectés, il faut donc d'abord retirer le rôle de ces pages.
+
+Le statut d'administrateur vient du rôle. Retirer ce statut à un rôle le retire aussitôt à tous ses comptes. Le site refuse de le retirer si aucun autre compte actif n'est administrateur, et refuse de même de retirer le rôle d'administrateur au dernier administrateur actif : un administrateur désactivé ne compte pas, puisqu'il ne peut plus entrer.
 
 > **Exemple : un rôle « Délégué » pour les élèves élus.** Créez le rôle `delegue`, libellé « Délégué », sans permission (ce sont des élèves). Dans **Paramètres > Réservations**, donnez-lui 3 réservations par jour au lieu de 2. Attribuez-le aux délégués depuis leur fiche. Ils réservent comme les autres élèves, avec une limite plus large, sans entrer dans l'administration.
 >

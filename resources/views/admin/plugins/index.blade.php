@@ -51,6 +51,9 @@
                         </td>
                         <td class="text-end text-nowrap">
                             @if($plugin->enabled)
+                                @if($plugin->settings() !== [])
+                                    <a href="{{ route('admin.plugins.settings', $plugin->id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-sliders"></i> Réglages</a>
+                                @endif
                                 <form method="POST" action="{{ route('admin.plugins.disable', $plugin->id) }}" class="d-inline">@csrf
                                     <button class="btn btn-sm btn-outline-secondary">Désactiver</button></form>
                             @else

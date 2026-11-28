@@ -41,15 +41,17 @@ Quand vous réservez, le site contrôle successivement les points suivants. Il s
 
 1. **Suspension.** Un compte suspendu ne peut pas réserver.
 2. **Disponibilité.** Le créneau et le CDI doivent être ouverts aux réservations.
-3. **Date passée.** Impossible de réserver un jour passé.
-4. **Jour fermé.** Pas de réservation le mercredi, le samedi et le dimanche.
-5. **Aujourd'hui après 11 h 30.** Les réservations du jour même sont fermées.
-6. **Trop tôt.** Le jour demandé n'est pas encore ouvert (il s'ouvre à 17 h).
-7. **Créneau commencé.** Pour le jour même, un créneau déjà commencé n'est plus réservable.
-8. **Limite par jour** de votre rôle.
-9. **Limite par semaine** de votre rôle (du lundi au dimanche).
-10. **Créneau complet** : plus aucune place.
-11. **Déjà réservé** : vous avez déjà ce créneau à cette date.
+3. **Déjà réservé** : vous avez déjà ce créneau à cette date.
+4. **Date passée.** Impossible de réserver un jour passé.
+5. **Jour fermé.** Pas de réservation le mercredi, le samedi et le dimanche.
+6. **Aujourd'hui après 11 h 30.** Les réservations du jour même sont fermées.
+7. **Trop tôt.** Le jour demandé n'est pas encore ouvert (il s'ouvre à 17 h).
+8. **Créneau commencé.** Pour le jour même, un créneau déjà commencé n'est plus réservable.
+9. **Limite par jour** de votre rôle.
+10. **Limite par semaine** de votre rôle (du lundi au dimanche).
+11. **Créneau complet** : plus aucune place.
+
+La page **Réserver** fait les mêmes contrôles avant le clic : le bouton d'un créneau non réservable affiche la raison (« Réservé », « Complet », « Commencé », « Limite atteinte », « Suspendu », « Fermé »), et le survol du créneau donne le message complet.
 
 ## Les limites de votre compte
 
@@ -88,3 +90,7 @@ Pour une suspension, le message donne aussi la date de fin et le motif. Pour une
 | Réservation faite (par vous ou par un documentaliste pour vous) | oui, confirmation | non |
 | Réservation annulée par vous | oui | non |
 | Réservation annulée par un documentaliste | oui, avec le motif | oui |
+| Créneau supprimé, ou compte désactivé | oui, avec le motif | oui |
+| Horaire d'un créneau réservé modifié | oui, ancien et nouvel horaire | oui |
+
+Vous pouvez refuser ces e-mails dans **Mon profil > E-mails** ; la notification sur le site reste toujours. Les e-mails de sécurité (mot de passe oublié, codes de connexion, changement d'adresse) partent toujours.

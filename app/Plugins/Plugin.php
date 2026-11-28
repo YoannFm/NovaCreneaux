@@ -35,6 +35,12 @@ final class Plugin
         return $this->manifest['permissions'] ?? [];
     }
 
+    /** @return array<string, array> reglages declares dans plugin.json (voir Manifest), par cle */
+    public function settings(): array
+    {
+        return $this->manifest['settings'] ?? [];
+    }
+
     public function hasMigrations(): bool
     {
         return (glob($this->path . '/database/migrations/*.php') ?: []) !== [];

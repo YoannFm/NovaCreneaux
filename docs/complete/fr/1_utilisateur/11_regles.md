@@ -13,16 +13,20 @@ Ce chapitre explique précisément ce que le site vérifie avant d'accepter ou d
 Quand une personne réserve un créneau pour une date, le site contrôle successivement les points suivants. Il s'arrête au premier refus.
 
 1. **Suspension.** Un compte suspendu ne peut pas réserver. Le message donne la date de fin (ou « définitivement ») et le motif, puis « Pour toute question, contactez ... ».
-2. **Disponibilité.** Le créneau et sa ressource doivent être actifs.
-3. **Date passée.** Impossible de réserver hier.
-4. **Jour de fermeture.** La ressource doit être ouverte ce jour de la semaine.
-5. **Aujourd'hui après la fermeture.** Pour le jour même, les réservations ferment à l'heure de fermeture de la ressource.
-6. **Fenêtre à l'avance.** La date ne doit pas dépasser la limite « à l'avance » du rôle. Le jour le plus lointain ne s'ouvre qu'à l'heure d'ouverture de la ressource (voir l'exemple ci-dessous).
-7. **Créneau commencé.** Pour le jour même, un créneau déjà commencé n'est plus réservable.
-8. **Limite par jour** du rôle : nombre de réservations déjà prises par ce compte à cette date.
-9. **Limite par semaine** du rôle : réservations du lundi au dimanche de la semaine visée.
-10. **Créneau complet** : plus aucune place.
-11. **Doublon** : le compte a déjà réservé ce créneau à cette date.
+2. **Disponibilité.** Le créneau et sa ressource doivent être actifs (et ne pas avoir été supprimés).
+3. **Doublon** : le compte a déjà réservé ce créneau à cette date. Ce contrôle passe avant les limites : une réservation déjà faite compte dans la limite du jour, mais c'est le doublon qu'il faut signaler.
+4. **Date passée.** Impossible de réserver hier.
+5. **Jour de fermeture.** La ressource doit être ouverte ce jour de la semaine.
+6. **Aujourd'hui après la fermeture.** Pour le jour même, les réservations ferment à l'heure de fermeture de la ressource.
+7. **Fenêtre à l'avance.** La date ne doit pas dépasser la limite « à l'avance » du rôle. Le jour le plus lointain ne s'ouvre qu'à l'heure d'ouverture de la ressource (voir l'exemple ci-dessous).
+8. **Créneau commencé.** Pour le jour même, un créneau déjà commencé n'est plus réservable.
+9. **Limite par jour** du rôle : nombre de réservations déjà prises par ce compte à cette date.
+10. **Limite par semaine** du rôle : réservations du lundi au dimanche de la semaine visée.
+11. **Créneau complet** : plus aucune place.
+
+La date doit être un jour écrit sous la forme `AAAA-MM-JJ` : une date suivie d'une heure ou d'un autre texte est refusée, pour que toutes les règles portent sur le même jour.
+
+La page de réservation applique les mêmes règles avant même le clic : le bouton de chaque créneau affiche « Réserver », ou la raison du refus (« Réservé », « Complet », « Commencé », « Limite atteinte », « Suspendu », « Fermé ») et n'est alors pas cliquable. En survolant le créneau, on lit le message complet, par exemple le motif et la date de fin d'une suspension.
 
 Le créneau est verrouillé pendant l'enregistrement : deux demandes simultanées ne peuvent pas dépasser la capacité.
 
@@ -77,5 +81,9 @@ Deux codes ont un second message : `banned` existe aussi en version datée (« s
 | Réservation créée (par vous ou par le personnel pour vous) | oui, confirmation | non |
 | Réservation annulée par vous | oui | non |
 | Réservation annulée par le personnel | oui, avec le motif | oui |
+| Créneau supprimé, ou compte désactivé (séances à venir annulées) | oui, avec le motif | oui |
+| Horaire d'un créneau réservé modifié (séances à venir) | oui, ancien et nouvel horaire | oui |
+
+Chacun peut refuser ces e-mails dans **Mon profil > E-mails** (chapitre [[n guide-utilisateur]]). La notification sur le site, elle, est toujours envoyée. Les e-mails de sécurité (mot de passe oublié, confirmation de l'adresse, codes de connexion, changement d'adresse, suppression du compte) partent toujours.
 
 Si l'envoi d'un e-mail échoue, la réservation ou l'annulation est quand même enregistrée.

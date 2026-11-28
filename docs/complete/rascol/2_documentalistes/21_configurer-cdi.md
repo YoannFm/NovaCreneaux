@@ -15,7 +15,7 @@ Ce chapitre décrit les réglages qui définissent quand et comment les élèves
 | Ouverture d'un nouveau jour | **17:00** | Chaque jour à cette heure, une journée de plus devient réservable, dans la limite « Réservation à l'avance » du rôle. |
 | Heure fermeture (jour J) | **11:30** | Après cette heure, on ne réserve plus pour le jour même. |
 | Jours fermes | **Mer, Sam, Dim** | Jours sans aucune réservation. |
-| Ressource active | activée | Désactivée, la ressource disparaît de la page de réservation, sans annuler les réservations déjà prises. |
+| Ressource active | activée | Désactivée, la ressource disparaît de la page de réservation, sans annuler les réservations déjà prises : un avertissement en donne le nombre, et les élèves ne sont pas prévenus. |
 
 **Effet de ces réglages.** Les élèves réservent la veille à partir de 17 h, et le jour même jusqu'à 11 h 30. Pour le lundi, les réservations ouvrent le dimanche à 17 h. Le calendrier complet est au chapitre [[n regles]].
 
@@ -40,7 +40,9 @@ Chaque créneau est une plage horaire avec un nombre de places. Il revient chaqu
 
 Comme les réservations du jour même ferment à 11 h 30, avant le premier créneau, les élèves réservent en pratique la veille à partir de 17 h ou le matin même avant 11 h 30.
 
-**Attention :** supprimer un créneau, ou la ressource CDI, **annule toutes les réservations à venir** de ce créneau et prévient les élèves. Pour une fermeture temporaire, désactivez plutôt.
+**Modifier un créneau.** Changer son heure de début ou de fin prévient chaque élève qui l'a réservé pour une séance à venir (e-mail et notification « Horaire modifié », avec l'ancien et le nouvel horaire). Baisser la capacité sous le nombre d'élèves déjà inscrits n'annule rien : un avertissement liste les jours en surnombre, et c'est à vous de choisir qui retirer depuis le planning.
+
+**Attention :** supprimer un créneau, ou la ressource CDI, **annule toutes les réservations à venir** de ce créneau et prévient les élèves. Les séances passées restent dans l'historique. Pour une fermeture temporaire, désactivez plutôt.
 
 ## Les limites des élèves
 

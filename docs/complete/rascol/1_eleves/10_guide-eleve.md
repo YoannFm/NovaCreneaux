@@ -8,7 +8,7 @@ Ouvrez l'adresse du site de réservation du CDI, `https://cdi.rascol.net`. Saisi
 
 - L'adresse e-mail ne tient pas compte des majuscules : `Lea.Martin@e.rascol.net` et `lea.martin@e.rascol.net` désignent le même compte.
 - Après **5 essais** de connexion manqués, le formulaire bloque les tentatives pendant un court moment.
-- Un compte désactivé par les documentalistes ne peut plus se connecter.
+- Un compte désactivé par les documentalistes ne peut plus se connecter : le site affiche « Votre compte est désactivé. »
 - La connexion se fait uniquement avec l'adresse e-mail et le mot de passe du site : la connexion avec le compte de l'ENT n'est pas activée.
 
 ## Votre premier mot de passe
@@ -53,15 +53,15 @@ La capture vient du site du CDI (`cdi.rascol.net`), sur un écran de largeur moy
 
 **Quand peut-on réserver ?** Au CDI, chaque jour à **17 h**, la journée suivante s'ouvre aux réservations. Le jour même, on peut réserver jusqu'à **11 h 30**, juste avant le premier créneau de midi. Le CDI est fermé aux réservations le **mercredi**, le **samedi** et le **dimanche**. Le chapitre suivant détaille ces horaires jour par jour.
 
-Si la réservation est refusée, un message en donne la raison : créneau complet, limite atteinte, réservations pas encore ouvertes, compte suspendu... Le chapitre [[n regles]] explique chaque message.
+Quand un créneau n'est pas réservable, son bouton le dit déjà (« Complet », « Réservé », « Limite atteinte », « Suspendu »...) ; en survolant le créneau, vous lisez la raison complète. Si la réservation est refusée au moment du clic, un message en donne la raison. Le chapitre [[n regles]] explique chaque message.
 
 ## Mes réservations
 
-**Mes réservations** liste toutes vos réservations, des plus récentes aux plus anciennes : date, créneau, date de la réservation. Les réservations passées sont marquées « Passée ».
+**Mes réservations** liste toutes vos réservations, des plus récentes aux plus anciennes : date, créneau, date de la réservation. Une séance en cours est marquée « En cours », une séance terminée « Passée ».
 
 Vous ne pouvez plus venir ? **Annulez** pour libérer la place pour un autre élève. L'annulation est possible avant le début du créneau, et jusqu'à l'heure limite indiquée sur la ligne si un délai d'annulation est réglé. Un e-mail confirme l'annulation.
 
-Si un documentaliste annule une de vos réservations, vous recevez un e-mail et une notification sur le site, avec le motif.
+Si un documentaliste annule une de vos réservations, vous recevez un e-mail et une notification sur le site, avec le motif. Si l'horaire d'un créneau réservé change, vous êtes prévenu de la même façon (« Horaire modifié »).
 
 ## Notifications
 
@@ -71,7 +71,8 @@ La cloche en haut de la page signale les messages non lus : informations du CDI,
 
 **Mon profil** regroupe :
 
-- **Informations personnelles** : nom complet et adresse e-mail. Le changement de nom peut être désactivé.
+- **Informations personnelles** : nom complet, adresse e-mail et classe. Un champ peut être verrouillé par le CDI. Changer d'adresse demande votre mot de passe actuel, et l'ancienne adresse est prévenue.
+- **E-mails** : choisissez les e-mails facultatifs que vous recevez (confirmations, annulations, changements d'horaire). La cloche du site reste toujours active.
 - **Mot de passe** : saisissez le mot de passe actuel, puis le nouveau deux fois. Vos autres sessions ouvertes (par exemple sur un autre appareil) sont alors fermées.
 - **Préférences de thème** : clair, sombre ou celui de l'appareil. Le bouton soleil ou lune en haut de la page change aussi le thème.
 - **Double authentification** : voir plus bas.
@@ -88,6 +89,6 @@ La double authentification ajoute une vérification après le mot de passe : mê
 | Code par SMS | Proposé seulement si un fournisseur SMS est configuré. |
 | Clé physique | Clé de sécurité ou capteur de l'appareil (empreinte, visage). |
 
-À l'activation de l'application, le site affiche [[mfa recovery]] **codes de récupération**. Notez-les : chacun permet une connexion si vous perdez votre téléphone. Après [[mfa max]] codes faux, il faut attendre [[mfa decay]] minutes.
+À l'activation de l'application, le site affiche [[mfa recovery]] **codes de récupération**. Notez-les : chacun permet une seule connexion si vous perdez votre téléphone. Ajouter une méthode demande votre mot de passe, et un code de l'application ne sert qu'une fois. Après [[mfa max]] codes faux, il faut attendre [[mfa decay]] minutes.
 
 Si vous avez perdu tous vos moyens de connexion, venez au CDI : un documentaliste peut désactiver votre double authentification.

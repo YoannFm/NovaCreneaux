@@ -11,8 +11,11 @@ namespace App\Plugins;
  *   "authors": ["..."], "url": "https://...",
  *   "autoload": {"NovaPlugin\Stats\": "src/"}, "providers": ["NovaPlugin\Stats\StatsProvider"],
  *   "permissions": {"voir": "Voir les statistiques"},
- *   "menu": [{"label": "Statistiques", "icon": "bi-graph-up", "route": "admin.plugin.stats.index", "permission": "voir"}]
+ *   "menu": [{"label": "Statistiques", "icon": "bi-graph-up", "route": "admin.plugin.stats.index", "permission": "voir"}],
+ *   "settings": {"semaines": {"label": "Semaines affichées", "type": "number", "default": 4, "min": 1, "max": 52}}
  * }
+ *
+ * `settings` (API 2) : reglages modifiables dans Admin > Extensions, types text, number, boolean et select (`options`).
  */
 final class Manifest
 {
@@ -22,6 +25,8 @@ final class Manifest
     public const NAMESPACE_ROOT = 'NovaPlugin\\';
     /** Valeur de `permission` d'une entree de menu reservee aux administrateurs. */
     public const ADMIN_ONLY = 'admin';
+    public const SETTING_TYPES = ['text', 'number', 'boolean', 'select'];
+    public const SETTING_TEXT_MAX = 255;
 
     /** @return array{manifest: ?array, problems: list<string>} le manifeste n'est rendu que s'il est valide */
     public static function parse(string $json): array
@@ -69,6 +74,9 @@ final class Manifest
         self::providerProblems($data['providers'] ?? [], $namespaces, $problems);
         $permissions = self::permissionProblems($data['permissions'] ?? [], $problems);
         self::menuProblems($data['menu'] ?? [], is_string($id) ? $id : '', $permissions, $problems);
+        if (isset($data['settings'])) {
+            self::settingsProblems($data['settings'], $data['api'] ?? null, $problems);
+        }
 
         return $problems;
     }
@@ -144,6 +152,69 @@ final class Manifest
         }
     }
 
+    private static function settingsProblems(mixed $settings, mixed $api, array &$problems): void
+    {
+        if (! is_array($settings) || ($settings !== [] && array_is_list($settings))) {
+            $problems[] = '« settings » doit associer une clé à la description d\'un réglage.';
+
+            return;
+        }
+        if ($settings !== [] && is_int($api) && $api < 2) {
+            $problems[] = '« settings » demande l\'API 2 des extensions.';
+        }
+        foreach ($settings as $key => $spec) {
+            if (! is_string($key) || ! preg_match('/^[a-z][a-z0-9_]{0,39}$/', $key) || ! is_array($spec) || ! self::validSetting($spec)) {
+                $problems[] = "Réglage « {$key} » invalide : clé en minuscules, libellé, type (" . implode(', ', self::SETTING_TYPES) . ') et valeur par défaut du bon type.';
+            }
+        }
+    }
+
+    private static function validSetting(array $spec): bool
+    {
+        $type = $spec['type'] ?? null;
+        $default = $spec['default'] ?? null;
+        $common = is_string($spec['label'] ?? null) && trim($spec['label']) !== '' && mb_strlen($spec['label']) <= 100
+            && (! isset($spec['help']) || (is_string($spec['help']) && mb_strlen($spec['help']) <= 300))
+            && in_array($type, self::SETTING_TYPES, true);
+        if (! $common) {
+            return false;
+        }
+
+        return match ($type) {
+            'text' => $default === null || (is_string($default) && mb_strlen($default) <= self::SETTING_TEXT_MAX),
+            'boolean' => $default === null || is_bool($default),
+            'number' => self::validNumberSetting($spec),
+            'select' => is_array($spec['options'] ?? null) && $spec['options'] !== [] && ! array_is_list($spec['options'])
+                && ! array_filter($spec['options'], fn ($label, $value) => ! is_string($label) || $label === '' || mb_strlen((string) $value) > 50, ARRAY_FILTER_USE_BOTH)
+                && ($default === null || (is_string($default) && array_key_exists($default, $spec['options']))),
+        };
+    }
+
+    private static function validNumberSetting(array $spec): bool
+    {
+        $min = $spec['min'] ?? null;
+        $max = $spec['max'] ?? null;
+        $default = $spec['default'] ?? null;
+
+        return ($min === null || is_int($min)) && ($max === null || is_int($max)) && ($min === null || $max === null || $min <= $max)
+            && ($default === null || (is_int($default) && ($min === null || $default >= $min) && ($max === null || $default <= $max)));
+    }
+
+    /** Reglages avec leur valeur par defaut calculee quand elle n'est pas donnee. */
+    private static function normalizedSettings(array $settings): array
+    {
+        return array_map(fn (array $spec) => [
+            'label' => $spec['label'], 'type' => $spec['type'], 'help' => $spec['help'] ?? null,
+            'min' => $spec['min'] ?? null, 'max' => $spec['max'] ?? null, 'options' => $spec['options'] ?? [],
+            'default' => $spec['default'] ?? match ($spec['type']) {
+                'text' => '',
+                'boolean' => false,
+                'number' => $spec['min'] ?? 0,
+                'select' => (string) array_key_first($spec['options']),
+            },
+        ], $settings);
+    }
+
     private static function normalized(array $data): array
     {
         return [
@@ -151,6 +222,7 @@ final class Manifest
             'api' => $data['api'], 'requires_nova' => $data['requires_nova'] ?? null, 'url' => $data['url'] ?? null,
             'authors' => array_values($data['authors'] ?? []), 'autoload' => $data['autoload'] ?? [],
             'providers' => $data['providers'] ?? [], 'permissions' => $data['permissions'] ?? [], 'menu' => $data['menu'] ?? [],
+            'settings' => self::normalizedSettings($data['settings'] ?? []),
         ];
     }
 }

@@ -80,7 +80,6 @@ NovaCreneaux [[version]] est une application web de réservation de créneaux. E
 **Points d'attention relevés en rédigeant cette documentation (version [[version]]) :**
 
 - le nombre maximal de réservations par jour demandé par l'assistant d'installation n'est pas appliqué : seules les limites par rôle comptent ;
-- les réglages « Description du site » et « Mots-clés » sont enregistrés, mais aucune page ne les utilise ;
 - la clé publique des extensions est vide, donc aucune extension n'est installable ;
 - la méthode SMS `ntfy` envoie une notification et non un SMS ; `free_mobile` n'envoie qu'à la ligne propriétaire de la clé ;
 - la passerelle SMS Android ne vérifie pas le certificat HTTPS ;

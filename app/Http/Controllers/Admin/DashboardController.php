@@ -5,14 +5,16 @@ use App\Models\Reservation;
 use App\Models\Resource;
 use App\Models\Slot;
 use App\Models\User;
+use App\Plugins\PluginWidgets;
 use App\Support\Permission;
 use Illuminate\Http\Request;
 class DashboardController extends Controller {
     /**
      * Point d'entree de tout le personnel : chaque chiffre et la liste des dernieres reservations ne s'affichent
      * qu'avec la permission de la page correspondante (sinon un membre charge des pages voyait les reservations).
+     * Les blocs des extensions suivent la meme regle (permission de chaque bloc).
      */
-    public function index(Request $request) {
+    public function index(Request $request, PluginWidgets $pluginWidgets) {
         $user = $request->user();
         $cards = [];
         if ($user->hasPermission(Permission::USERS)) {
@@ -28,6 +30,7 @@ class DashboardController extends Controller {
             $cards[] = ['label' => 'Total réservations', 'value' => Reservation::count(), 'icon' => 'bar-chart', 'color' => 'danger', 'route' => route('admin.reservations.index')];
             $recent = Reservation::with(['user', 'slot.resource'])->orderByDesc('created_at')->limit(10)->get();
         }
-        return view('admin.dashboard', compact('cards', 'recent'));
+        $widgets = $pluginWidgets->renderFor($user);
+        return view('admin.dashboard', compact('cards', 'recent', 'widgets'));
     }
 }

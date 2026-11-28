@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Plugins\Catalog;
+use App\Plugins\Plugin;
 use App\Plugins\PluginException;
 use App\Plugins\PluginInstaller;
 use App\Plugins\PluginManager;
+use App\Plugins\PluginSettings;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 /** Extensions : liste, catalogue, installation, activation (reservee aux administrateurs : une extension est du code). */
 class PluginController extends Controller
@@ -71,6 +74,31 @@ class PluginController extends Controller
         });
     }
 
+    /** Reglages declares dans plugin.json : seulement pour une extension active (son code les lit). */
+    public function settings(string $plugin, PluginSettings $settings)
+    {
+        $loaded = $this->withSettings($plugin);
+        if ($loaded === null) {
+            return $this->settingsUnavailable();
+        }
+
+        return view('admin.plugins.settings', ['plugin' => $loaded, 'values' => $settings->values($loaded)]);
+    }
+
+    public function updateSettings(Request $request, string $plugin, PluginSettings $settings): RedirectResponse
+    {
+        $loaded = $this->withSettings($plugin);
+        if ($loaded === null) {
+            return $this->settingsUnavailable();
+        }
+
+        $validation = $settings->validation($loaded);
+        $validated = $request->validate($validation['rules'], [], $validation['attributes']);
+        $settings->save($loaded, $validated['settings'] ?? []);
+
+        return redirect()->route('admin.plugins.settings', $loaded->id)->with('success', 'Réglages enregistrés.');
+    }
+
     public function destroy(string $plugin): RedirectResponse
     {
         return $this->attempt(function () use ($plugin) {
@@ -78,6 +106,18 @@ class PluginController extends Controller
 
             return "Extension supprimée. Ses tables de base de données ont été conservées.";
         });
+    }
+
+    private function settingsUnavailable(): RedirectResponse
+    {
+        return redirect()->route('admin.plugins.index')->with('error', "Cette extension n'est pas active ou n'a pas de réglages.");
+    }
+
+    private function withSettings(string $id): ?Plugin
+    {
+        $plugin = $this->plugins->loaded($id);
+
+        return $plugin !== null && $plugin->settings() !== [] ? $plugin : null;
     }
 
     private function attempt(callable $action): RedirectResponse

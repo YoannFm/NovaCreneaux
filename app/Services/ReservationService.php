@@ -1,16 +1,15 @@
 <?php
 namespace App\Services;
+use App\Events\ReservationCancelled as ReservationCancelledEvent;
+use App\Events\ReservationCreated;
 use App\Mail\ReservationCancelled;
 use App\Mail\ReservationConfirmed;
 use App\Mail\ReservationRescheduled;
 use App\Models\Reservation;
 use App\Models\Slot;
 use App\Models\User;
-use App\Services\Webhook\WebhookDispatcher;
-use App\Services\Webhook\WebhookPayload;
 use App\Support\Customization;
 use App\Support\MailPreferences;
-use App\Support\WebhookEvent;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -30,7 +29,7 @@ class ReservationService {
     /** Motif des annulations faites quand un compte est desactive. */
     public const DEACTIVATION_REASON = 'Votre compte a été désactivé.';
 
-    public function __construct(private SiteNotifier $notifier, private WebhookDispatcher $webhooks) {}
+    public function __construct(private SiteNotifier $notifier) {}
 
     public function create(User $user, int $slotId, string $date): array {
         $date = Reservation::day($date);
@@ -51,7 +50,7 @@ class ReservationService {
         $result = DB::transaction(fn () => $this->book($user, $slotId, $date, $check));
         if ($result['ok']) {
             $this->notify($user, new ReservationConfirmed($result['reservation']), MailPreferences::RESERVATION_CONFIRMED);
-            $this->webhooks->dispatch(WebhookEvent::RESERVATION_CREATED, WebhookPayload::reservation($result['reservation']));
+            event(new ReservationCreated($result['reservation']));
         }
         return $result;
     }
@@ -205,8 +204,8 @@ class ReservationService {
     }
 
     /**
-     * Compte supprime : ses reservations a venir sont liberees avec le webhook reservation.cancelled (sans e-mail ni
-     * cloche : le compte n'existe plus, l'e-mail AccountDeleted suffit) et inscrites au journal. Ses reservations
+     * Compte supprime : ses reservations a venir sont liberees et annoncees (evenement ReservationCancelled : webhooks et
+     * extensions), sans e-mail ni cloche : le compte n'existe plus, l'e-mail AccountDeleted suffit. Bilan au journal. Ses reservations
      * passees partent avec lui (cascade de la base). Appele par User::booted avant la suppression.
      */
     public function releaseUpcomingOfDeletedAccount(User $user): int {
@@ -215,7 +214,7 @@ class ReservationService {
         foreach ($reservations as $reservation) {
             $reservation->load('slot.resource')->setRelation('user', $user);
             $reservation->delete();
-            $this->dispatchCancelled($reservation, $byAdmin);
+            $this->announceCancelled($reservation, $byAdmin);
         }
         if ($reservations->isNotEmpty()) {
             ActivityLogger::log('Réservations libérées (compte supprimé)', "{$reservations->count()} réservation(s) à venir de {$user->name}");
@@ -237,6 +236,16 @@ class ReservationService {
                 . substr($slot->start_time, 0, 5) . ' - ' . substr($slot->end_time, 0, 5) . " (avant : {$previous})", 'warning');
         }
         return $reservations->count();
+    }
+
+    /**
+     * Avertissement quand des reservations a venir restent sur un creneau ou une ressource que l'on vient de
+     * desactiver ou de fermer certains jours : rien n'est annule, le personnel decide. Null s'il n'y en a aucune.
+     */
+    public static function keptNote(int $kept): ?string {
+        return $kept > 0
+            ? "{$kept} réservation(s) à venir concernée(s) sont conservées et les personnes n'ont pas été prévenues. Retirez-les depuis le planning si besoin."
+            : null;
     }
 
     /** Fin du message de confirmation apres une annulation groupee (rien si aucune reservation n'etait a venir). */
@@ -273,15 +282,15 @@ class ReservationService {
         $reservation->load('slot.resource','user.role');
         $reservation->delete();
         $this->notify($reservation->user, new ReservationCancelled($reservation, $byAdmin, $reason), $byAdmin ? MailPreferences::CANCELLED_BY_ADMIN : MailPreferences::CANCELLED_BY_ME);
-        $this->dispatchCancelled($reservation, $byAdmin);
+        $this->announceCancelled($reservation, $byAdmin);
 
         if ($byAdmin) {
             $this->notifier->send($reservation->user, 'Réservation annulée par un administrateur', $this->describe($reservation, $reason), 'warning');
         }
     }
 
-    private function dispatchCancelled(Reservation $reservation, bool $byAdmin): void {
-        $this->webhooks->dispatch(WebhookEvent::RESERVATION_CANCELLED, WebhookPayload::reservation($reservation) + ['cancelled_by' => $byAdmin ? 'admin' : 'user']);
+    private function announceCancelled(Reservation $reservation, bool $byAdmin): void {
+        event(new ReservationCancelledEvent($reservation, $byAdmin ? ReservationCancelledEvent::BY_ADMIN : ReservationCancelledEvent::BY_USER));
     }
 
     private function describe(Reservation $reservation, ?string $reason): string {

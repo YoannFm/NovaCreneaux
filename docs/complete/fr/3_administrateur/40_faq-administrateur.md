@@ -50,5 +50,17 @@ Le site est déjà installé (`APP_INSTALLED=true` et administrateur créé). L'
 **Un élève a deux comptes avec la même adresse en majuscules et minuscules.**
 Depuis la version 1.6.9, les adresses sont enregistrées en minuscules. La mise à jour vers 1.6.9 a converti les adresses existantes, sauf quand deux comptes ne différaient que par les majuscules. Ces comptes sont laissés tels quels et signalés dans `storage/logs/laravel.log` (« Adresses e-mail en double »). Gardez l'un des deux et supprimez l'autre.
 
+**« Aucun autre compte actif n'est administrateur : ce rôle doit le rester. »**
+Le site garde toujours au moins un administrateur actif. Donnez d'abord le rôle d'administrateur à un autre compte actif, puis modifiez ce rôle ou ce compte.
+
+**« Impossible de supprimer : ce rôle donne accès à des pages restreintes. »**
+Une page restreinte sans rôle s'ouvrirait à tous les comptes connectés. Retirez le rôle des pages citées (**Pages du site**), puis supprimez-le.
+
+**La double authentification d'un compte est demandée, mais son code est toujours refusé après un changement de `APP_KEY`.**
+Le secret de l'application d'authentification est chiffré avec `APP_KEY`. S'il devient illisible, le site n'affiche pas d'erreur et demande toujours le second facteur : la personne utilise un code de récupération ou un autre moyen, ou le personnel désactive sa double authentification depuis sa fiche, puis elle la réactive. Remettre l'ancienne `APP_KEY` rend les secrets lisibles à nouveau.
+
+**Une page de liste affiche « Un filtre de l'adresse n'est pas valide : il a été ignoré. »**
+L'adresse contient un filtre mal formé (date impossible, valeur inattendue), souvent dans un favori ou un lien recopié. La page s'affiche sans ce filtre ; choisissez-le à nouveau dans le formulaire.
+
 **Où trouver les erreurs techniques ?**
 Dans `storage/logs/laravel.log` sur le serveur. Le journal d'activité de l'administration ne contient que les actions des personnes.

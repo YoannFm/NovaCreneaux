@@ -195,6 +195,8 @@ Route::middleware(['auth','staff'])->prefix('admin')->name('admin.')->group(func
             Route::post('/{plugin}/install', 'install')->name('install');
             Route::post('/{plugin}/enable', 'enable')->name('enable');
             Route::post('/{plugin}/disable', 'disable')->name('disable');
+            Route::get('/{plugin}/settings', 'settings')->name('settings');
+            Route::put('/{plugin}/settings', 'updateSettings')->name('settings.update');
             Route::delete('/{plugin}', 'destroy')->name('destroy');
         });
         Route::resource('roles', RoleController::class)->names([

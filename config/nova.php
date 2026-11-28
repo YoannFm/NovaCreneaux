@@ -2,7 +2,7 @@
 
 return [
     // Version installee. A modifier uniquement au moment d'une release : l'etiquette vX.Y.Z doit avoir la meme valeur.
-    'version' => '1.6.19',
+    'version' => '1.7.0',
 
     // Depot GitHub dont les releases servent de source aux mises a jour (Admin > Mise a jour).
     'repo' => 'YoannFm/NovaCreneaux',
@@ -23,7 +23,7 @@ return [
         // Cle publique ed25519 (base64) des extensions, distincte de celle des mises a jour. Generee par
         // `php scripts/release/keys.php` ; la cle secrete reste chez l'editeur du catalogue.
         // Vide : l'installation d'extensions est refusee.
-        'public_key' => '',
+        'public_key' => '5+2pMcWv9K97xEPO3zkA841hx5ORzx8CDpEnRDaq7Fg=',
 
         // Developpement seulement : accepte une extension copiee a la main, sans archive signee.
         'allow_unsigned' => env('NOVA_PLUGINS_ALLOW_UNSIGNED', false),

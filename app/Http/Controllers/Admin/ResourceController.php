@@ -32,9 +32,8 @@ class ResourceController extends Controller {
             $newlyClosed !== [] => $reservations->countUpcomingForSlots($slotIds, $newlyClosed),
             default => 0,
         };
-        $warning = $concerned > 0 ? "{$concerned} réservation(s) à venir concernée(s) sont conservées et les personnes n'ont pas été prévenues. Retirez-les depuis le planning si besoin." : null;
-
-        return redirect()->route('admin.resources.index')->with('success','Ressource mise à jour.')->with('warning', $warning);
+        return redirect()->route('admin.resources.index')->with('success','Ressource mise à jour.')
+            ->with('warning', ReservationService::keptNote($concerned));
     }
     public function destroy(ReservationService $reservations, Resource $resource) {
         $cancelled = $reservations->cancelUpcomingForSlots($resource->slots()->pluck('id'), "La ressource {$resource->name} n'est plus disponible.");

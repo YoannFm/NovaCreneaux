@@ -7,8 +7,8 @@ Ce chapitre s'adresse aux personnes qui réservent. Les noms des menus sont ceux
 Ouvrez l'adresse du site et saisissez votre adresse e-mail et votre mot de passe. La case « Se souvenir de moi » garde la session ouverte sur cet appareil.
 
 - L'adresse e-mail ne tient pas compte des majuscules : `Lea.Martin@...` et `lea.martin@...` désignent le même compte.
-- Après **5 essais** de connexion manqués, le formulaire bloque les tentatives pendant un court moment.
-- Un compte désactivé par l'administration ne peut plus se connecter.
+- Après **5 essais** de connexion manqués pour une même adresse, le formulaire bloque les tentatives pendant un court moment. La limite porte sur chaque adresse : une classe entière qui se connecte en même temps depuis le réseau de l'établissement n'est pas bloquée.
+- Un compte désactivé par l'administration ne peut plus se connecter : le site affiche « Votre compte est désactivé. »
 - Si l'établissement l'a activé, un bouton « Se connecter avec le compte de l'établissement » permet d'entrer avec le compte de l'ENT ou de la messagerie de l'établissement, sans mot de passe propre au site.
 
 [[fig connexion]]
@@ -17,7 +17,7 @@ Ouvrez l'adresse du site et saisissez votre adresse e-mail et votre mot de passe
 
 Le lien « Créer un compte » n'apparaît que si l'établissement a ouvert l'inscription. Sinon, votre compte est créé par le personnel.
 
-Le formulaire demande le nom complet, l'adresse e-mail et un mot de passe (8 caractères au moins par défaut, selon le réglage du site). L'établissement peut aussi :
+Le formulaire demande le nom complet, l'adresse e-mail, la classe (100 caractères au plus) et un mot de passe (8 caractères au moins par défaut, selon le réglage du site). L'établissement peut aussi :
 
 - limiter l'inscription à certains domaines d'adresse (ex. seulement les adresses `@lycee.fr`) ;
 - demander d'accepter des conditions d'utilisation ;
@@ -45,7 +45,7 @@ Un message de l'établissement peut s'afficher en haut de la page de réservatio
 1. Ouvrez **Réserver**.
 2. Choisissez la date : aujourd'hui, demain, puis les jours suivants jusqu'à la limite de votre rôle.
 3. Pour chaque ressource ouverte ce jour-là, les créneaux s'affichent avec le nombre de places restantes.
-4. Cliquez sur le créneau voulu. Le message « Réservation confirmée ! » s'affiche et un e-mail de confirmation vous est envoyé.
+4. Cliquez sur le bouton **Réserver** du créneau voulu. Le message « Réservation confirmée ! » s'affiche et un e-mail de confirmation vous est envoyé.
 
 [[fig reservation]]
 
@@ -56,35 +56,36 @@ Un message de l'établissement peut s'afficher en haut de la page de réservatio
 > 3. Elle clique sur **Réserver** : « Réservation confirmée ! » s'affiche et l'e-mail de confirmation arrive.
 > 4. Elle ne peut finalement pas venir : dans **Mes réservations**, elle annule avant l'heure limite indiquée sur la ligne. La place repasse à « 22 libres ».
 
-Si la réservation est refusée, un message en donne la raison : créneau complet, limite atteinte, ressource fermée, compte suspendu... Le chapitre [[n regles]] détaille chaque cas.
+Quand un créneau n'est pas réservable, son bouton le dit déjà (« Complet », « Réservé », « Limite atteinte », « Suspendu »...) et le survol du créneau donne la raison complète. Si la réservation est refusée au moment du clic, un message en donne la raison. Le chapitre [[n regles]] détaille chaque cas.
 
 **Quand une journée s'ouvre-t-elle ?** Chaque ressource a une heure d'ouverture des réservations. Le jour le plus lointain que vous pouvez réserver s'ouvre à cette heure-là. Exemple : avec une limite d'un jour à l'avance et une ouverture à 17:00, les réservations pour demain ouvrent aujourd'hui à 17:00. Avant cette heure, le site affiche « Ouverture des réservations aujourd'hui à 17:00. »
 
 ## Mes réservations
 
-**Mes réservations** liste toutes vos réservations, des plus récentes aux plus anciennes : date, ressource, créneau, date de la réservation. Les réservations passées sont marquées « Passée ».
+**Mes réservations** liste toutes vos réservations, des plus récentes aux plus anciennes : date, ressource, créneau, date de la réservation. Une séance commencée mais pas terminée est marquée « En cours », une séance terminée « Passée » : toutes deux restent dans la liste, même si le créneau a été supprimé depuis.
 
 Pour annuler, utilisez le bouton de la ligne. L'annulation est possible :
 
 - avant le début du créneau ;
 - et, si votre rôle a un délai d'annulation, jusqu'à ce délai avant le début. Exemple : avec 60 minutes, un créneau de 10:00 s'annule jusqu'à 9:00. L'heure limite est indiquée sur la ligne.
 
-Une annulation envoie un e-mail. Si le personnel annule une de vos réservations, vous recevez aussi une notification sur le site, avec le motif s'il en a donné un.
+Une annulation envoie un e-mail. Si le personnel annule une de vos réservations, vous recevez aussi une notification sur le site, avec le motif s'il en a donné un. Il en va de même si un créneau que vous avez réservé est supprimé, et si son horaire change : l'e-mail et la notification « Horaire modifié » donnent l'ancien et le nouvel horaire.
 
 ## Notifications
 
-La cloche de l'en-tête signale les notifications non lues : messages du personnel, réservations annulées par l'administration. La page **Notifications** permet de les marquer comme lues, une par une ou toutes à la fois, et de les supprimer.
+La cloche de l'en-tête signale les notifications non lues : messages du personnel, réservations annulées par l'administration, horaires modifiés. La page **Notifications** permet de les marquer comme lues, une par une ou toutes à la fois, et de les supprimer.
 
 ## Mon profil
 
 **Mon profil** regroupe :
 
-- **Informations personnelles** : nom complet et adresse e-mail. Le changement de nom peut être désactivé par l'établissement.
+- **Informations personnelles** : nom complet, adresse e-mail et classe. L'établissement peut verrouiller chacun de ces champs : un champ verrouillé reste affiché mais ne se modifie pas. Pour changer d'adresse e-mail, le mot de passe actuel est demandé ; l'ancienne adresse reçoit un e-mail qui signale le changement, et le changement est inscrit au journal d'activité.
+- **E-mails** : choisissez les e-mails que vous recevez. Quatre sont facultatifs : confirmation de vos réservations, confirmation de vos annulations, annulation par l'établissement (réservation retirée par le personnel, créneau supprimé, compte désactivé) et changement d'horaire. Tous sont cochés au départ. La notification de la cloche reste toujours affichée, et les e-mails de sécurité partent toujours.
 - **Mot de passe** : saisissez le mot de passe actuel, puis le nouveau deux fois. Après un changement de mot de passe, les autres sessions ouvertes sont fermées.
 - **Préférences de thème** : clair, sombre ou celui de l'appareil, et une couleur principale personnelle si vous le souhaitez. Le bouton soleil ou lune de l'en-tête change aussi le thème.
 - **Double authentification** : voir plus bas.
 - **Jetons d'API** : seulement si votre rôle a accès à l'API (chapitre [[n integrations]]).
-- **Zone de danger** : suppression du compte, si l'établissement l'autorise. Votre mot de passe est demandé, et la suppression est définitive. Un e-mail la confirme. Un administrateur ne peut pas supprimer son propre compte.
+- **Zone de danger** : suppression du compte, si l'établissement l'autorise. Votre mot de passe est demandé, et la suppression est définitive. Vos réservations à venir sont libérées (le message en donne le nombre) et vos jetons d'API supprimés. Un e-mail la confirme. Un administrateur ne peut pas supprimer son propre compte.
 
 ## Double authentification
 
@@ -99,8 +100,10 @@ Quatre méthodes peuvent être activées dans **Mon profil**, seules ou ensemble
 | Code par SMS | Un code est envoyé à votre téléphone. Cette méthode n'est proposée que si l'établissement a configuré un fournisseur SMS. |
 | Clé physique | Clé de sécurité (YubiKey...) ou capteur de l'appareil (Touch ID, Windows Hello, Face ID). Demande un navigateur compatible. |
 
-À la connexion, après le mot de passe, choisissez la méthode et saisissez le code (ou touchez la clé). Après **[[mfa max]] codes faux**, il faut attendre [[mfa decay]] minutes avant de réessayer.
+Ajouter une méthode (application, téléphone ou clé) demande de confirmer votre mot de passe. Une application d'authentification déjà active ne se remplace pas directement : désactivez-la d'abord, puis activez la nouvelle.
 
-**Codes de récupération.** À l'activation de l'application d'authentification, le site affiche [[mfa recovery]] codes de récupération. Chacun sert une seule fois, si vous n'avez plus accès à votre téléphone. Notez-les ou imprimez-les : ils ne seront plus affichés. Le profil permet d'en produire de nouveaux, ce qui annule les anciens.
+À la connexion, après le mot de passe, choisissez la méthode et saisissez le code (ou touchez la clé). Après **[[mfa max]] codes faux**, il faut attendre [[mfa decay]] minutes avant de réessayer. Un code de l'application ne sert qu'une fois : le même code, même encore affiché, est refusé à la connexion suivante.
+
+**Codes de récupération.** À l'activation de l'application d'authentification, le site affiche [[mfa recovery]] codes de récupération. Chacun sert une seule fois, si vous n'avez plus accès à votre téléphone : un code déjà utilisé, ou qui appartient à une ancienne liste, est refusé. Notez-les ou imprimez-les : ils ne seront plus affichés. Le profil permet d'en produire de nouveaux, ce qui annule les anciens.
 
 **Perte de tous les moyens.** Sans téléphone, sans clé et sans code de récupération, demandez à un administrateur ou au personnel chargé des comptes : il peut désactiver votre double authentification depuis votre fiche.

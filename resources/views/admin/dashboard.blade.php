@@ -76,7 +76,23 @@
 </div>
 @endif
 
-@if($cards === [] && $recent === null)
+@if($widgets !== [])
+<div class="row g-3 {{ $recent !== null ? 'mt-1' : '' }}">
+    @foreach($widgets as $widget)
+    <div class="col-12 col-xl-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0"><i class="bi {{ $widget['icon'] }} me-2"></i>{{ $widget['title'] }}</h5>
+            </div>
+            {{-- Rendu par la vue Blade de l'extension, qui echappe elle-meme ce qu'elle affiche --}}
+            <div class="card-body">{!! $widget['html'] !!}</div>
+        </div>
+    </div>
+    @endforeach
+</div>
+@endif
+
+@if($cards === [] && $recent === null && $widgets === [])
 <p class="text-muted">Utilisez le menu pour accéder aux pages de l'administration qui vous sont ouvertes.</p>
 @endif
 

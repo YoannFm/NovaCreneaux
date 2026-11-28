@@ -52,11 +52,14 @@ trait BuildsPlugins
         return $manager;
     }
 
-    /** Copie l'extension d'exemple dans plugins/. $signed : marqueur d'installation depuis une archive signee. */
-    protected function installFixture(string $id = 'hello', bool $signed = true, ?callable $edit = null): string
+    /**
+     * Copie une extension d'exemple de tests/Fixtures/plugins dans plugins/ (`hello` : API 1, `hooks` : API 2).
+     * $signed : marqueur d'installation depuis une archive signee.
+     */
+    protected function installFixture(string $id = 'hello', bool $signed = true, ?callable $edit = null, string $fixture = 'hello'): string
     {
         $target = "{$this->pluginsDir}/{$id}";
-        File::copyDirectory(base_path('tests/Fixtures/plugins/hello'), $target);
+        File::copyDirectory(base_path("tests/Fixtures/plugins/{$fixture}"), $target);
         if ($edit) {
             $manifest = json_decode(file_get_contents("{$target}/plugin.json"), true);
             file_put_contents("{$target}/plugin.json", json_encode($edit($manifest)));

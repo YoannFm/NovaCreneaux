@@ -12,7 +12,8 @@ Pour obtenir une permission de plus, adressez-vous à un administrateur : lui se
 
 ## Ce que le personnel ne peut pas faire
 
-- Gérer un administrateur ou un autre membre du personnel : vous ne pouvez ni modifier, ni sanctionner, ni supprimer ces comptes.
+- Gérer un administrateur ou un autre membre du personnel : vous ne pouvez ni modifier, ni sanctionner, ni supprimer ces comptes, ni supprimer leurs réservations. Ils n'apparaissent ni dans votre liste de comptes, ni dans vos exports, ni dans les destinataires de vos notifications.
+- Désactiver votre propre compte.
 - Attribuer un rôle qui donne accès à l'administration.
 - Vous sanctionner vous-même, ou vous inclure dans une action groupée.
 - Ouvrir les sections réservées aux administrateurs : paramètres du site, rôles, jetons d'API, webhooks, mises à jour, sauvegardes, extensions.
@@ -25,17 +26,22 @@ Le personnel qui a la permission « Réservations de tous les comptes » peut r�
 - date non passée ;
 - pour le jour même, créneau non terminé (il peut avoir commencé) ;
 - pas de doublon ;
-- une place libre.
+- une place libre ;
+- un compte actif (pas de réservation pour un compte désactivé).
 
 Les limites du rôle, la fenêtre d'ouverture, les jours de fermeture et la suspension **ne s'appliquent pas**.
 
-Le personnel peut aussi annuler n'importe quelle réservation, sans condition de délai, avec un motif facultatif. La personne est prévenue par e-mail et par une notification sur le site.
+Le personnel peut aussi annuler une réservation des comptes qu'il gère, sans condition de délai, avec un motif facultatif, tant que la séance n'est pas terminée. La personne est prévenue par e-mail et par une notification sur le site. Une séance terminée reste dans l'historique.
 
 ## Suppression d'une ressource ou d'un créneau
 
-Supprimer un créneau, ou une ressource avec tous ses créneaux, **annule les réservations à venir** de ces créneaux, avec un motif automatique (« Le créneau ... n'existe plus. »). Les personnes concernées sont prévenues. Les réservations passées restent dans l'historique.
+Supprimer un créneau, ou une ressource avec tous ses créneaux, **annule les réservations à venir** de ces créneaux, avec un motif automatique (« Le créneau ... n'existe plus. »). Les personnes concernées sont prévenues. Les réservations passées restent dans l'historique : le créneau ou la ressource supprimés ne sont plus réservables, mais restent en base pour cet historique.
 
-Pour fermer temporairement une ressource sans rien annuler, désactivez-la plutôt que de la supprimer.
+Pour fermer temporairement une ressource sans rien annuler, désactivez-la plutôt que de la supprimer. Désactiver une ressource ou un créneau, ou fermer un jour de la semaine, garde les réservations à venir : un avertissement en donne le nombre, et les personnes ne sont pas prévenues.
+
+## Modification d'un créneau
+
+Changer l'heure de début ou de fin d'un créneau prévient chaque personne qui a réservé une séance à venir (e-mail et notification « Horaire modifié »). Baisser la capacité sous le nombre de réservations déjà faites n'annule rien : un avertissement liste les jours en surnombre.
 
 ## Maintenance et double authentification
 

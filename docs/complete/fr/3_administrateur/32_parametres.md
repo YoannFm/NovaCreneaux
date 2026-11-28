@@ -23,6 +23,12 @@ Ces réglages sont **chiffrés en base** avec la clé `APP_KEY` : [[secret_keys]
 
 **Vocabulaire.** Les réglages `user_term`, `user_term_plural`, `user_term_feminine` et `group_label` adaptent les textes du site : « un élève », « l'élève », « les élèves », « Classe ». Exemple pour une médiathèque : « adhérent », « adhérents », masculin, « Section ». Un champ vide reprend la valeur par défaut, affichée en grisé dans le formulaire.
 
+**Description du site.** Texte simple (le HTML est retiré), repris dans la balise `meta description` des pages publiques : c'est le résumé affiché par les moteurs de recherche et les aperçus de liens. Vide, aucune balise n'est écrite.
+
+**Logo.** Le fichier envoyé est gardé dans `storage/app/logo`, hors du dossier public, et servi par le site à l'adresse `/logo`. Un nouveau logo remplace l'ancien fichier ; supprimer le logo efface le fichier, et `/logo` répond alors « introuvable ». Seules les vraies images JPG, PNG, GIF ou WebP sont acceptées, quel que soit le nom du fichier.
+
+**Fuseau horaire.** Seuls les fuseaux de la liste sont acceptés : un fuseau inconnu est refusé et ne peut pas bloquer le site.
+
 ## Accueil
 
 *Paramètres > Accueil.*
@@ -35,6 +41,8 @@ Ces réglages sont **chiffrés en base** avec la clé `APP_KEY` : [[secret_keys]
 
 [[settings auth]]
 
+**Champs du profil.** Les trois cases « nom », « adresse e-mail » et « classe » sont cochées par défaut. Une case décochée verrouille le champ dans le profil de chacun : il reste affiché, mais n'est jamais modifié. Quand l'adresse est modifiable, le profil demande le mot de passe actuel pour la changer et prévient l'ancienne adresse par e-mail. Le personnel et les administrateurs peuvent toujours modifier ces champs depuis la fiche d'un compte.
+
 ## Sécurité
 
 *Paramètres > Sécurité.* Vérification des adresses, double authentification, proxys et SMS.
@@ -43,7 +51,7 @@ Ces réglages sont **chiffrés en base** avec la clé `APP_KEY` : [[secret_keys]
 
 **Proxys de confiance.** Si le site est servi derrière un proxy inverse (Nginx devant PHP, Cloudflare, répartiteur de charge), le site voit l'adresse du proxy au lieu de celle des visiteurs. Le journal et les limites de débit en sont faussés. La page **Sécurité** affiche l'adresse vue, celle annoncée par le proxy, et propose l'adresse à déclarer. Ne déclarez que des proxys que vous contrôlez.
 
-**Fournisseurs SMS.** Les codes SMS de double authentification passent par l'un de ces fournisseurs : [[sms_drivers]]. `disabled` retire la méthode SMS des profils.
+**Fournisseurs SMS.** Les codes SMS de double authentification passent par l'un de ces fournisseurs : [[sms_drivers]]. `disabled` retire la méthode SMS des profils. Les adresses des services (ntfy, passerelle Android, webhook) doivent commencer par `http://` ou `https://`.
 
 ## E-mail
 
@@ -60,6 +68,8 @@ Exemple pour une messagerie Gmail : hôte `smtp.gmail.com`, port `587`, chiffrem
 *Paramètres > Maintenance.*
 
 [[settings maintenance]]
+
+Le message de maintenance est du texte simple (500 caractères au plus) : il est affiché sur la page de maintenance et renvoyé tel quel par l'API.
 
 Pendant la maintenance, la connexion, la déconnexion, la double authentification, le mot de passe oublié et l'assistant d'installation restent accessibles. Le personnel et les administrateurs continuent d'utiliser tout le site. Une mise à jour active elle-même la maintenance pendant l'installation, puis remet l'état précédent.
 
@@ -92,7 +102,7 @@ Pendant la maintenance, la connexion, la déconnexion, la double authentificatio
 | Ressources et leurs créneaux, rôles non administrateurs (limites, permissions, accès à l'API), textes de l'établissement (vocabulaire, qui contacter...), couleurs | Mots de passe et secrets, comptes, réservations, adresse du site, proxys, réglages de sécurité |
 
 - **Exporter** télécharge la configuration actuelle.
-- **Importer** applique un fichier. L'import **fusionne** : un rôle est retrouvé par son nom interne, une ressource par son nom, un créneau par ses horaires dans sa ressource. Ce qui existe est mis à jour, ce qui manque est créé, **rien n'est supprimé** : aucune réservation ne peut être perdue. Un rôle administrateur n'est jamais modifié. En cas d'erreur, rien n'est appliqué.
+- **Importer** applique un fichier. L'import **fusionne** : un rôle est retrouvé par son nom interne, une ressource par son nom, un créneau par ses horaires dans sa ressource. Ce qui existe est mis à jour, ce qui manque est créé, **rien n'est supprimé** : aucune réservation ne peut être perdue. Un rôle administrateur n'est jamais modifié. En cas d'erreur, rien n'est appliqué. Si l'import donne des permissions à un rôle qui a déjà des comptes, le bilan avertit que ces comptes entrent maintenant dans l'administration (« le rôle ... donne maintenant accès à l'administration à ... compte(s) »).
 - **Modèles prêts à importer** : configurations de départ, à ajuster ensuite.
 
 Ces actions demandent votre mot de passe administrateur.
