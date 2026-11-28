@@ -119,7 +119,10 @@
                         <input type="checkbox" class="form-check-input" id="mail-default-{{ $kind }}" name="mail_defaults[{{ $kind }}]" value="1"
                                @checked(old("mail_defaults.{$kind}", $mailDefaults[$kind] ? '1' : '0') === '1')>
                         <label class="form-check-label" for="mail-default-{{ $kind }}">{{ $label }}
-                            @if($hint !== '')<span class="d-block text-muted small">{{ $hint }}</span>@endif</label>
+                            @if($hint !== '')<span class="d-block text-muted small">{{ $hint }}</span>@endif
+                            @if($permission = \App\Support\MailPreferences::permission($kind))
+                                <span class="d-block text-muted small"><i class="bi bi-key"></i> Seulement pour les comptes qui ont la permission « {{ \App\Support\Permission::all()[$permission] ?? $permission }} ».</span>
+                            @endif</label>
                     </div>
                 @endforeach
             </div>

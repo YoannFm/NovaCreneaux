@@ -37,7 +37,7 @@ class PluginManager
     private array $permissions = [];
     /** @var list<array> */
     private array $menu = [];
-    /** @var array<string, array{0: string, 1: string, 2: bool}> */
+    /** @var array<string, array{0: string, 1: string, 2: bool, 3: ?string}> */
     private array $mails = [];
     /** @var list<array{label: string, icon: string, route: string}> */
     private array $accountMenu = [];
@@ -110,7 +110,10 @@ class PluginManager
         return $groups;
     }
 
-    /** @return array<string, array{0: string, 1: string, 2: bool}> cle complete (`id.cle`) => [libelle, precision, envoye par defaut], extensions chargees */
+    /**
+     * @return array<string, array{0: string, 1: string, 2: bool, 3: ?string}> cle complete (`id.cle`) => [libelle, precision,
+     *         envoye par defaut, permission complete exigee ou null], pour les extensions chargees
+     */
     public function mails(): array
     {
         return $this->mails;
@@ -267,7 +270,8 @@ class PluginManager
             $this->accountMenu[] = $item;
         }
         foreach ($manifest['mails'] as $key => $mail) {
-            $this->mails["{$plugin->id}.{$key}"] = [$mail['label'], $mail['help'], $mail['default']];
+            $permission = $mail['permission'] === null ? null : "{$plugin->id}.{$mail['permission']}";
+            $this->mails["{$plugin->id}.{$key}"] = [$mail['label'], $mail['help'], $mail['default'], $permission];
         }
     }
 

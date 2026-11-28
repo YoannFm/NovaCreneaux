@@ -56,7 +56,7 @@ Une extension est un dossier qui contient au minimum un fichier `plugin.json`. E
 | `permissions` | Clé en minuscules vers libellé (100 caractères au plus). Elles deviennent `id.cle` dans les rôles. |
 | `menu` | Entrées du menu de l'administration : libellé, icône, route, permission (ou `admin`). |
 | `settings` (API 2) | Réglages modifiables dans Extensions > Réglages : libellé, type (`text`, `number` avec `min` et `max`, `boolean`, `select` avec `options`), aide et valeur par défaut. Le site construit le formulaire, le valide et note chaque modification au journal. |
-| `mails` (API 3) | E-mails facultatifs de l'extension : libellé, précision et `default` (envoyé ou non tant que la personne n'a pas choisi). Ils apparaissent dans Mon profil > E-mails et dans les choix par défaut de Paramètres > E-mail. |
+| `mails` (API 3) | E-mails facultatifs de l'extension : libellé, précision, `default` (envoyé ou non tant que la personne n'a pas choisi) et `permission` facultative (l'e-mail n'est proposé qu'aux comptes qui l'ont, depuis NovaCreneaux 1.8.1). Ils apparaissent dans Mon profil > E-mails et dans les choix par défaut de Paramètres > E-mail. |
 | `account_menu` (API 3) | Liens du menu du compte (à côté de « Mon profil ») vers les pages de l'extension : libellé, icône, route `plugin.<id>....`. |
 
 **Ce que fournit `PluginProvider` :**

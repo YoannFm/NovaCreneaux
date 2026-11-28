@@ -13,13 +13,14 @@ namespace App\Plugins;
  *   "permissions": {"voir": "Voir les statistiques"},
  *   "menu": [{"label": "Statistiques", "icon": "bi-graph-up", "route": "admin.plugin.stats.index", "permission": "voir"}],
  *   "settings": {"semaines": {"label": "Semaines affichées", "type": "number", "default": 4, "min": 1, "max": 52}},
- *   "mails": {"bilan": {"label": "Bilan de la semaine", "help": "Chaque lundi, les chiffres de la semaine passée.", "default": true}},
+ *   "mails": {"bilan": {"label": "Bilan de la semaine", "help": "Chaque lundi, les chiffres de la semaine passée.", "default": true, "permission": "voir"}},
  *   "account_menu": [{"label": "Mon agenda", "icon": "bi-calendar3", "route": "plugin.stats.agenda"}]
  * }
  *
  * `settings` (API 2) : reglages modifiables dans Admin > Extensions, types text, number, boolean et select (`options`).
  * `mails` (API 3) : e-mails facultatifs de l'extension (cle `{id}.{cle}`), que chacun choisit dans Profil > E-mails ;
- * `default` (oui si absent) : envoye ou non tant que la personne n'a pas choisi, modifiable dans Parametres > E-mail.
+ * `default` (oui si absent) : envoye ou non tant que la personne n'a pas choisi, modifiable dans Parametres > E-mail ;
+ * `permission` (facultative, cle de « permissions ») : l'e-mail n'est propose qu'aux comptes qui l'ont.
  * `account_menu` (API 3) : liens du menu du compte (a cote de « Mon profil ») vers ses pages `plugin.{id}....`.
  */
 final class Manifest
@@ -83,7 +84,7 @@ final class Manifest
             self::settingsProblems($data['settings'], $data['api'] ?? null, $problems);
         }
         if (isset($data['mails'])) {
-            self::mailProblems($data['mails'], $data['api'] ?? null, $problems);
+            self::mailProblems($data['mails'], $data['api'] ?? null, $permissions, $problems);
         }
         if (isset($data['account_menu'])) {
             self::accountMenuProblems($data['account_menu'], is_string($id) ? $id : '', $data['api'] ?? null, $problems);
@@ -180,7 +181,8 @@ final class Manifest
         }
     }
 
-    private static function mailProblems(mixed $mails, mixed $api, array &$problems): void
+    /** @param  list<string>  $permissions  cles de permission declarees */
+    private static function mailProblems(mixed $mails, mixed $api, array $permissions, array &$problems): void
     {
         if (! is_array($mails) || ($mails !== [] && array_is_list($mails))) {
             $problems[] = '« mails » doit associer une clé à la description d\'un e-mail.';
@@ -194,9 +196,10 @@ final class Manifest
             $valid = is_string($key) && preg_match('/^[a-z][a-z0-9-]{0,29}$/', $key) && is_array($mail)
                 && is_string($mail['label'] ?? null) && trim($mail['label']) !== '' && mb_strlen($mail['label']) <= 100
                 && (! isset($mail['help']) || (is_string($mail['help']) && mb_strlen($mail['help']) <= 200))
-                && (! isset($mail['default']) || is_bool($mail['default']));
+                && (! isset($mail['default']) || is_bool($mail['default']))
+                && (! isset($mail['permission']) || in_array($mail['permission'], $permissions, true));
             if (! $valid) {
-                $problems[] = "E-mail « {$key} » invalide : clé en minuscules, libellé de 100 caractères au plus, précision facultative de 200, « default » vrai ou faux.";
+                $problems[] = "E-mail « {$key} » invalide : clé en minuscules, libellé de 100 caractères au plus, précision facultative de 200, « default » vrai ou faux, « permission » déclarée dans « permissions ».";
             }
         }
     }
@@ -276,7 +279,9 @@ final class Manifest
             'authors' => array_values($data['authors'] ?? []), 'autoload' => $data['autoload'] ?? [],
             'providers' => $data['providers'] ?? [], 'permissions' => $data['permissions'] ?? [], 'menu' => $data['menu'] ?? [],
             'settings' => self::normalizedSettings($data['settings'] ?? []),
-            'mails' => array_map(fn (array $mail) => ['label' => $mail['label'], 'help' => $mail['help'] ?? '', 'default' => $mail['default'] ?? true], $data['mails'] ?? []),
+            'mails' => array_map(fn (array $mail) => [
+                'label' => $mail['label'], 'help' => $mail['help'] ?? '', 'default' => $mail['default'] ?? true, 'permission' => $mail['permission'] ?? null,
+            ], $data['mails'] ?? []),
             'account_menu' => $data['account_menu'] ?? [],
         ];
     }

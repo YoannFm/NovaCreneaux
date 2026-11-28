@@ -63,13 +63,14 @@ class ProfileController extends Controller
     /** E-mails facultatifs : la personne fait son choix pour chacun ; il prime ensuite sur le choix par defaut. */
     public function updateMails(Request $request): RedirectResponse
     {
+        $user = $request->user();
+        $shown = array_keys(MailPreferences::for($user));
         $data = $request->validate([
             'mails'   => ['nullable', 'array'],
-            'mails.*' => ['string', Rule::in(array_keys(MailPreferences::all()))],
+            'mails.*' => ['string', Rule::in($shown)],
         ]);
 
-        $user = $request->user();
-        $user->forceFill(['mail_choices' => MailPreferences::choices($data['mails'] ?? [], $user->mail_choices ?? [])])->save();
+        $user->forceFill(['mail_choices' => MailPreferences::choices($data['mails'] ?? [], $user->mail_choices ?? [], $shown)])->save();
 
         return Redirect::route('profile.edit')->with('status', 'mails-updated');
     }

@@ -269,6 +269,25 @@ class PluginHooksTest extends TestCase
         $this->assertTrue($student->fresh()->wantsMail('hooks.resume'));
     }
 
+    public function test_a_plugin_mail_reserved_to_a_permission_is_only_offered_to_accounts_that_have_it(): void
+    {
+        $this->installFixture('hooks', fixture: 'hooks', edit: fn (array $m) => ['mails' => ['resume' => ['label' => 'Résumé du personnel', 'permission' => 'voir']]] + $m);
+        $this->app->make(PluginManager::class)->enable('hooks');
+        $this->reloadPlugins();
+        $student = $this->student();
+        $student->forceFill(['mail_choices' => ['hooks.resume' => false]])->save();
+
+        $this->actingAs($student)->get(route('profile.edit'))->assertDontSee('Résumé du personnel');
+        $this->patch(route('profile.mails'), ['mails' => ['reservation_confirmed', 'hooks.resume']])->assertSessionHasErrors('mails.1');
+        $this->patch(route('profile.mails'), ['mails' => ['reservation_confirmed']])->assertSessionHasNoErrors();
+        $this->assertFalse($student->fresh()->mail_choices['hooks.resume'], 'choix d un e-mail non propose garde tel quel');
+
+        $this->actingAs($this->staff(['hooks.voir'], 'equipe'))->get(route('profile.edit'))->assertSee('Résumé du personnel');
+        $this->actingAs($this->admin())->get(route('admin.settings.mail'))->assertSee('Résumé du personnel')
+            ->assertSee('Seulement pour les comptes qui ont la permission « Voir le bloc d&#039;exemple ».', false);
+        $this->assertNull(Manifest::parse(json_encode(['mails' => ['x' => ['label' => 'X', 'permission' => 'inconnue']]] + json_decode(file_get_contents(base_path('tests/Fixtures/plugins/hooks/plugin.json')), true)))['manifest']);
+    }
+
     public function test_plugin_mails_can_be_refused_in_the_profile_and_stay_refused_while_disabled(): void
     {
         $this->activate();

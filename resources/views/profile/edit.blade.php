@@ -118,7 +118,7 @@
                 </p>
                 <form method="POST" action="{{ route('profile.mails') }}">
                     @csrf @method('PATCH')
-                    @foreach(\App\Support\MailPreferences::all() as $kind => [$label, $hint])
+                    @foreach(\App\Support\MailPreferences::for($user) as $kind => [$label, $hint])
                         <div class="form-check form-switch mb-2">
                             <input class="form-check-input" type="checkbox" role="switch" name="mails[]" value="{{ $kind }}" id="mail-{{ $kind }}"
                                    @checked($user->wantsMail($kind))>
