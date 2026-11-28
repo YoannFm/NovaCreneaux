@@ -59,6 +59,8 @@ Ces réglages sont **chiffrés en base** avec la clé `APP_KEY` : [[secret_keys]
 
 [[settings mail]]
 
+**Choix par défaut des e-mails facultatifs.** Pour chaque e-mail facultatif (ceux du site et ceux des extensions actives), une case dit s'il est envoyé aux personnes qui n'ont pas encore fait leurs choix dans **Mon profil > E-mails**. Dès qu'une personne enregistre ses choix, ce sont les siens qui comptent, même si le choix par défaut change ensuite.
+
 Après chaque modification, utilisez **E-mail de test** pour envoyer un message à une adresse de votre choix. En cas d'échec, l'erreur du serveur s'affiche.
 
 Exemple pour une messagerie Gmail : hôte `smtp.gmail.com`, port `587`, chiffrement `tls`, identifiant = adresse complète, mot de passe = mot de passe d'application créé dans le compte Google.

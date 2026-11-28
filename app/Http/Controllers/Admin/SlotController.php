@@ -49,8 +49,9 @@ class SlotController extends Controller {
         return "La capacité ({$places}) est inférieure aux réservations déjà faites : {$list}. Aucune réservation n'a été annulée : retirez-en depuis le planning si besoin.";
     }
     public function destroy(ReservationService $reservations, Resource $resource, Slot $slot) {
-        $cancelled = $reservations->cancelUpcomingForSlots([$slot->id], "Le créneau {$slot->name} de {$resource->name} n'existe plus.");
+        // Supprime d'abord : une extension qui reagit a l'annulation (liste d'attente) voit le creneau ferme
         $slot->delete();
+        $cancelled = $reservations->cancelUpcomingForSlots([$slot->id], "Le créneau {$slot->name} de {$resource->name} n'existe plus.");
         $note = ReservationService::cancelledNote($cancelled);
         return redirect()->route('admin.slots.index',$resource)->with('success','Créneau supprimé.' . $note);
     }

@@ -12,7 +12,8 @@ use Illuminate\Support\ServiceProvider;
 /**
  * Classe de base du fournisseur de services d'une extension. Fournit ce dont une extension a besoin et rien de plus :
  * - API 1 : vues, routes d'administration protegees par une de ses permissions ;
- * - API 2 : ecoute des evenements du site, blocs du tableau de bord, taches planifiees, lecture de ses reglages.
+ * - API 2 : ecoute des evenements du site, blocs du tableau de bord, taches planifiees, lecture de ses reglages ;
+ * - API 3 : pages des comptes connectes et pages publiques (`/ext/{id}/...`).
  * Le code de l'extension appele par le site (ecouteur, bloc, tache) passe par PluginGuard : une erreur est inscrite dans
  * les logs et n'arrete jamais l'operation du site. Les migrations de database/migrations sont lancees par le site a
  * l'activation et a l'installation d'une mise a jour de l'extension, jamais par la mise a jour du site.
@@ -46,6 +47,24 @@ abstract class PluginProvider extends ServiceProvider
             ->prefix("admin/p/{$this->plugin->id}")
             ->name("admin.plugin.{$this->plugin->id}.")
             ->group($this->plugin->path . '/' . $file);
+    }
+
+    /**
+     * Pages de tout compte connecte et actif (eleves compris) : `/ext/{id}/...`, noms `plugin.{id}....`. Chaque page
+     * verifie elle-meme ce que le compte a le droit de voir (ses propres reservations seulement, par exemple).
+     */
+    protected function userRoutes(string $file): void
+    {
+        $this->routes($file, ['web', 'auth']);
+    }
+
+    /**
+     * Pages ouvertes sans connexion (ecran d'affichage, flux d'agenda...) : `/ext/{id}/...`, noms `plugin.{id}....`,
+     * 120 requetes par minute et par visiteur. Rien de personnel sans un jeton secret dans l'adresse.
+     */
+    protected function publicRoutes(string $file): void
+    {
+        $this->routes($file, ['web', "throttle:120,1,plugin-{$this->plugin->id}"]);
     }
 
     /**
@@ -100,6 +119,15 @@ abstract class PluginProvider extends ServiceProvider
     protected function setting(string $key): mixed
     {
         return $this->app->make(PluginSettings::class)->get($this->plugin->id, $key);
+    }
+
+    /** @param  list<string>  $middleware */
+    private function routes(string $file, array $middleware): void
+    {
+        Route::middleware($middleware)
+            ->prefix("ext/{$this->plugin->id}")
+            ->name("plugin.{$this->plugin->id}.")
+            ->group($this->plugin->path . '/' . $file);
     }
 
     /** @param  callable(CallbackEvent): mixed  $frequency */

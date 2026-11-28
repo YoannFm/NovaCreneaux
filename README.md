@@ -94,14 +94,9 @@ La documentation interactive de l'API est disponible sur votre site, à l'adress
 
 ## Documentation
 
-Deux éditions sont produites à partir des mêmes sources :
+La documentation complète est un PDF : [NovaCreneaux - Documentation complete.pdf](<docs/pdf/NovaCreneaux - Documentation complete.pdf>), en trois parties (Utilisateurs, Personnel, Administrateur).
 
-| Édition | Fichier | Parties |
-|---|---|---|
-| Générique, pour tout établissement | [NovaCreneaux - Documentation complete.pdf](<docs/pdf/NovaCreneaux - Documentation complete.pdf>) | Utilisateurs, Personnel, Administrateur |
-| CDI du lycée Louis Rascol (Albi) | [NovaCreneaux - Lycee Louis Rascol - Documentation du CDI.pdf](<docs/pdf/NovaCreneaux - Lycee Louis Rascol - Documentation du CDI.pdf>) | Élèves, Documentalistes, Technique |
-
-Les chapitres sont dans `docs/complete/fr/` (édition générique, un dossier par partie) et `docs/complete/rascol/` (chapitres propres au lycée, qui reprennent aussi des chapitres génériques). Les tableaux sont générés depuis le code par `docs/build/sources.py`. Pour reconstruire les deux éditions, ou une seule (`generique` ou `rascol`) :
+Les chapitres sont dans `docs/complete/fr/` (un dossier par partie). Les tableaux sont générés depuis le code par `docs/build/sources.py`. Un établissement peut ajouter sa propre édition dans `docs/complete/<nom>/` (voir le chapitre « Guide du développeur »). Pour reconstruire la documentation :
 
 ```bash
 docs/build/.venv/bin/python docs/build/build_complete.py

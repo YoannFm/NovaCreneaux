@@ -13,6 +13,7 @@ use App\Models\UserNotification;
 use App\Services\ReservationService;
 use App\Support\MailPreferences;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Tests\Support\CreatesStaff;
 use Tests\TestCase;
@@ -132,7 +133,38 @@ class SlotChangesAndMailPreferencesTest extends TestCase
         $this->assertTrue(UserNotification::where('user_id', $student->id)->exists());
 
         $this->patch(route('profile.mails'), ['mails' => []]);
-        $this->assertSame(array_keys(MailPreferences::LABELS), $student->fresh()->mail_opt_out);
+        // assertEquals : MySQL 8 range a sa facon les cles d'une colonne JSON
+        $this->assertEquals(array_fill_keys(array_keys(MailPreferences::LABELS), false), $student->fresh()->mail_choices);
         $this->patch(route('profile.mails'), ['mails' => ['inconnu']])->assertSessionHasErrors('mails.0');
+    }
+
+    public function test_the_administrator_sets_the_default_and_a_saved_choice_wins(): void
+    {
+        $undecided = $this->student();
+        $decided = $this->student();
+        $this->actingAs($decided)->patch(route('profile.mails'), ['mails' => [MailPreferences::RESERVATION_CONFIRMED]]);
+
+        $this->actingAs($this->admin())->get(route('admin.settings.mail'))->assertOk()
+            ->assertSee('choix par défaut')->assertSee('name="mail_defaults[reservation_confirmed]" value="0"', false);
+        $this->post(route('admin.settings.mail.update'), ['mail_driver' => 'disabled', 'mail_defaults' => [
+            MailPreferences::RESERVATION_CONFIRMED => '0', MailPreferences::SLOT_CHANGED => '1', 'inconnu' => '1',
+        ]])->assertSessionHasNoErrors();
+
+        $this->assertFalse($undecided->fresh()->wantsMail(MailPreferences::RESERVATION_CONFIRMED), 'suit le choix par defaut');
+        $this->assertTrue($undecided->fresh()->wantsMail(MailPreferences::CANCELLED_BY_ME), 'e-mail absent du formulaire : defaut declare');
+        $this->assertTrue($decided->fresh()->wantsMail(MailPreferences::RESERVATION_CONFIRMED), 'son choix compte');
+        $this->assertArrayNotHasKey('inconnu', json_decode(setting(MailPreferences::DEFAULTS_SETTING), true));
+    }
+
+    public function test_the_migration_turns_refusals_into_choices(): void
+    {
+        $migration = require database_path('migrations/2026_11_30_000001_replace_mail_opt_out_with_mail_choices.php');
+        $student = $this->student();
+        $student->forceFill(['mail_choices' => ['slot_changed' => false]])->save();
+
+        $migration->down();
+        $this->assertSame('["slot_changed"]', DB::table('users')->where('id', $student->id)->value('mail_opt_out'));
+        $migration->up();
+        $this->assertSame(['slot_changed' => false], $student->fresh()->mail_choices);
     }
 }

@@ -11,6 +11,7 @@ use App\Mail\EmailVerificationLink;
 use App\Mail\PasswordResetLink;
 use App\Services\ApiTokenService;
 use App\Services\ReservationService;
+use App\Support\MailPreferences;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
@@ -69,7 +70,7 @@ class User extends Authenticatable
             'two_factor_confirmed_at' => 'datetime',
             'last_login_at'           => 'datetime',
             'password_changed_at'     => 'datetime',
-            'mail_opt_out'            => 'array',
+            'mail_choices'            => 'array',
         ];
     }
 
@@ -128,10 +129,10 @@ class User extends Authenticatable
     public function role()         { return $this->belongsTo(Role::class); }
     public function reservations() { return $this->hasMany(Reservation::class); }
 
-    /** Cet e-mail facultatif (Support\MailPreferences) est voulu : tous le sont tant que la personne n'en a pas refuse. */
+    /** Cet e-mail facultatif (Support\MailPreferences) est voulu : le choix de la personne, sinon le choix par defaut. */
     public function wantsMail(string $kind): bool
     {
-        return !in_array($kind, $this->mail_opt_out ?? [], true);
+        return (bool) ($this->mail_choices[$kind] ?? MailPreferences::defaults()[$kind] ?? true);
     }
 
     /** Reservations dont le creneau n'est pas termine (une seance finie plus tot aujourd'hui n'est plus "a venir"), par date et heure. */

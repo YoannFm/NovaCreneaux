@@ -1,18 +1,61 @@
 {
   "id": "hooks",
-  "name": "Exemple de l'API 2",
-  "description": "Extension d'exemple : écoute des réservations, bloc du tableau de bord, réglages et tâche planifiée.",
+  "name": "Exemple de l'API 3",
+  "description": "Extension d'exemple : événements, bloc du tableau de bord, réglages, tâche planifiée, e-mail facultatif, pages des comptes et page publique.",
   "version": "1.0.0",
-  "api": 2,
-  "requires_nova": "1.7.0",
-  "authors": ["NovaCreneaux"],
-  "autoload": {"NovaPlugin\\Hooks\\": "src/"},
-  "providers": ["NovaPlugin\\Hooks\\HooksProvider"],
-  "permissions": {"voir": "Voir le bloc d'exemple"},
+  "api": 3,
+  "requires_nova": "1.8.0",
+  "authors": [
+    "NovaCreneaux"
+  ],
+  "autoload": {
+    "NovaPlugin\\Hooks\\": "src/"
+  },
+  "providers": [
+    "NovaPlugin\\Hooks\\HooksProvider"
+  ],
+  "permissions": {
+    "voir": "Voir le bloc d'exemple"
+  },
   "settings": {
-    "titre": {"label": "Titre du bloc", "type": "text", "default": "Réservations comptées"},
-    "objectif": {"label": "Objectif", "type": "number", "default": 10, "min": 1, "max": 500, "help": "Nombre de réservations visé."},
-    "compter": {"label": "Compter les réservations", "type": "boolean", "default": true},
-    "unite": {"label": "Unité", "type": "select", "options": {"reservations": "Réservations", "places": "Places"}}
-  }
+    "titre": {
+      "label": "Titre du bloc",
+      "type": "text",
+      "default": "Réservations comptées"
+    },
+    "objectif": {
+      "label": "Objectif",
+      "type": "number",
+      "default": 10,
+      "min": 1,
+      "max": 500,
+      "help": "Nombre de réservations visé."
+    },
+    "compter": {
+      "label": "Compter les réservations",
+      "type": "boolean",
+      "default": true
+    },
+    "unite": {
+      "label": "Unité",
+      "type": "select",
+      "options": {
+        "reservations": "Réservations",
+        "places": "Places"
+      }
+    }
+  },
+  "mails": {
+    "resume": {
+      "label": "Résumé de mes réservations",
+      "help": "Un e-mail après chaque réservation."
+    }
+  },
+  "account_menu": [
+    {
+      "label": "Mes passages",
+      "icon": "bi-person-walking",
+      "route": "plugin.hooks.mine"
+    }
+  ]
 }

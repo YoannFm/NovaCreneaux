@@ -36,10 +36,12 @@ class ResourceController extends Controller {
             ->with('warning', ReservationService::keptNote($concerned));
     }
     public function destroy(ReservationService $reservations, Resource $resource) {
-        $cancelled = $reservations->cancelUpcomingForSlots($resource->slots()->pluck('id'), "La ressource {$resource->name} n'est plus disponible.");
-        // Ses creneaux sont supprimes avec elle (en base, ils restent pour l'historique)
+        // Ses creneaux sont supprimes avec elle (en base, ils restent pour l'historique), avant les annulations :
+        // une extension qui reagit a l'annulation (liste d'attente) voit les creneaux fermes
+        $slotIds = $resource->slots()->pluck('id');
         $resource->slots()->delete();
         $resource->delete();
+        $cancelled = $reservations->cancelUpcomingForSlots($slotIds, "La ressource {$resource->name} n'est plus disponible.");
         return redirect()->route('admin.resources.index')->with('success', 'Ressource supprimée.' . ReservationService::cancelledNote($cancelled));
     }
     private function validated(Request $request): array {

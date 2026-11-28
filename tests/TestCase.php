@@ -2,6 +2,7 @@
 
 namespace Tests;
 
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -20,28 +21,38 @@ abstract class TestCase extends BaseTestCase
         return parent::actingAs($user, $guard);
     }
 
-    /** Verrou d'installation et dossier du logo propres a chaque test : ceux du site ne sont jamais touches. */
-    private ?string $installLock = null;
-    private ?string $logoDirectory = null;
+    /**
+     * Verrou d'installation, dossier du logo et dossier des sauvegardes de la base propres a chaque test : ceux de la
+     * copie de travail ne sont jamais touches (un test qui appelle toutes les routes, MalformedInputTest, y deposait
+     * une sauvegarde a chaque passage).
+     *
+     * @var list<string>
+     */
+    private array $temporaryPaths = [];
 
     protected function setUp(): void
     {
         parent::setUp();
         $id = bin2hex(random_bytes(6));
-        $this->installLock = sys_get_temp_dir() . "/nc-installed-{$id}.lock";
-        $this->logoDirectory = sys_get_temp_dir() . "/nc-logo-{$id}";
-        config(['nova.install_lock' => $this->installLock, 'nova.logo_directory' => $this->logoDirectory]);
+        config([
+            'nova.install_lock' => $this->temporaryPath("nc-installed-{$id}.lock"),
+            'nova.logo_directory' => $this->temporaryPath("nc-logo-{$id}"),
+            'nova.backups.directory' => $this->temporaryPath("nc-backups-{$id}"),
+        ]);
     }
 
     protected function tearDown(): void
     {
-        if ($this->installLock !== null) {
-            @unlink($this->installLock);
+        $files = new Filesystem();
+        foreach ($this->temporaryPaths as $path) {
+            is_dir($path) ? $files->deleteDirectory($path) : @unlink($path);
         }
-        foreach (glob($this->logoDirectory . '/*') ?: [] as $file) {
-            @unlink($file);
-        }
-        @rmdir((string) $this->logoDirectory);
         parent::tearDown();
+    }
+
+    /** Fichier ou dossier temporaire du test, supprime a la fin du test. */
+    private function temporaryPath(string $name): string
+    {
+        return $this->temporaryPaths[] = sys_get_temp_dir() . '/' . $name;
     }
 }

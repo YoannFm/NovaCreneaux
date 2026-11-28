@@ -12,10 +12,15 @@ namespace App\Plugins;
  *   "autoload": {"NovaPlugin\Stats\": "src/"}, "providers": ["NovaPlugin\Stats\StatsProvider"],
  *   "permissions": {"voir": "Voir les statistiques"},
  *   "menu": [{"label": "Statistiques", "icon": "bi-graph-up", "route": "admin.plugin.stats.index", "permission": "voir"}],
- *   "settings": {"semaines": {"label": "Semaines affichées", "type": "number", "default": 4, "min": 1, "max": 52}}
+ *   "settings": {"semaines": {"label": "Semaines affichées", "type": "number", "default": 4, "min": 1, "max": 52}},
+ *   "mails": {"bilan": {"label": "Bilan de la semaine", "help": "Chaque lundi, les chiffres de la semaine passée.", "default": true}},
+ *   "account_menu": [{"label": "Mon agenda", "icon": "bi-calendar3", "route": "plugin.stats.agenda"}]
  * }
  *
  * `settings` (API 2) : reglages modifiables dans Admin > Extensions, types text, number, boolean et select (`options`).
+ * `mails` (API 3) : e-mails facultatifs de l'extension (cle `{id}.{cle}`), que chacun choisit dans Profil > E-mails ;
+ * `default` (oui si absent) : envoye ou non tant que la personne n'a pas choisi, modifiable dans Parametres > E-mail.
+ * `account_menu` (API 3) : liens du menu du compte (a cote de « Mon profil ») vers ses pages `plugin.{id}....`.
  */
 final class Manifest
 {
@@ -76,6 +81,12 @@ final class Manifest
         self::menuProblems($data['menu'] ?? [], is_string($id) ? $id : '', $permissions, $problems);
         if (isset($data['settings'])) {
             self::settingsProblems($data['settings'], $data['api'] ?? null, $problems);
+        }
+        if (isset($data['mails'])) {
+            self::mailProblems($data['mails'], $data['api'] ?? null, $problems);
+        }
+        if (isset($data['account_menu'])) {
+            self::accountMenuProblems($data['account_menu'], is_string($id) ? $id : '', $data['api'] ?? null, $problems);
         }
 
         return $problems;
@@ -169,6 +180,48 @@ final class Manifest
         }
     }
 
+    private static function mailProblems(mixed $mails, mixed $api, array &$problems): void
+    {
+        if (! is_array($mails) || ($mails !== [] && array_is_list($mails))) {
+            $problems[] = '« mails » doit associer une clé à la description d\'un e-mail.';
+
+            return;
+        }
+        if ($mails !== [] && is_int($api) && $api < 3) {
+            $problems[] = '« mails » demande l\'API 3 des extensions.';
+        }
+        foreach ($mails as $key => $mail) {
+            $valid = is_string($key) && preg_match('/^[a-z][a-z0-9-]{0,29}$/', $key) && is_array($mail)
+                && is_string($mail['label'] ?? null) && trim($mail['label']) !== '' && mb_strlen($mail['label']) <= 100
+                && (! isset($mail['help']) || (is_string($mail['help']) && mb_strlen($mail['help']) <= 200))
+                && (! isset($mail['default']) || is_bool($mail['default']));
+            if (! $valid) {
+                $problems[] = "E-mail « {$key} » invalide : clé en minuscules, libellé de 100 caractères au plus, précision facultative de 200, « default » vrai ou faux.";
+            }
+        }
+    }
+
+    private static function accountMenuProblems(mixed $menu, string $id, mixed $api, array &$problems): void
+    {
+        if (! is_array($menu) || ! array_is_list($menu)) {
+            $problems[] = '« account_menu » doit être une liste.';
+
+            return;
+        }
+        if ($menu !== [] && is_int($api) && $api < 3) {
+            $problems[] = '« account_menu » demande l\'API 3 des extensions.';
+        }
+        foreach ($menu as $item) {
+            $valid = is_array($item)
+                && is_string($item['label'] ?? null) && $item['label'] !== '' && mb_strlen($item['label']) <= 40
+                && is_string($item['icon'] ?? null) && preg_match('/^bi-[a-z0-9-]+$/', $item['icon'])
+                && is_string($item['route'] ?? null) && str_starts_with($item['route'], "plugin.{$id}.") && preg_match('/^[a-z0-9._-]+$/', $item['route']);
+            if (! $valid) {
+                $problems[] = "Entrée de « account_menu » invalide : libellé, icône (bi-...) et route « plugin.{$id}.... » sont obligatoires.";
+            }
+        }
+    }
+
     private static function validSetting(array $spec): bool
     {
         $type = $spec['type'] ?? null;
@@ -223,6 +276,8 @@ final class Manifest
             'authors' => array_values($data['authors'] ?? []), 'autoload' => $data['autoload'] ?? [],
             'providers' => $data['providers'] ?? [], 'permissions' => $data['permissions'] ?? [], 'menu' => $data['menu'] ?? [],
             'settings' => self::normalizedSettings($data['settings'] ?? []),
+            'mails' => array_map(fn (array $mail) => ['label' => $mail['label'], 'help' => $mail['help'] ?? '', 'default' => $mail['default'] ?? true], $data['mails'] ?? []),
+            'account_menu' => $data['account_menu'] ?? [],
         ];
     }
 }

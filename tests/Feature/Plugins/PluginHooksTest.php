@@ -23,7 +23,10 @@ use Tests\Support\BuildsPlugins;
 use Tests\Support\CreatesStaff;
 use Tests\TestCase;
 
-/** Points d'accroche de l'API 2 des extensions : evenements, blocs du tableau de bord, reglages, taches planifiees. */
+/**
+ * Points d'accroche des API 2 et 3 des extensions : evenements, blocs du tableau de bord, reglages, taches planifiees,
+ * e-mails facultatifs, pages des comptes, pages publiques et menu du compte.
+ */
 class PluginHooksTest extends TestCase
 {
     use BuildsPlugins, CreatesStaff, RefreshDatabase;
@@ -32,7 +35,7 @@ class PluginHooksTest extends TestCase
     {
         parent::setUp();
         $this->setUpPlugins();
-        config(['nova.version' => '1.7.0']);
+        config(['nova.version' => '1.8.0']);
     }
 
     protected function tearDown(): void
@@ -97,6 +100,11 @@ class PluginHooksTest extends TestCase
 
         $bad = [
             'api 1' => ['api' => 1],
+            'e-mails en api 2' => ['api' => 2, 'settings' => []],
+            'e-mail sans libelle' => ['mails' => ['x' => ['help' => 'y']]],
+            'cle d e-mail invalide' => ['mails' => ['Mon Mail' => ['label' => 'X']]],
+            'menu du compte vers une autre extension' => ['account_menu' => [['label' => 'X', 'icon' => 'bi-x', 'route' => 'plugin.autre.index']]],
+            'menu du compte vers l administration' => ['account_menu' => [['label' => 'X', 'icon' => 'bi-x', 'route' => 'admin.plugin.hooks.index']]],
             'type inconnu' => ['settings' => ['x' => ['label' => 'X', 'type' => 'color']]],
             'cle invalide' => ['settings' => ['X Y' => ['label' => 'X', 'type' => 'text']]],
             'sans libelle' => ['settings' => ['x' => ['type' => 'text']]],
@@ -246,5 +254,59 @@ class PluginHooksTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    public function test_a_plugin_mail_follows_its_declared_default_until_the_administrator_changes_it(): void
+    {
+        $this->installFixture('hooks', fixture: 'hooks', edit: fn (array $m) => ['mails' => ['resume' => ['label' => 'Résumé', 'default' => false]]] + $m);
+        $this->app->make(PluginManager::class)->enable('hooks');
+        $this->reloadPlugins();
+        $student = $this->student();
+
+        $this->assertFalse($student->wantsMail('hooks.resume'));
+        $this->actingAs($this->admin())->get(route('admin.settings.mail'))->assertSee('Résumé');
+        $this->post(route('admin.settings.mail.update'), ['mail_driver' => 'disabled', 'mail_defaults' => ['hooks.resume' => '1']]);
+        $this->assertTrue($student->fresh()->wantsMail('hooks.resume'));
+    }
+
+    public function test_plugin_mails_can_be_refused_in_the_profile_and_stay_refused_while_disabled(): void
+    {
+        $this->activate();
+        $student = $this->student();
+
+        $this->actingAs($student)->get(route('profile.edit'))->assertOk()
+            ->assertSee('Résumé de mes réservations')->assertSee('value="hooks.resume"', false);
+        $this->patch(route('profile.mails'), ['mails' => ['reservation_confirmed', 'cancelled_by_me', 'cancelled_by_admin', 'slot_changed']])
+            ->assertRedirect(route('profile.edit'));
+        $this->assertFalse($student->fresh()->wantsMail('hooks.resume'));
+        $this->assertTrue($student->fresh()->wantsMail('reservation_confirmed'));
+
+        $this->app->make(PluginManager::class)->disable('hooks');
+        $this->reloadPlugins();
+        $this->get(route('profile.edit'))->assertDontSee('Résumé de mes réservations');
+        $this->patch(route('profile.mails'), ['mails' => ['reservation_confirmed']]);
+        $this->assertFalse($student->fresh()->mail_choices['hooks.resume'], 'le refus est garde pendant que l extension est desactivee');
+        $this->patch(route('profile.mails'), ['mails' => ['hooks.resume']])->assertSessionHasErrors('mails.0');
+    }
+
+    public function test_account_pages_need_a_signed_in_account_and_appear_in_the_account_menu(): void
+    {
+        $this->activate();
+
+        $this->get(route('plugin.hooks.mine'))->assertRedirect(route('login'));
+        $this->assertSame(url('/ext/hooks'), route('plugin.hooks.mine'));
+        $this->actingAs($this->student())->get(route('plugin.hooks.mine'))->assertOk()->assertSee('Vous avez 0 réservation(s).')
+            ->assertSee('Mes passages')->assertSee('bi-person-walking', false);
+    }
+
+    public function test_public_pages_are_open_and_rate_limited(): void
+    {
+        $this->activate();
+
+        $this->getJson(route('plugin.hooks.state'))->assertOk()->assertJson(['ok' => true]);
+        for ($i = 1; $i < 120; $i++) {
+            $this->getJson(route('plugin.hooks.state'));
+        }
+        $this->getJson(route('plugin.hooks.state'))->assertStatus(429);
     }
 }

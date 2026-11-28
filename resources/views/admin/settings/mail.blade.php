@@ -110,6 +110,20 @@
                 <div class="form-text">Décochez avant une suppression en masse (fin d'année) pour ne pas envoyer un e-mail à chaque compte supprimé. Un utilisateur qui supprime lui-même son compte est toujours prévenu.</div>
             </div>
 
+            <div class="mb-4 pb-4 border-bottom">
+                <h6 class="fw-semibold mb-1">E-mails facultatifs : choix par défaut</h6>
+                <div class="form-text mb-3">Ce qui est envoyé à une personne tant qu'elle n'a pas fait ses propres choix dans Mon profil &gt; E-mails. Une fois ses choix enregistrés, ce sont les siens qui comptent.</div>
+                @foreach($optionalMails as $kind => [$label, $hint])
+                    <input type="hidden" name="mail_defaults[{{ $kind }}]" value="0">
+                    <div class="form-check form-switch mb-2">
+                        <input type="checkbox" class="form-check-input" id="mail-default-{{ $kind }}" name="mail_defaults[{{ $kind }}]" value="1"
+                               @checked(old("mail_defaults.{$kind}", $mailDefaults[$kind] ? '1' : '0') === '1')>
+                        <label class="form-check-label" for="mail-default-{{ $kind }}">{{ $label }}
+                            @if($hint !== '')<span class="d-block text-muted small">{{ $hint }}</span>@endif</label>
+                    </div>
+                @endforeach
+            </div>
+
             <div class="d-flex gap-2 align-items-center flex-wrap">
                 <button type="submit" class="btn btn-primary">
                     <i class="bi bi-save me-1"></i> Enregistrer

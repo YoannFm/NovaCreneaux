@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""Documentation de NovaCreneaux : un PDF par édition, en trois parties (générique : Utilisateurs, Personnel, Administrateur ; lycée Louis Rascol : Élèves, Documentalistes, Technique).
+"""Documentation de NovaCreneaux : un PDF par édition (générique : Utilisateurs, Personnel, Administrateur ; plus les éditions locales présentes, voir EDITIONS).
 
 Chaîne : chapitres Markdown (docs/complete/fr) + tableaux générés depuis les sources (sources.py)
 -> pandoc (HTML) -> Brave sans interface (PDF) -> PyMuPDF (sommaire paginé, en-têtes, numéros de page, signets).
 
 Mise en page sobre : pages blanches, aucun fond coloré.
-Usage : docs/build/.venv/bin/python docs/build/build_complete.py [generique] [rascol]      (pandoc, Brave, pip install pymupdf pyyaml)
-Sorties : docs/pdf/NovaCreneaux - Documentation complete.pdf (édition générique)
-          docs/pdf/NovaCreneaux - Lycee Louis Rascol - Documentation du CDI.pdf (édition du CDI du lycée Louis Rascol)
+Usage : docs/build/.venv/bin/python docs/build/build_complete.py [edition...]      (pandoc, Brave, pip install pymupdf pyyaml)
+Sorties : docs/pdf/NovaCreneaux - Documentation complete.pdf (édition générique), et le PDF de chaque édition locale.
 """
-import glob, html, os, re, subprocess, sys, tempfile
+import glob, html, json, os, re, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sources as S
@@ -51,7 +50,8 @@ def generated():
         'backup_before_update': S.backup_constants()['before_update'],
         'admin_menu': S.admin_menu_table(), 'config_templates': S.config_templates_table(), 'tests_table': tests, 'tests_files': str(n_files), 'tests_count': str(n_tests), 'changelog': S.changelog_md(),
     }
-    for path in glob.glob(os.path.join(DOCS, 'complete', 'figures', '*.yml')):  # [[fig planning]] : capture annotée
+    # [[fig planning]] : capture annotée (docs/complete/figures, ou figures/ d'une édition locale)
+    for path in glob.glob(os.path.join(DOCS, 'complete', 'figures', '*.yml')) + glob.glob(os.path.join(DOCS, 'complete', '*', 'figures', '*.yml')):
         g['fig ' + os.path.basename(path)[:-4]] = '```annoter\n' + open(path, encoding='utf-8').read() + '```'
     for k, v in mfa.items():
         g['mfa ' + k] = str(v)
@@ -76,6 +76,9 @@ def fill(md, g):
 # Éditions : chacune est une suite de parties ; une partie liste ses chapitres (motifs relatifs à docs/complete).
 # Une édition peut reprendre des chapitres de l'édition générique (fr/...) et y ajouter les siens.
 # « alias » : renvoi d'un chapitre générique vers le chapitre qui joue ce rôle dans l'édition.
+# L'édition générique est décrite ici. Une édition locale (propre à un établissement) vit tout entière dans son dossier
+# docs/complete/<nom>/ : edition.json (mêmes clés), ses chapitres, figures/ et images/. Elle n'existe que si ce dossier
+# est présent : il peut rester hors du dépôt public.
 EDITIONS = {
     'generique': {
         'out': 'NovaCreneaux - Documentation complete.pdf',
@@ -92,30 +95,18 @@ EDITIONS = {
         ],
         'alias': {},
     },
-    'rascol': {
-        'out': 'NovaCreneaux - Lycee Louis Rascol - Documentation du CDI.pdf',
-        'header': 'NovaCreneaux - CDI du lycée Louis Rascol',
-        'cover_top': 'LYCÉE LOUIS RASCOL · ALBI · CDI',
-        'cover_sub': 'Guide du CDI',
-        'cover_desc': "Réserver une place au CDI, gérer le CDI au quotidien et maintenir le site : un guide pour les élèves, "
-                      "un guide pour les documentalistes et une partie technique.",
-        'parts': [
-            (None, None, None, ['rascol/0_intro/*.md']),
-            (1, 'Élèves', "Pour les élèves du lycée : se connecter, réserver une place au CDI, annuler, gérer son compte et comprendre les horaires de réservation.", ['rascol/1_eleves/*.md']),
-            (2, 'Documentalistes', "Pour les documentalistes, administrateurs du site : configurer le CDI, suivre le planning, gérer les comptes des élèves, régler le site et l'entretenir.",
-             ['rascol/2_documentalistes/20_*.md', 'rascol/2_documentalistes/21_*.md', 'rascol/2_documentalistes/22_*.md',
-              'fr/3_administrateur/32_parametres.md', 'fr/3_administrateur/34_roles.md', 'fr/3_administrateur/35_exploitation-site.md',
-              'rascol/2_documentalistes/26_*.md', 'rascol/2_documentalistes/27_*.md']),
-            (3, 'Technique', "Pour la personne qui héberge et maintient le site : installation, serveur, intégrations, extensions, code et historique des versions.",
-             ['fr/3_administrateur/30_licence.md', 'fr/3_administrateur/31_installation.md', 'fr/3_administrateur/33_configuration-serveur.md',
-              'fr/3_administrateur/36_exploitation-serveur.md', 'fr/3_administrateur/37_integrations.md', 'fr/3_administrateur/38_extensions.md',
-              'fr/3_administrateur/39_developpeur.md', 'fr/3_administrateur/40_faq-administrateur.md', 'fr/3_administrateur/41_historique.md',
-              'rascol/3_technique/*.md']),
-        ],
-        'alias': {'guide-personnel': 'guide-documentaliste', 'guide-utilisateur': 'guide-eleve', 'droits-personnel': 'roles'},
-    },
 }
 COMPLETE = os.path.join(DOCS, 'complete')
+for _path in sorted(glob.glob(os.path.join(COMPLETE, '*', 'edition.json'))):
+    EDITIONS[os.path.basename(os.path.dirname(_path))] = json.load(open(_path, encoding='utf-8'))
+
+
+def image_file(name):
+    """Chemin d'une image : docs/images, sinon le dossier images/ d'une édition locale."""
+    for folder in [IMAGES] + sorted(glob.glob(os.path.join(COMPLETE, '*', 'images'))):
+        if os.path.exists(os.path.join(folder, name)):
+            return os.path.join(folder, name)
+    raise SystemExit('Image introuvable : %s' % name)
 
 
 def chapter_files(ed):
@@ -168,7 +159,7 @@ ACCENT = '#d9480f'  # couleur unique des annotations
 
 def image_size(name):
     import pymupdf
-    pix = pymupdf.Pixmap(os.path.join(IMAGES, name))
+    pix = pymupdf.Pixmap(image_file(name))
     return pix.width, pix.height
 
 
@@ -224,7 +215,7 @@ def annotated_figure(spec):
     svg = ('<svg viewBox="0 0 %d %d" preserveAspectRatio="none"><defs><marker id="fl" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto">'
            '<path d="M0,0 L10,5 L0,10 z" fill="%s"/></marker></defs>%s%s</svg>') % (w, h, ACCENT, ''.join(shapes), ''.join(badges))
     return ('<figure class="annot"><div class="shot"><img src="file://%s" alt="%s">%s</div><figcaption>%s</figcaption><ol class="legend">%s</ol></figure>'
-            % (os.path.join(IMAGES, d['image']), html.escape(d['legende']), svg, html.escape(d['legende']), ''.join(legend)))
+            % (image_file(d['image']), html.escape(d['legende']), svg, html.escape(d['legende']), ''.join(legend)))
 
 
 def to_html(md):
@@ -239,7 +230,7 @@ def to_html(md):
     frag = re.sub(r'<colgroup>.*?</colgroup>', '', r.stdout, flags=re.S)  # largeurs de colonnes : calculées par le navigateur
     # images : chemin absolu, légende sous l'image
     frag = re.sub(r'<p><img src="images/([^"]+)" alt="([^"]*)" /></p>',
-                  lambda m: '<figure><img src="file://%s" alt="%s"><figcaption>%s</figcaption></figure>' % (os.path.join(IMAGES, m.group(1)), m.group(2), m.group(2)), frag)
+                  lambda m: '<figure><img src="file://%s" alt="%s"><figcaption>%s</figcaption></figure>' % (image_file(m.group(1)), m.group(2), m.group(2)), frag)
     frag = re.sub(r'<p>ANNOTATION(\d+)FIN</p>', lambda m: blocks[int(m.group(1))], frag)
     return frag
 
@@ -434,7 +425,7 @@ def build(name):
 
 
 def main():
-    """Sans argument : toutes les éditions. Sinon : les éditions nommées (generique, rascol)."""
+    """Sans argument : toutes les éditions. Sinon : les éditions nommées (generique, ou le nom du dossier d'une édition locale)."""
     for name in sys.argv[1:] or list(EDITIONS):
         build(name)
 

@@ -129,11 +129,8 @@ docs/build/.venv/bin/python docs/build/build_complete.py
 
 Il faut aussi `pandoc` et le navigateur Brave.
 
-Le script produit deux **éditions**, décrites dans la liste `EDITIONS` de `build_complete.py` :
+Le script produit l'**édition générique**, décrite dans la liste `EDITIONS` de `build_complete.py` : chapitres de `docs/complete/fr/`, fichier `docs/pdf/NovaCreneaux - Documentation complete.pdf`.
 
-| Édition | Chapitres | Fichier produit dans `docs/pdf/` |
-|---|---|---|
-| `generique` | `docs/complete/fr/` | `NovaCreneaux - Documentation complete.pdf` |
-| `rascol` | `docs/complete/rascol/` et une partie des chapitres génériques | `NovaCreneaux - Lycee Louis Rascol - Documentation du CDI.pdf` |
+Un établissement peut y ajouter sa propre **édition locale** : un dossier `docs/complete/<nom>/` qui contient `edition.json` (mêmes clés qu'une entrée de `EDITIONS`), ses chapitres, et au besoin `figures/` et `images/`. Le script la trouve seul quand le dossier est présent ; rien d'autre n'est à modifier, et ce dossier peut rester hors du dépôt public.
 
-Une édition fixe ses parties, la liste de leurs chapitres, sa couverture et son en-tête. Quand elle reprend un chapitre générique qui renvoie à un chapitre absent de l'édition, la table `alias` indique le chapitre qui le remplace. Pour ne construire qu'une édition, donnez son nom : `build_complete.py rascol`.
+Une édition fixe ses parties, la liste de leurs chapitres (les siens ou ceux de l'édition générique), sa couverture et son en-tête. Quand elle reprend un chapitre générique qui renvoie à un chapitre absent de l'édition, la table `alias` indique le chapitre qui le remplace. Pour ne construire qu'une édition, donnez son nom : `build_complete.py generique`.

@@ -205,6 +205,10 @@
         @media (max-width: 991.98px) {
             .nav-sep { display: none; }
         }
+
+        /* admin.css reduit l'espacement des .container (0.75rem) mais pas celui des .row de Bootstrap (1.5rem) :
+           une grille posee dans le contenu depassait de 6 px de chaque cote sur telephone. Meme valeur que les .row. */
+        main > .container { --bs-gutter-x: 1.5rem; }
     </style>
     @stack('header-styles')
 </head>
@@ -246,6 +250,7 @@
         </div>
         <a href="{{ route('notifications.index') }}" class="mobile-user-link"><i class="bi bi-bell"></i> Notifications @if($unread > 0)<span class="badge bg-danger">{{ $unread }}</span>@endif</a>
         <a href="{{ route('profile.edit') }}" class="mobile-user-link"><i class="bi bi-person-circle"></i> Mon profil</a>
+        @include('layouts._account_plugin_links', ['mobile' => true])
         @if(auth()->user()->isAdmin())
         <a href="{{ route('admin.dashboard') }}" class="mobile-user-link" style="color:var(--accent-text);"><i class="bi bi-shield-check"></i> Panel administrateur</a>
         @endif
@@ -340,6 +345,7 @@
                         <li><a class="dropdown-item" href="{{ route('profile.edit') }}">
                             <i class="bi bi-person"></i> Mon profil
                         </a></li>
+                        @include('layouts._account_plugin_links', ['mobile' => false])
                         @if(auth()->user()->isAdmin())
                         <li><a class="dropdown-item" href="{{ route('admin.dashboard') }}" style="color:var(--accent-text) !important;">
                             <i class="bi bi-shield-check"></i> Panel administrateur

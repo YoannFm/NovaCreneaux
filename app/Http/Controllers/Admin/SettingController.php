@@ -15,6 +15,7 @@ use App\Support\ReservationLimits;
 use App\Support\SiteLogo;
 use App\Support\SsoSettings;
 use App\Services\SettingService;
+use App\Support\MailPreferences;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
@@ -252,7 +253,10 @@ class SettingController extends Controller
     // ---------------------------------------------------------------
     public function mail()
     {
-        return view('admin.settings.mail', ['s' => $this->settings->all(), 'secrets' => $this->settings->secretsStatus()]);
+        return view('admin.settings.mail', [
+            's' => $this->settings->all(), 'secrets' => $this->settings->secretsStatus(),
+            'optionalMails' => MailPreferences::all(), 'mailDefaults' => MailPreferences::defaults(),
+        ]);
     }
 
     public function updateMail(Request $request)
@@ -270,6 +274,8 @@ class SettingController extends Controller
             'mail_use_site_color'  => 'nullable|in:0,1',
             'mail_color'           => ['exclude_unless:mail_use_site_color,0', 'required', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'mail_signature'       => 'nullable|string|max:500',
+            'mail_defaults'        => 'nullable|array',
+            'mail_defaults.*'      => 'in:0,1',
             'clear_secrets'        => 'nullable|array',
             'clear_secrets.*'      => Rule::in(SettingService::SECRET_KEYS),
         ]);
@@ -278,6 +284,11 @@ class SettingController extends Controller
             $data['mail_color'] = $request->boolean('mail_use_site_color') ? '' : $data['mail_color'];
         }
         unset($data['mail_use_site_color']);
+        if (isset($data['mail_defaults'])) {
+            // Seulement les e-mails connus (site et extensions chargees), en oui ou non
+            $chosen = array_intersect_key($data['mail_defaults'], MailPreferences::all());
+            $data[MailPreferences::DEFAULTS_SETTING] = json_encode(array_map(fn ($value) => $value === '1', $chosen));
+        }
         $this->storeSettings($data);
         $this->logSettings('E-mail', $before);
         return back()->with('success', 'Paramètres e-mail enregistrés.');

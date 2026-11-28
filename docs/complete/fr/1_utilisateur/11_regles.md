@@ -84,6 +84,6 @@ Deux codes ont un second message : `banned` existe aussi en version datée (« s
 | Créneau supprimé, ou compte désactivé (séances à venir annulées) | oui, avec le motif | oui |
 | Horaire d'un créneau réservé modifié (séances à venir) | oui, ancien et nouvel horaire | oui |
 
-Chacun peut refuser ces e-mails dans **Mon profil > E-mails** (chapitre [[n guide-utilisateur]]). La notification sur le site, elle, est toujours envoyée. Les e-mails de sécurité (mot de passe oublié, confirmation de l'adresse, codes de connexion, changement d'adresse, suppression du compte) partent toujours.
+Chacun choisit les e-mails qu'il reçoit dans **Mon profil > E-mails** (chapitre [[n guide-utilisateur]]) ; tant qu'il n'a rien choisi, il reçoit ceux que l'établissement a prévus par défaut. La notification sur le site, elle, est toujours envoyée. Les e-mails de sécurité (mot de passe oublié, confirmation de l'adresse, codes de connexion, changement d'adresse, suppression du compte) partent toujours.
 
 Si l'envoi d'un e-mail échoue, la réservation ou l'annulation est quand même enregistrée.

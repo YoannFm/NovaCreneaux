@@ -19,7 +19,7 @@ Les extensions deviendront installables quand une version publiée contiendra ce
 
 **Installer.** Le site télécharge l'archive, vérifie sa signature et son contenu (taille, nombre de fichiers, chemins interdits, liens symboliques refusés), puis la décompresse dans `plugins/<identifiant>/`. Une extension déjà installée est remplacée par la nouvelle version.
 
-**Activer.** Le site vérifie que l'extension est compatible : même version de l'API des extensions ([[plugin_api]] pour ce site) et version minimale de NovaCreneaux. Si l'extension crée des tables, **le site sauvegarde d'abord la base**. Si cette sauvegarde échoue, rien n'est modifié. Les permissions et les entrées de menu de l'extension apparaissent alors dans l'administration.
+**Activer.** Le site vérifie que l'extension est compatible : version de l'API des extensions acceptée (de 1 à [[plugin_api]] pour ce site : une extension écrite pour une API plus ancienne fonctionne toujours) et version minimale de NovaCreneaux. Si l'extension crée des tables, **le site sauvegarde d'abord la base**. Si cette sauvegarde échoue, rien n'est modifié. Les permissions et les entrées de menu de l'extension apparaissent alors dans l'administration.
 
 **Désactiver.** L'extension cesse d'être chargée. Ses permissions n'accordent plus rien, mais restent enregistrées dans les rôles.
 
@@ -55,11 +55,21 @@ Une extension est un dossier qui contient au minimum un fichier `plugin.json`. E
 | `providers` | Classes de démarrage, prises dans les espaces de noms déclarés. Chacune étend `App\Plugins\PluginProvider`. |
 | `permissions` | Clé en minuscules vers libellé (100 caractères au plus). Elles deviennent `id.cle` dans les rôles. |
 | `menu` | Entrées du menu de l'administration : libellé, icône, route, permission (ou `admin`). |
+| `settings` (API 2) | Réglages modifiables dans Extensions > Réglages : libellé, type (`text`, `number` avec `min` et `max`, `boolean`, `select` avec `options`), aide et valeur par défaut. Le site construit le formulaire, le valide et note chaque modification au journal. |
+| `mails` (API 3) | E-mails facultatifs de l'extension : libellé, précision et `default` (envoyé ou non tant que la personne n'a pas choisi). Ils apparaissent dans Mon profil > E-mails et dans les choix par défaut de Paramètres > E-mail. |
+| `account_menu` (API 3) | Liens du menu du compte (à côté de « Mon profil ») vers les pages de l'extension : libellé, icône, route `plugin.<id>....`. |
 
 **Ce que fournit `PluginProvider` :**
 
 - `loadViews()` : vues du dossier `resources/views`, utilisables avec le préfixe de l'extension (`view('stats::index')`) ;
-- `adminRoutes($fichier, $permission)` : routes servies sous `/admin/p/<id>/...`, nommées `admin.plugin.<id>....`, réservées au personnel qui a la permission donnée (déclarée dans `plugin.json`), ou aux administrateurs avec `admin`.
+- `adminRoutes($fichier, $permission)` : routes servies sous `/admin/p/<id>/...`, nommées `admin.plugin.<id>....`, réservées au personnel qui a la permission donnée (déclarée dans `plugin.json`), ou aux administrateurs avec `admin` ;
+- `listen(Evenement::class, $fonction)` (API 2) : réagir à une réservation créée ou annulée, à un compte créé ou supprimé ;
+- `dashboardWidget($titre, $vue, $permission, $donnees)` (API 2) : un bloc du tableau de bord, visible seulement avec la permission ;
+- `daily($nom, $fonction, 'HH:MM')` et `hourly($nom, $fonction)` (API 2) : tâches lancées par le planificateur (tâche cron du serveur) ;
+- `setting($cle)` (API 2) : valeur d'un réglage déclaré dans `plugin.json` ;
+- `userRoutes($fichier)` et `publicRoutes($fichier)` (API 3) : pages des comptes connectés et pages publiques, sous `/ext/<id>/...`, nommées `plugin.<id>....` ; les pages publiques sont limitées à 120 requêtes par minute et ne montrent rien de personnel sans jeton secret dans l'adresse.
+
+Le code de l'extension appelé par le site (écouteur, bloc, tâche) est isolé : s'il échoue, l'erreur est inscrite dans le journal du serveur avec le nom de l'extension, et la réservation, le tableau de bord ou les autres tâches continuent.
 
 Les migrations du dossier `database/migrations` de l'extension sont lancées par le site à l'activation, et à chaque mise à jour de l'extension active. Une mise à jour du site ne les lance jamais.
 

@@ -60,15 +60,16 @@ class ProfileController extends Controller
         }
     }
 
-    /** E-mails facultatifs : seuls les refus sont enregistres (un nouvel e-mail est donc recu par defaut). */
+    /** E-mails facultatifs : la personne fait son choix pour chacun ; il prime ensuite sur le choix par defaut. */
     public function updateMails(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'mails'   => ['nullable', 'array'],
-            'mails.*' => ['string', Rule::in(array_keys(MailPreferences::LABELS))],
+            'mails.*' => ['string', Rule::in(array_keys(MailPreferences::all()))],
         ]);
 
-        $request->user()->forceFill(['mail_opt_out' => MailPreferences::optOut($data['mails'] ?? [])])->save();
+        $user = $request->user();
+        $user->forceFill(['mail_choices' => MailPreferences::choices($data['mails'] ?? [], $user->mail_choices ?? [])])->save();
 
         return Redirect::route('profile.edit')->with('status', 'mails-updated');
     }

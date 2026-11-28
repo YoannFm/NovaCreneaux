@@ -14,6 +14,8 @@ class HooksProvider extends PluginProvider
     public function boot(): void
     {
         $this->loadViews();
+        $this->userRoutes('routes/user.php');
+        $this->publicRoutes('routes/public.php');
 
         $this->listen(ReservationCreated::class, function (ReservationCreated $event) {
             if ($this->setting('compter')) {

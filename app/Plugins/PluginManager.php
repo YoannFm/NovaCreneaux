@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Artisan;
  * - L'etat est un fichier (`storage/app/plugins.json`) : il se lit avant la base de donnees, donc un plugin qui
  *   casse la base peut toujours etre desactive.
  * - Une extension qui plante au chargement est desactivee et le site continue.
- * - Ses permissions et son menu n'existent que tant qu'elle est chargee.
+ * - Ses permissions, ses menus et ses e-mails facultatifs n'existent que tant qu'elle est chargee.
  */
 class PluginManager
 {
@@ -25,8 +25,9 @@ class PluginManager
      * Numero de l'API des extensions : a incrementer quand une version ajoute, change ou retire un point d'accroche.
      * MIN_API_VERSION monte seulement quand une version retire ou change un point d'accroche (les extensions plus
      * anciennes sont alors refusees). 2 : evenements, blocs du tableau de bord, reglages, taches planifiees.
+     * 3 : e-mails facultatifs (Profil > E-mails), pages des comptes connectes et pages publiques, menu du compte.
      */
-    public const API_VERSION = 2;
+    public const API_VERSION = 3;
     public const MIN_API_VERSION = 1;
     public const SIGNATURE_FILE = '.nova-signed';
 
@@ -36,6 +37,10 @@ class PluginManager
     private array $permissions = [];
     /** @var list<array> */
     private array $menu = [];
+    /** @var array<string, array{0: string, 1: string, 2: bool}> */
+    private array $mails = [];
+    /** @var list<array{label: string, icon: string, route: string}> */
+    private array $accountMenu = [];
 
     public function __construct(private Filesystem $files, private BackupManager $backups) {}
 
@@ -103,6 +108,18 @@ class PluginManager
         }
 
         return $groups;
+    }
+
+    /** @return array<string, array{0: string, 1: string, 2: bool}> cle complete (`id.cle`) => [libelle, precision, envoye par defaut], extensions chargees */
+    public function mails(): array
+    {
+        return $this->mails;
+    }
+
+    /** @return list<array{label: string, icon: string, route: string}> liens du menu du compte, pour les extensions chargees */
+    public function accountMenu(): array
+    {
+        return $this->accountMenu;
     }
 
     /** @return list<array{label: string, icon: string, route: string, permission: string, id: string}> */
@@ -245,6 +262,12 @@ class PluginManager
         }
         foreach ($manifest['menu'] as $item) {
             $this->menu[] = $item + ['id' => $plugin->id];
+        }
+        foreach ($manifest['account_menu'] as $item) {
+            $this->accountMenu[] = $item;
+        }
+        foreach ($manifest['mails'] as $key => $mail) {
+            $this->mails["{$plugin->id}.{$key}"] = [$mail['label'], $mail['help'], $mail['default']];
         }
     }
 
