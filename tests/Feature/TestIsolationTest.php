@@ -18,6 +18,7 @@ class TestIsolationTest extends TestCase
         $this->assertStringStartsWith($temp, app(InstallationState::class)->lockPath());
         $this->assertStringStartsWith($temp, (string) config('nova.logo_directory'));
         $this->assertStringStartsWith($temp, (string) config('nova.backups.directory'));
+        $this->assertStringStartsWith($temp, (string) config('nova.documents.images_directory'));
     }
 
     public function test_a_backup_made_during_a_test_never_reaches_the_backups_of_the_site(): void

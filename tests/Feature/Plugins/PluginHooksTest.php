@@ -35,7 +35,7 @@ class PluginHooksTest extends TestCase
     {
         parent::setUp();
         $this->setUpPlugins();
-        config(['nova.version' => '1.9.0']);
+        config(['nova.version' => '1.9.2']);
     }
 
     protected function tearDown(): void
@@ -335,7 +335,7 @@ class PluginHooksTest extends TestCase
     {
         $this->activate();
         $types = app(\App\Documents\DocumentTypes::class);
-        $this->assertSame("Exemple de l'API 4", $types->find('hooks.resume')->group);
+        $this->assertSame("Exemple de l'API 5", $types->find('hooks.resume')->group);
 
         $this->actingAs($this->admin())->get(route('admin.documents.index'))->assertSee('Résumé de mes réservations')->assertSee('Liste des passages');
         $this->get(route('admin.documents.edit', 'hooks.passages'))->assertOk();
@@ -360,5 +360,19 @@ class PluginHooksTest extends TestCase
         $this->actingAs($this->admin())->get(route('admin.documents.edit', 'hooks.panne'))->assertOk();
         $this->assertSame([], app(\App\Documents\DocumentTypes::class)->find('hooks.panne')->defaultDesign()['blocks']);
         Log::shouldHaveReceived('error')->withArgs(fn ($message) => str_contains($message, 'Extension « hooks »') && str_contains($message, 'modèle cassé'));
+    }
+
+    public function test_a_plugin_declares_a_customizable_page(): void
+    {
+        $this->activate();
+        $type = app(\App\Documents\DocumentTypes::class)->find('hooks.mes_passages');
+        $design = $type->defaultDesign();
+        $design['blocks'][0]['props']['html'] = 'Mes passages au CDI';
+        app(\App\Documents\DocumentDesigns::class)->save($type, $design);
+
+        $this->actingAs($this->student())->get(route('plugin.hooks.mine'))->assertOk()
+            ->assertSee('Mes passages au CDI')->assertSee('Vous avez 0 réservation(s).');
+        $html = $this->actingAs($this->admin())->postJson(route('admin.documents.preview', 'hooks.mes_passages'), ['design' => json_encode($design)])->json('html');
+        $this->assertStringContainsString('Vous avez 3 réservation(s).', $html, 'apercu avec les donnees d exemple de l extension');
     }
 }

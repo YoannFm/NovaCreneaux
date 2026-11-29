@@ -14,15 +14,23 @@ L'archive contient des composants d'autres auteurs. Chacun garde sa propre licen
 |---|---|---|---|
 | Laravel | 13 | Cadriciel de l'application | MIT |
 | Laravel Sanctum | 4 | Jetons de l'API | MIT |
-| Dompdf | 3 | Export PDF du planning | LGPL 2.1 |
+| Dompdf | 3 | Export PDF (planning, modèles PDF) | LGPL 2.1 |
+| Polices DejaVu | - | Police d'origine des PDF (livrée avec Dompdf) | Bitstream Vera, domaine public |
 | Bacon QR Code | 3 | QR code de la double authentification, produit sur le serveur | BSD 2 clauses |
 | Symfony HTML Sanitizer | 7 | Nettoyage des contenus HTML saisis | MIT |
-| TinyMCE | 8.6.0 | Éditeur de texte des pages, messages et conditions | GPL 2 ou plus (clé `gpl`) |
+| AdminKit | 3.5.0 | Thème de l'administration et du site | MIT |
+| Bootstrap | 5.3.8 | Mise en page, formulaires, fenêtres | MIT |
+| Popper | 2.11.8 | Placement des menus et bulles (avec Bootstrap) | MIT |
+| SimpleBar | 5.3.9 | Défilement du menu de l'administration | MIT (ses dépendances : MIT, et Apache 2.0 pour `@juggle/resize-observer`) |
+| Alpine.js | 3.15 | Petits comportements des pages publiques | MIT |
+| TinyMCE | 8.11.0 | Éditeur de texte des pages, messages et conditions | GPL 2 ou plus (clé `gpl`) |
 | Swagger UI | 5.34.0 | Page `/api/docs` | Apache 2.0 |
-| SortableJS | - | Glisser-déposer (navigation, rôles) | MIT |
+| SortableJS | 1.15.6 | Glisser-déposer (navigation, rôles, modèles) | MIT |
 | Bootstrap Icons | 1.13.1 | Icônes | MIT |
 
-Les fichiers de licence sont dans les dossiers `public/vendor/` (Swagger UI, SortableJS) et `vendor/` (paquets PHP). Le dossier de TinyMCE ne contient pas de fichier de licence. TinyMCE est chargé avec la clé `gpl`, qui correspond à sa distribution sous licence GPL.
+La liste complète, avec les auteurs et l'emplacement de chaque texte de licence, est dans le fichier `THIRD-PARTY-NOTICES.md` à la racine du site. Les textes des licences sont livrés à côté des fichiers : `public/assets/vendor/licenses/` (thème), `public/vendor/` (TinyMCE, Swagger UI, SortableJS, Bootstrap Icons) et `vendor/` (paquets PHP). TinyMCE est chargé avec la clé `gpl`, qui correspond à sa distribution sous licence GPL.
+
+Le site ne charge aucune ressource d'un autre serveur (ni CDN, ni police en ligne), assistant d'installation compris : l'adresse IP des visiteurs n'est transmise à aucun tiers.
 
 ## Distribution
 

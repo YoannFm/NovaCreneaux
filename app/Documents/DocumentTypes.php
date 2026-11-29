@@ -7,14 +7,22 @@ final class DocumentTypes
 {
     /** @var array<string, DocumentType> */
     private array $types = [];
+    /** @var array<string, true> cles des documents du site, qu'aucune extension ne remplace */
+    private array $site = [];
 
-    /** Une cle deja prise est refusee : une extension nommee `mail` ne remplace pas un e-mail du site. */
-    public function register(DocumentType $type): void
+    /**
+     * Un document du site ($site) n'est jamais remplace : une extension nommee `mail` ne prend pas un e-mail du
+     * site. Une extension peut redeclarer les siens (extensions rechargees dans la meme requete, a l'activation).
+     */
+    public function register(DocumentType $type, bool $site = true): void
     {
-        if (isset($this->types[$type->key])) {
+        if (isset($this->site[$type->key]) || ($site && isset($this->types[$type->key]))) {
             throw new \LogicException("Le document {$type->key} existe déjà.");
         }
         $this->types[$type->key] = $type;
+        if ($site) {
+            $this->site[$type->key] = true;
+        }
     }
 
     public function get(string $key): ?DocumentType

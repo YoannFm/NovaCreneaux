@@ -7,7 +7,8 @@ namespace App\Services\Update;
  */
 final class PathPolicy {
     private const DIRECTORIES = ['app', 'bootstrap', 'config', 'database', 'lang', 'public', 'resources', 'routes', 'vendor'];
-    private const ROOT_FILES = ['artisan', 'composer.json', 'composer.lock', '.env.example'];
+    // LICENSE et THIRD-PARTY-NOTICES.md : les licences voyagent avec le logiciel installe
+    private const ROOT_FILES = ['artisan', 'composer.json', 'composer.lock', '.env.example', 'LICENSE', 'THIRD-PARTY-NOTICES.md'];
     private const PROTECTED = [
         '#(^|/)\.git(/|$)#',
         '#^bootstrap/cache/#',

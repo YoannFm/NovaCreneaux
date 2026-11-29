@@ -107,3 +107,5 @@ Il faut Python avec `pymupdf` et `pyyaml`, `pandoc` et le navigateur Brave. Le c
 ## Licence
 
 NovaCreneaux est distribué sous [licence MIT](LICENSE).
+
+Il livre aussi des composants d'autres auteurs, chacun sous sa propre licence : le thème de l'administration [AdminKit](https://adminkit.io/) (MIT), Bootstrap et Bootstrap Icons (MIT), l'éditeur de texte TinyMCE (GPL-2.0 ou ultérieure), Swagger UI (Apache-2.0), ainsi que les bibliothèques PHP installées par Composer. La liste complète, avec les auteurs, les versions et l'emplacement de chaque licence, est dans [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

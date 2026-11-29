@@ -1,0 +1,41 @@
+// Reglages propres a NovaCreneaux, lus avant les valeurs par defaut d'AdminKit et de Bootstrap.
+
+// Mode sombre de Bootstrap (data-bs-theme="dark" sur <html>) : app.css s'appuie sur ses variables
+$enable-dark-mode: true;
+$color-mode-type: data;
+
+// Menu lateral de l'administration : bleu en degrade (la couleur d'origine d'AdminKit est un gris-bleu fonce)
+$nova-sidebar-blue: #266fd9;
+$nova-sidebar-blue-dark: #2359a8;
+$nova-sidebar-highlight: rgba(59, 125, 221, .5);
+$sidebar-bg: linear-gradient(135deg, $nova-sidebar-blue, $nova-sidebar-blue-dark 40%, $nova-sidebar-blue-dark);
+$sidebar-link-bg: transparent;
+$sidebar-link-hover-bg: $nova-sidebar-highlight;
+$sidebar-link-active-bg: linear-gradient(90deg, rgba(59, 125, 221, .3), rgba(59, 125, 221, .26) 50%, transparent);
+
+// Tailles du texte : base de .9rem, petits et grands textes en proportion ; titres calcules sur .875rem
+$font-size-base: .9rem;
+$font-size-sm: .7875rem;
+$font-size-lg: .945rem;
+$h1-font-size: 1.75rem;
+$h2-font-size: 1.53125rem;
+$h3-font-size: 1.3125rem;
+$h4-font-size: 1.09375rem;
+$h5-font-size: .875rem;
+$h6-font-size: .875rem;
+
+// Surfaces qui suivent le theme clair ou sombre. AdminKit 3.5 les fige en clair ($white) : on rend a Bootstrap
+// ses variables CSS, sinon champs, menus, cartes et barre du haut restent blancs en mode sombre.
+$body-secondary-bg: #fff;
+$body-bg-dark: #343a40;
+$body-secondary-bg-dark: #212529;
+$headings-color-dark: #f8f9fa;
+$navbar-bg: var(--bs-secondary-bg);
+$footer-bg: var(--bs-secondary-bg);
+$input-bg: var(--bs-secondary-bg);
+$input-color: var(--bs-body-color);
+$dropdown-bg: var(--bs-secondary-bg);
+$table-striped-bg: rgba(#000, .05);
+$input-disabled-bg: var(--bs-secondary-bg);
+$card-bg: var(--bs-secondary-bg);
+$card-cap-bg: var(--bs-secondary-bg);

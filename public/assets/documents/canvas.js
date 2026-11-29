@@ -35,10 +35,16 @@
         if (notify) send({ type: 'select', index });
     }
 
+    // Pendant la construction, rien ne quitte la page : liens (menu d'une page du site compris) et formulaires
+    document.addEventListener('click', (event) => {
+        if (editable && event.target.closest('a')) event.preventDefault();
+    }, true);
+    document.addEventListener('submit', (event) => {
+        if (editable) event.preventDefault();
+    }, true);
+
     documentRoot.addEventListener('click', (event) => {
         if (!editable) return;
-        const link = event.target.closest('a');
-        if (link) event.preventDefault(); // un lien du document ne s'ouvre pas pendant la construction
         const block = event.target.closest('.nc-block');
         if (event.target.closest('.nc-tools button')) return;
         if (block && indexOf(block) !== selected) {
@@ -118,9 +124,12 @@
             const handle = document.createElement('span');
             handle.className = 'nc-handle';
             handle.title = 'Glisser pour déplacer';
-            handle.textContent = '⠿ ' + (labels[block.dataset.type] || block.dataset.type);
+            handle.textContent = '⠿ ' + (block.dataset.label || labels[block.dataset.type] || block.dataset.type);
             tools.append(handle);
-            for (const [action, text, title] of [['up', '↑', 'Monter'], ['down', '↓', 'Descendre'], ['copy', '⧉', 'Dupliquer'], ['delete', '✕', 'Supprimer']]) {
+            // Un bloc du site n'existe qu'une fois et un bloc indispensable ne se retire pas
+            const actions = [['up', '↑', 'Monter'], ['down', '↓', 'Descendre'], ['copy', '⧉', 'Dupliquer'], ['delete', '✕', 'Supprimer']]
+                .filter(([action]) => !(action === 'copy' && block.dataset.type === 'widget') && !(action === 'delete' && block.dataset.required));
+            for (const [action, text, title] of actions) {
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.textContent = text;

@@ -45,6 +45,14 @@ class HooksProvider extends PluginProvider
             ]],
             fn () => new DocumentData([], ['passages' => DocumentData::table([['nom' => 'Léa Dubois', 'heure' => '10:05']])]));
 
+        // API 5 : page personnalisable (la vue `hooks::mine` inclut documents.page)
+        $this->page('mes_passages', 'Mes passages', 'Page du compte : nombre de réservations.', 'hooks::mine', [
+            'count' => ['label' => 'Nombre de réservations', 'view' => 'hooks::widgets.count', 'required' => true],
+        ], fn () => ['blocks' => [
+            MailFrame::block('heading', ['html' => 'Mes passages']),
+            MailFrame::block('widget', ['widget' => 'count']),
+        ]], preview: fn () => ['count' => 3]);
+
         $this->daily('bilan', fn () => Cache::put(self::LAST_RUN, now()->toIso8601String()), '06:30');
     }
 }

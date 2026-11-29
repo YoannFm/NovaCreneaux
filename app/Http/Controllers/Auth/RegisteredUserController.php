@@ -17,8 +17,15 @@ use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
-    public function create(): View
+    private const CLOSED = 'Les inscriptions sont fermées.';
+
+    /** Inscriptions fermees : la page renvoie vers la connexion plutot que d'afficher un formulaire refuse a l'envoi. */
+    public function create(): View|RedirectResponse
     {
+        if (! $this->isOpen()) {
+            return redirect()->route('login')->with('error', self::CLOSED);
+        }
+
         return view('auth.register', [
             'terms' => setting('registration_terms', ''),
         ]);
@@ -29,9 +36,7 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        if (setting('registration_open', '0') !== '1') {
-            abort(403, 'Les inscriptions sont fermées.');
-        }
+        abort_unless($this->isOpen(), 403, self::CLOSED);
 
         $rules = [
             'name'     => ['required', 'string', 'max:255'],
@@ -60,5 +65,10 @@ class RegisteredUserController extends Controller
         Auth::login($user);
 
         return redirect(route('home'));
+    }
+
+    private function isOpen(): bool
+    {
+        return setting('registration_open', '0') === '1';
     }
 }

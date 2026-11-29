@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\ApiTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\PersonalAccessToken;
 use Tests\Support\CreatesStaff;
 use Tests\TestCase;
@@ -93,6 +94,29 @@ class PersonalApiTokenTest extends TestCase
         $this->post(route('profile.api-tokens.store'), $this->payload())->assertSessionHas('api_error');
 
         $this->assertSame(ApiTokenService::PERSONAL_LIMIT + 1, $pupil->tokens()->count());
+    }
+
+    public function test_the_limit_is_counted_under_a_lock_on_the_account(): void
+    {
+        // Deux demandes simultanees ne doivent pas toutes deux voir 4 jetons : le compte est verrouille pendant le
+        // comptage, dans une transaction (la concurrence elle-meme ne se rejoue pas dans un seul processus)
+        $pupil = $this->pupil();
+        $outer = DB::transactionLevel();
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = ['sql' => strtolower($query->sql), 'level' => DB::transactionLevel()];
+        });
+
+        app(ApiTokenService::class)->createPersonal($pupil, 'jeton', ['resources:read'], 30);
+
+        $count = collect($queries)->search(fn ($q) => str_contains($q['sql'], 'count(*)') && str_contains($q['sql'], 'personal_access_tokens'));
+        $this->assertNotFalse($count, 'le nombre de jetons est compte');
+        $this->assertGreaterThan($outer, $queries[$count]['level'], 'comptage dans une transaction');
+        if (DB::getDriverName() !== 'sqlite') {
+            $lock = collect($queries)->search(fn ($q) => str_contains($q['sql'], 'from `users`') && str_contains($q['sql'], 'for update'));
+            $this->assertNotFalse($lock, 'le compte est verrouille');
+            $this->assertLessThan($count, $lock, 'verrou pose avant le comptage');
+        }
     }
 
     public function test_a_pupil_revokes_only_their_own_tokens(): void

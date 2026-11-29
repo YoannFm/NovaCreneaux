@@ -28,12 +28,13 @@ final class DocumentThemes
     public function all(string $kind): array
     {
         $themes = [];
-        $base = DocumentStyle::look(DocumentStyle::defaults($kind));
-        foreach (self::PRESETS as $id => [$name, $style]) {
+        $base = DocumentStyle::look(DocumentStyle::defaults($kind), $kind);
+        // Les themes prets dessinent un e-mail ou un PDF : une page suit d'abord le theme du site
+        foreach ($kind === DocumentType::PAGE ? [] : self::PRESETS as $id => [$name, $style]) {
             $themes[] = ['id' => $id, 'name' => $name, 'style' => $style + $base, 'saved' => false];
         }
         foreach (DocumentTheme::where('kind', $kind)->orderBy('name')->get() as $theme) {
-            $themes[] = ['id' => (string) $theme->id, 'name' => $theme->name, 'style' => DocumentStyle::look($theme->style) + $base, 'saved' => true];
+            $themes[] = ['id' => (string) $theme->id, 'name' => $theme->name, 'style' => DocumentStyle::look($theme->style, $kind) + $base, 'saved' => true];
         }
 
         return $themes;
@@ -45,7 +46,7 @@ final class DocumentThemes
         if (DocumentTheme::where('kind', $type->kind)->count() >= self::MAX_SAVED) {
             return null;
         }
-        $look = DocumentStyle::look(Design::normalize(['style' => $style], $type)['style']);
+        $look = DocumentStyle::look(Design::normalize(['style' => $style], $type)['style'], $type->kind);
         $theme = DocumentTheme::create(['name' => $name, 'kind' => $type->kind, 'style' => $look]);
         ActivityLogger::log('Thème de document enregistré', $name);
 

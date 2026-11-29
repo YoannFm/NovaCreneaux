@@ -16,7 +16,10 @@ import sources as S
 ROOT = S.ROOT
 DOCS = os.path.join(ROOT, 'docs')
 IMAGES = os.path.join(DOCS, 'images')
-BROWSER = '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser'
+# Navigateur sans interface qui imprime le PDF (Brave sur le Mac de l'editeur ; NOVA_DOC_BROWSER pour un autre Chromium)
+BROWSER = os.environ.get('NOVA_DOC_BROWSER', '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser')
+# Polices libres DejaVu (licence Bitstream Vera), livrees avec dompdf : integrees au PDF au lieu des polices du systeme
+FONTS = os.path.join(ROOT, 'vendor', 'dompdf', 'dompdf', 'lib', 'fonts')
 VERSION = S.version()
 MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
 
@@ -209,7 +212,7 @@ def annotated_figure(spec):
         if m.get('bulle', '') == 'aucune':  # forme supplémentaire d'un repère déjà légendé
             continue
         badges.append('<circle cx="%s" cy="%s" r="%s" fill="%s" stroke="#fff" stroke-width="%s"/>'
-                      '<text x="%s" y="%s" font-family="Helvetica, Arial, sans-serif" font-size="%s" font-weight="700" fill="#fff" text-anchor="middle">%s</text>'
+                      '<text x="%s" y="%s" font-family="Doc Sans, sans-serif" font-size="%s" font-weight="700" fill="#fff" text-anchor="middle">%s</text>'
                       % (bx, by, r, ACCENT, 3 * k, bx, by + r * 0.38, r * 1.05, n))
         legend.append('<li><span class="nb">%s</span>%s</li>' % (n, html.escape(m['texte'])))
     svg = ('<svg viewBox="0 0 %d %d" preserveAspectRatio="none"><defs><marker id="fl" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto">'
@@ -245,11 +248,17 @@ def mark_headings(frag, entries, shift=0):
     return re.sub(r'<h([12])(?:\s[^>]*)?>(.*?)</h\1>', sub, frag, flags=re.S)
 
 
-CSS = """
+FONT_FACES = ''.join(
+    "@font-face { font-family: '%s'; src: url('file://%s/%s.ttf'); font-weight: %s; font-style: %s; }\n" % (family, FONTS, file, weight, style)
+    for family, base in (('Doc Sans', 'DejaVuSans'), ('Doc Mono', 'DejaVuSansMono'))
+    for file, weight, style in ((base, 400, 'normal'), (base + '-Bold', 700, 'normal'), (base + '-Oblique', 400, 'italic'), (base + '-BoldOblique', 700, 'italic'))
+)
+
+CSS = FONT_FACES + """
 @page { size: A4; margin: 22mm 18mm 20mm 18mm; }
 @page cover { size: A4; margin: 0; }
 * { -webkit-print-color-adjust: exact; print-color-adjust: exact; box-sizing: border-box; }
-html { font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 10pt; line-height: 1.5; color: #1f2328; background: #fff; }
+html { font-family: 'Doc Sans', sans-serif; font-size: 10pt; line-height: 1.5; color: #1f2328; background: #fff; }
 body { margin: 0; background: #fff; }
 .mk { position: absolute; font-size: 2px; color: transparent; }
 h1 { font-size: 20pt; font-weight: 700; color: #111827; border-bottom: 1.5px solid #111827; padding-bottom: 3px; margin: 1.8em 0 .7em; page-break-after: avoid; }
@@ -258,7 +267,7 @@ h3 { font-size: 11pt; font-weight: 700; color: #374151; margin: 1.2em 0 .3em; pa
 p { margin: .5em 0; }
 li { margin: .15em 0; }
 strong { color: #111827; }
-code { font-family: Menlo, 'Courier New', monospace; font-size: 8.4pt; background: #f3f4f6; padding: 0 3px; border-radius: 2px; overflow-wrap: anywhere; }
+code { font-family: 'Doc Mono', monospace; font-size: 8.4pt; background: #f3f4f6; padding: 0 3px; border-radius: 2px; overflow-wrap: anywhere; }
 pre { background: #f6f7f9; border: 1px solid #e3e5e8; padding: 7px 9px; border-radius: 3px; white-space: pre-wrap; overflow-wrap: anywhere; page-break-inside: avoid; }
 pre code { background: none; padding: 0; font-size: 8.2pt; }
 table { border-collapse: collapse; width: 100%; margin: .7em 0 1em; font-size: 8.6pt; }
@@ -347,7 +356,12 @@ def build_html(ed, pages=None):
     return page, entries
 
 
+# Pictogrammes (emoji) : le navigateur les dessinerait avec la police d'emoji du systeme, qui serait integree au PDF
+PICTOGRAMS = re.compile('[\U0001F000-\U0001FAFF\u2600-\u27BF]\ufe0f?\\s?')
+
+
 def render_pdf(page_html, pdf):
+    page_html = PICTOGRAMS.sub('', page_html)
     with tempfile.TemporaryDirectory() as tmp:
         f = os.path.join(tmp, 'doc.html')
         open(f, 'w', encoding='utf-8').write(page_html)
@@ -380,11 +394,17 @@ def finish(pdf, entries, pages, ed):
     starts = sorted((pages[i], e[2]) for i, e in enumerate(entries) if i in pages)
     part_pages = {pages[i] for i, e in enumerate(entries) if i in pages and e[0] == 1 and e[1] == e[2]}
     grey = (0.33, 0.36, 0.40)
+    font_file = os.path.join(FONTS, 'DejaVuSans.ttf')
+    font = pymupdf.Font(fontfile=font_file)
+
+    def write(page, point, text, size):
+        page.insert_text(point, text, fontsize=size, fontname='docsans', fontfile=font_file, color=grey)
+
     for pn in range(1, doc.page_count):  # pas d'en-tête sur la couverture
         page = doc[pn]
         w, h = page.rect.width, page.rect.height
         num = str(pn + 1)
-        page.insert_text(((w - pymupdf.get_text_length(num, fontname='helv', fontsize=8.5)) / 2, h - 28), num, fontsize=8.5, fontname='helv', color=grey)
+        write(page, ((w - font.text_length(num, fontsize=8.5)) / 2, h - 28), num, 8.5)
         if pn + 1 in part_pages:
             continue  # page de garde de partie : numéro seul
         part = None
@@ -392,11 +412,11 @@ def finish(pdf, entries, pages, ed):
             if p <= pn + 1:
                 part = name
         left = ed['header'] + ('  |  ' + part if part else '')
-        page.insert_text((51, 38), left, fontsize=8, fontname='helv', color=grey)
+        write(page, (51, 38), left, 8)
         label = 'Version ' + VERSION
-        page.insert_text((w - 51 - pymupdf.get_text_length(label, fontname='helv', fontsize=8), 38), label, fontsize=8, fontname='helv', color=grey)
+        write(page, (w - 51 - font.text_length(label, fontsize=8), 38), label, 8)
         page.draw_line((51, 43), (w - 51, 43), color=(0.75, 0.77, 0.80), width=0.5)
-    doc.save(pdf + '.tmp', garbage=3, deflate=True)
+    doc.save(pdf + '.tmp', garbage=4, deflate=True)  # 4 : la police des en-tetes n'est gardee qu'une fois
     doc.close()
     os.replace(pdf + '.tmp', pdf)
 

@@ -27,7 +27,7 @@ class PluginManager
      * anciennes sont alors refusees). 2 : evenements, blocs du tableau de bord, reglages, taches planifiees.
      * 3 : e-mails facultatifs (Profil > E-mails), pages des comptes connectes et pages publiques, menu du compte.
      */
-    public const API_VERSION = 4;
+    public const API_VERSION = 5;
     public const MIN_API_VERSION = 1;
     public const SIGNATURE_FILE = '.nova-signed';
 

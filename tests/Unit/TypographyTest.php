@@ -18,6 +18,9 @@ class TypographyTest extends TestCase
     /** Dossiers de travail locaux, ignores par Git (environnement Python de la documentation, dependances). */
     private const SKIPPED_DIRECTORIES = ['node_modules', '__pycache__'];
 
+    /** Code et textes d'autres auteurs copies tels quels (theme compile et licences, sources d'AdminKit) : on ne les retouche pas. */
+    private const THIRD_PARTY = ['public/assets/vendor', 'resources/admin-theme/adminkit'];
+
     public function test_project_files_use_uniform_punctuation(): void
     {
         $root = dirname(__DIR__, 2);
@@ -30,7 +33,8 @@ class TypographyTest extends TestCase
                 new RecursiveDirectoryIterator("{$root}/{$directory}", RecursiveDirectoryIterator::SKIP_DOTS),
                 // Pas de dossier cache (.venv...) ni de dossier de dependances
                 fn (\SplFileInfo $file) => !$file->isDir()
-                    || (!str_starts_with($file->getFilename(), '.') && !in_array($file->getFilename(), self::SKIPPED_DIRECTORIES, true)),
+                    || (!str_starts_with($file->getFilename(), '.') && !in_array($file->getFilename(), self::SKIPPED_DIRECTORIES, true)
+                        && !in_array(substr($file->getPathname(), strlen($root) + 1), self::THIRD_PARTY, true)),
             ));
             foreach ($files as $file) {
                 if (!preg_match('/\.(php|js|css|json|md|yml|yaml|html|py|sh|txt)$/', $file->getFilename())) {

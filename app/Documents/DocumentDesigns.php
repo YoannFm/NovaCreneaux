@@ -45,10 +45,11 @@ final class DocumentDesigns
         $count = 0;
         foreach ($this->types->ofKind($kind) as $type) {
             $design = $this->design($type);
-            $this->store($type, ['style' => DocumentStyle::look($style) + $design['style']] + $design);
+            $this->store($type, ['style' => DocumentStyle::look($style, $kind) + $design['style']] + $design);
             $count++;
         }
-        ActivityLogger::log('Style appliqué à tous les modèles', $kind === DocumentType::MAIL ? "{$count} e-mails" : "{$count} PDF");
+        $noun = [DocumentType::MAIL => 'e-mails', DocumentType::PDF => 'PDF', DocumentType::PAGE => 'pages'][$kind];
+        ActivityLogger::log('Style appliqué à tous les modèles', "{$count} {$noun}");
 
         return $count;
     }

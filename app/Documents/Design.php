@@ -13,6 +13,8 @@ namespace App\Documents;
 final class Design
 {
     public const SUBJECT_MAX = 200;
+    /** Images d'un diaporama de fond */
+    public const MAX_IMAGES = 10;
 
     public static function normalize(mixed $raw, DocumentType $type): array
     {
@@ -24,9 +26,13 @@ final class Design
             }
         }
 
+        if ($type->page !== null) {
+            $blocks = self::pageWidgets($blocks, $type);
+        }
+
         $style = [];
         foreach (DocumentStyle::fields($type->kind) as $key => [, $fieldType, $options]) {
-            $style[$key] = self::value($fieldType, $options, $raw['style'][$key] ?? null, DocumentStyle::DEFAULTS[$key], $type, []);
+            $style[$key] = self::value($fieldType, $options, $raw['style'][$key] ?? null, DocumentStyle::defaults($type->kind)[$key], $type, []);
         }
 
         return array_filter([
@@ -36,12 +42,51 @@ final class Design
         ], fn ($value) => $value !== null);
     }
 
+    /**
+     * Blocs du site d'une page : un bloc inconnu ou en double est retire, un bloc obligatoire absent est remis a la
+     * fin (une page sans son formulaire ne servirait plus a rien).
+     */
+    private static function pageWidgets(array $blocks, DocumentType $type): array
+    {
+        $seen = [];
+        $blocks = array_values(array_filter($blocks, function (array $block) use (&$seen) {
+            if ($block['type'] !== 'widget') {
+                return true;
+            }
+            $name = $block['props']['widget'];
+            if ($name === '' || isset($seen[$name])) {
+                return false;
+            }
+
+            return $seen[$name] = true;
+        }));
+        foreach (array_diff($type->page->requiredWidgets(), array_keys($seen)) as $missing) {
+            $blocks[] = ['type' => 'widget', 'props' => self::props('widget', ['widget' => $missing], $type)];
+        }
+        // Un bloc obligatoire est toujours affiche : une condition ne peut pas le cacher
+        $required = $type->page->requiredWidgets();
+        foreach ($blocks as &$block) {
+            if ($block['type'] === 'widget' && in_array($block['props']['widget'], $required, true)) {
+                $block['props']['show_if'] = '';
+            }
+        }
+
+        return $blocks;
+    }
+
     private static function props(string $blockType, array $raw, DocumentType $type): array
     {
+        $fields = Blocks::fields($blockType, $type->kind);
         $defaults = Blocks::defaults($blockType);
+        // Bloc du site : ses reglages propres, declares par la page, s'ajoutent aux reglages communs
+        $widget = $blockType === 'widget' && is_string($raw['widget'] ?? null) ? $type->page?->widget($raw['widget']) : null;
+        if ($widget !== null) {
+            $fields = $widget['fields'] + $fields;
+            $defaults = $widget['defaults'] + $defaults;
+        }
         $props = [];
-        foreach (Blocks::fields($blockType) as $key => [, $fieldType, $options]) {
-            $props[$key] = self::value($fieldType, $options, $raw[$key] ?? null, $defaults[$key] ?? null, $type, $props + $raw);
+        foreach ($fields as $key => [, $fieldType, $options]) {
+            $props[$key] = self::value($fieldType, $options ?? [], $raw[$key] ?? null, $defaults[$key] ?? null, $type, $props + $raw);
         }
 
         return $props;
@@ -65,6 +110,9 @@ final class Design
             'variable' => is_string($value) && ($value === '' || array_key_exists($value, $type->allVariables())) ? $value : $default,
             'dataset' => is_string($value) && ($value === '' || array_key_exists($value, $type->datasetsOf($options['kind']))) ? $value : $default,
             'columns' => self::columns($value, $type, (string) ($block['dataset'] ?? '')),
+            'widget' => is_string($value) && $type->page?->widget($value) !== null ? $value : $default,
+            'image' => is_string($value) && ($value === '' || preg_match(DocumentImages::NAME, $value)) ? $value : $default,
+            'images' => is_array($value) ? array_slice(array_values(array_unique(array_filter($value, fn ($name) => is_string($name) && preg_match(DocumentImages::NAME, $name)))), 0, self::MAX_IMAGES) : $default,
             default => $default,
         };
     }
@@ -75,7 +123,8 @@ final class Design
             return $default;
         }
         $value = strtolower(trim($value));
-        $valid = preg_match('/^#[0-9a-f]{6}$/', $value) || $value === 'primary'
+        // « muted » : texte discret (gris du theme sur une page, gris fixe ailleurs)
+        $valid = preg_match('/^#[0-9a-f]{6}$/', $value) || $value === 'primary' || $value === 'muted'
             || ($value === '' && ($options['allow_empty'] ?? false)) || ($value === 'auto' && ($options['auto'] ?? false));
 
         return $valid ? $value : $default;

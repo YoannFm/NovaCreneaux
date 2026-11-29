@@ -1,7 +1,9 @@
 /* Editeur de modeles (Admin > Modeles). Couleurs de la palette du site : s'adapte au mode sombre. */
 .nc-subject { max-width: 26rem; flex: 1 1 14rem; }
-.nc-canvas { background: var(--light-bg); border: 1px solid var(--border); border-radius: .5rem; overflow: hidden; }
-.nc-canvas iframe { display: block; width: 100%; height: 75vh; min-height: 420px; border: 0; background: #f4f5f7; }
+.nc-canvas { background: var(--light-bg); border: 1px solid var(--border); border-radius: .5rem; overflow: hidden; height: 75vh; min-height: 420px; }
+.nc-canvas iframe { display: block; width: 100%; height: 100%; border: 0; background: #f4f5f7; }
+/* Apercu d'une page sur telephone : largeur d'un telephone courant */
+.nc-canvas.nc-phone iframe { width: 390px; max-width: 100%; margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
 .nc-palette-item {
     display: flex; align-items: center; gap: .5rem; width: 100%; padding: .45rem .55rem; margin-bottom: .3rem; text-align: left;
     background: var(--white); color: var(--dark-text); border: 1px solid var(--border); border-radius: .4rem; cursor: grab; font-size: .85rem;
@@ -25,5 +27,13 @@
 @media (max-width: 767.98px) {
     .nc-palette [data-palette] { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; }
     .nc-palette-item { margin: 0; }
-    .nc-canvas iframe { height: 65vh; }
+    .nc-canvas { height: 65vh; }
 }
+/* Choix des images (bloc Image, fond de page) */
+.nc-images-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: .4rem; margin-bottom: .5rem; max-height: 16rem; overflow-y: auto; }
+.nc-image-cell { position: relative; }
+.nc-image-tile { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 2px solid var(--border); border-radius: .35rem; overflow: hidden; background: var(--light-bg); }
+.nc-image-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.nc-image-tile.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.nc-image-order { position: absolute; top: 2px; left: 2px; background: var(--accent); color: var(--on-solid, #212227); font-size: .7rem; font-weight: 700; border-radius: 1rem; padding: 0 .4rem; }
+.nc-image-delete { position: absolute; top: 2px; right: 2px; border: 0; border-radius: 50%; width: 1.3rem; height: 1.3rem; line-height: 1; padding: 0; background: rgba(0,0,0,.6); color: #fff; }

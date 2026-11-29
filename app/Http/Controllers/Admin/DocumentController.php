@@ -10,6 +10,7 @@ use App\Documents\DocumentThemes;
 use App\Documents\DocumentType;
 use App\Documents\DocumentTypes;
 use App\Documents\EditorSchema;
+use App\Documents\PageView;
 use App\Http\Controllers\Controller;
 use App\Mail\DocumentPreviewMail;
 use App\Models\DocumentTheme;
@@ -56,17 +57,22 @@ class DocumentController extends Controller
                     'pdf' => route('admin.documents.pdf', $document),
                     'applyAll' => route('admin.documents.apply-style', $document),
                     'themes' => route('admin.documents.themes.store', $document),
+                    'images' => route('admin.document-images.index'),
                 ],
             ],
         ]);
     }
 
     /** Rendu du modele en cours : `edit` pour le canevas, `final` pour l'apercu avec les exemples. */
-    public function preview(Request $request, string $document): JsonResponse
+    public function preview(Request $request, string $document, PageView $pages): JsonResponse
     {
         $type = $this->type($document);
         $design = $this->design($request, $type);
         $mode = RequestText::get($request, 'mode') === DocumentRenderer::FINAL ? DocumentRenderer::FINAL : DocumentRenderer::EDIT;
+        if ($type->page !== null) {
+            // Page du site : la vraie page, dans son gabarit, avec le modele en cours
+            return response()->json(['html' => $pages->preview($type, $design, $mode)]);
+        }
 
         return response()->json(['html' => $this->renderer->render($type, $design, $type->sample(), $mode)]);
     }

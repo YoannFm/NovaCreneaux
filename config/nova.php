@@ -2,7 +2,7 @@
 
 return [
     // Version installee. A modifier uniquement au moment d'une release : l'etiquette vX.Y.Z doit avoir la meme valeur.
-    'version' => '1.9.1',
+    'version' => '1.9.2',
 
     // Depot GitHub dont les releases servent de source aux mises a jour (Admin > Mise a jour).
     'repo' => 'YoannFm/NovaCreneaux',
@@ -35,6 +35,11 @@ return [
 
     // Logo du site (Parametres > General) : garde hors de public/, servi par le site lui-meme (route site.logo)
     'logo_directory' => storage_path('app/logo'),
+
+    // Images des modeles des e-mails, PDF et pages (App\Documents\DocumentImages)
+    'documents' => [
+        'images_directory' => storage_path('app/document-images'),
+    ],
 
     'backups' => [
         // Sauvegardes de la base (Admin > Mise a jour). Hors de public/ : jamais servies directement.

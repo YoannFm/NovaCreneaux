@@ -1,0 +1,40 @@
+/*!
+ * Theme de NovaCreneaux : AdminKit v3.5.0 (MIT, https://adminkit.io/) sur Bootstrap 5.3 (MIT) et SimpleBar (MIT).
+ * Licences et auteurs : THIRD-PARTY-NOTICES.md a la racine du projet.
+ */
+
+// Reglages propres au site, avant ceux d'AdminKit (les siens sont des valeurs par defaut)
+@import "variables";
+
+// Variables d'AdminKit
+@import "adminkit/1-variables/app";
+
+// Bootstrap
+@import "bootstrap/scss/bootstrap";
+
+// AdminKit : boutons, composants, utilitaires
+@import "adminkit/2-mixins/button";
+@import "adminkit/3-components/avatar";
+@import "adminkit/3-components/buttons";
+@import "adminkit/3-components/card";
+@import "adminkit/3-components/content";
+@import "adminkit/3-components/dropdown";
+@import "adminkit/3-components/footer";
+@import "adminkit/3-components/hamburger";
+@import "adminkit/3-components/list-group";
+@import "adminkit/3-components/main";
+@import "adminkit/3-components/navbar";
+@import "adminkit/3-components/reboot";
+@import "adminkit/3-components/sidebar";
+@import "adminkit/3-components/sizing";
+@import "adminkit/3-components/stat";
+@import "adminkit/3-components/tables";
+@import "adminkit/3-components/type";
+@import "adminkit/3-components/wrapper";
+@import "adminkit/4-utilities/cursors";
+
+// Surfaces propres au site
+@import "surfaces";
+
+// Barre de defilement du menu lateral
+@import "simplebar/dist/simplebar";

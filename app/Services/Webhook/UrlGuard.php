@@ -72,11 +72,7 @@ class UrlGuard
 
     private function isPublic(string $ip): bool
     {
-        // ::ffff:127.0.0.1 est l'adresse IPv4 127.0.0.1 : on controle celle-ci
-        $packed = @inet_pton($ip);
-        if ($packed !== false && strlen($packed) === 16 && str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")) {
-            $ip = inet_ntop(substr($packed, 12));
-        }
+        $ip = $this->embeddedIpv4($ip) ?? $ip;
 
         if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
             return false;
@@ -88,6 +84,25 @@ class UrlGuard
         }
 
         return true;
+    }
+
+    /**
+     * Adresse IPv4 portee par une adresse IPv6 de transition, qui y mene : IPv4 mappee (::ffff:127.0.0.1),
+     * NAT64 (64:ff9b::7f00:1) ou 6to4 (2002:7f00:1::). On controle alors l'adresse IPv4.
+     */
+    private function embeddedIpv4(string $ip): ?string
+    {
+        $packed = @inet_pton($ip);
+        if ($packed === false || strlen($packed) !== 16) {
+            return null;
+        }
+
+        return match (true) {
+            str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff"),
+            str_starts_with($packed, "\x00\x64\xff\x9b" . str_repeat("\0", 8)) => inet_ntop(substr($packed, 12)),
+            str_starts_with($packed, "\x20\x02") => inet_ntop(substr($packed, 2, 4)),
+            default => null,
+        };
     }
 
     private function inCidr(string $ip, string $cidr): bool

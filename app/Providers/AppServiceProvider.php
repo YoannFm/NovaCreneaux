@@ -56,6 +56,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(3)->by($email('password-reset-link', $request)),
             Limit::perMinute(100)->by($ip('password-reset-link', $request)),
         ]);
+        // Choix du nouveau mot de passe : quelques essais par adresse (fautes de saisie), plafond par IP
+        RateLimiter::for('password-reset', fn (Request $request) => [
+            Limit::perMinute(6)->by($email('password-reset', $request)),
+            Limit::perMinute(100)->by($ip('password-reset', $request)),
+        ]);
     }
 
     public function boot(): void

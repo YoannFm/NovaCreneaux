@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -403,7 +404,7 @@ class MfaController extends Controller
         $userId = $request->session()->get('mfa_user_id');
         if (!$userId) return redirect()->route('login');
 
-        if ($locked = $this->mfaLockout($userId)) return $locked;
+        if ($locked = $this->takeAttempt($userId)) return $locked;
 
         $user   = User::findOrFail($userId);
         $method = RequestText::get($request, 'method');
@@ -417,7 +418,6 @@ class MfaController extends Controller
         };
 
         if (!$verified) {
-            RateLimiter::hit($this->mfaAttemptKey($userId), self::MFA_DECAY_SECONDS);
             return back()->withErrors(['code' => 'Code invalide ou expiré.']);
         }
 
@@ -429,7 +429,7 @@ class MfaController extends Controller
         $userId = $request->session()->get('mfa_user_id');
         if (!$userId) return redirect()->route('login');
 
-        if ($locked = $this->mfaLockout($userId)) return $locked;
+        if ($locked = $this->takeAttempt($userId)) return $locked;
 
         // Le defi est a usage unique : il est consomme des cette tentative, reussie ou non (un nouveau est emis a chaque affichage du formulaire)
         $challenge = $request->session()->pull('webauthn_assert_challenge');
@@ -439,7 +439,6 @@ class MfaController extends Controller
         $assertion = json_decode(RequestText::get($request, 'assertion'), true);
 
         if (!is_array($assertion) || !$this->webAuthn->verifyAssertion($user, $assertion, $challenge)) {
-            RateLimiter::hit($this->mfaAttemptKey($userId), self::MFA_DECAY_SECONDS);
             return back()->withErrors(['key' => 'Authentification par clé physique échouée.']);
         }
 
@@ -461,7 +460,7 @@ class MfaController extends Controller
         $userId = $request->session()->get('mfa_user_id');
         if (!$userId) return redirect()->route('login');
 
-        if ($locked = $this->mfaLockout($userId)) return $locked;
+        if ($locked = $this->takeAttempt($userId)) return $locked;
 
         $user        = User::findOrFail($userId);
         $stored      = $user->two_factor_recovery_codes;
@@ -484,7 +483,6 @@ class MfaController extends Controller
             ->update(['two_factor_recovery_codes' => json_encode($storedCodes)]) === 1;
 
         if (!$consumed) {
-            RateLimiter::hit($this->mfaAttemptKey($userId), self::MFA_DECAY_SECONDS);
             return back()->withErrors(['code' => 'Code de récupération invalide ou déjà utilisé.']);
         }
 
@@ -496,11 +494,16 @@ class MfaController extends Controller
         return "mfa-attempts:{$userId}";
     }
 
-    /** Bloque les essais de codes apres trop d'echecs, par compte (et non par IP : le lycee partage une adresse). */
-    private function mfaLockout(int $userId): ?RedirectResponse
+    /**
+     * Compte l'essai avant de verifier le code, par compte (et non par IP : le lycee partage une adresse). Le compteur
+     * est pris sous verrou : des codes envoyes en meme temps ne passent pas tous le controle. Un code accepte remet le
+     * compteur a zero (completeMfaLogin). null = essai autorise.
+     */
+    private function takeAttempt(int $userId): ?RedirectResponse
     {
         $key = $this->mfaAttemptKey($userId);
-        if (!RateLimiter::tooManyAttempts($key, self::MFA_MAX_ATTEMPTS)) return null;
+        $attempts = Cache::lock("{$key}:lock", 5)->block(5, fn () => RateLimiter::hit($key, self::MFA_DECAY_SECONDS));
+        if ($attempts <= self::MFA_MAX_ATTEMPTS) return null;
 
         $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
         return back()->withErrors(['code' => "Trop de tentatives. Réessayez dans {$minutes} minute(s)."]);

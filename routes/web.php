@@ -28,6 +28,7 @@ Route::view('/api/docs', 'api.docs')->name('api.docs');
 
 // Logo du site, servi depuis storage (App\Support\SiteLogo)
 Route::get('/logo', \App\Http\Controllers\SiteLogoController::class)->name('site.logo');
+Route::get('/images/{name}', \App\Http\Controllers\DocumentImageController::class)->where('name', 'img_[a-f0-9]{16}\.(jpg|jpeg|png|gif|webp)')->name('document.image');
 
 // Pages publiques
 Route::get('/p/{slug}', function (string $slug) {
@@ -189,6 +190,12 @@ Route::middleware(['auth','staff'])->prefix('admin')->name('admin.')->group(func
     });
 
     Route::middleware('admin')->group(function () {
+        // Images des modeles (fond de page, bloc Image)
+        Route::prefix('document-images')->name('document-images.')->controller(\App\Http\Controllers\Admin\DocumentImageController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->middleware('throttle:30,1,document-images')->name('store');
+            Route::delete('/{name}', 'destroy')->where('name', 'img_[a-f0-9]{16}\.(jpg|jpeg|png|gif|webp)')->name('destroy');
+        });
         // Modeles des e-mails et des PDF (cle du document : `mail.reservation_confirmed`)
         Route::prefix('documents')->name('documents.')->controller(\App\Http\Controllers\Admin\DocumentController::class)
             ->where(['document' => '[a-z0-9][a-z0-9._-]*', 'theme' => '[0-9]+'])->group(function () {

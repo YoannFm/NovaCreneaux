@@ -5,6 +5,7 @@ namespace App\Plugins;
 use App\Documents\DocumentData;
 use App\Documents\DocumentType;
 use App\Documents\DocumentTypes;
+use App\Documents\PageSpec;
 use App\Events\SiteEvent;
 use Illuminate\Console\Scheduling\CallbackEvent;
 use Illuminate\Console\Scheduling\Schedule;
@@ -17,7 +18,8 @@ use Illuminate\Support\ServiceProvider;
  * - API 1 : vues, routes d'administration protegees par une de ses permissions ;
  * - API 2 : ecoute des evenements du site, blocs du tableau de bord, taches planifiees, lecture de ses reglages ;
  * - API 3 : pages des comptes connectes et pages publiques (`/ext/{id}/...`) ;
- * - API 4 : e-mails et PDF personnalisables dans Admin > Modeles (document()).
+ * - API 4 : e-mails et PDF personnalisables dans Admin > Modeles (document()) ;
+ * - API 5 : pages personnalisables de la meme facon (page()).
  * Le code de l'extension appele par le site (ecouteur, bloc, tache) passe par PluginGuard : une erreur est inscrite dans
  * les logs et n'arrete jamais l'operation du site. Les migrations de database/migrations sont lancees par le site a
  * l'activation et a l'installation d'une mise a jour de l'extension, jamais par la mise a jour du site.
@@ -127,7 +129,33 @@ abstract class PluginProvider extends ServiceProvider
         $this->app->make(DocumentTypes::class)->register(new DocumentType("{$id}.{$name}", $kind, $label, $this->plugin->name(), $description, $variables,
             $guard('données', $datasets instanceof \Closure ? $datasets : fn () => $datasets, []),
             $guard('modèle d\'origine', $defaultDesign, ['blocks' => []]),
-            $guard('exemples', $sample, new DocumentData())));
+            $guard('exemples', $sample, new DocumentData())), site: false);
+    }
+
+    /**
+     * Page de l'extension personnalisable dans Parametres > E-mails, PDF et pages, cle `{id}.{nom}`. Sa vue inclut
+     * `@include('documents.page', ['document' => '{id}.{nom}'])` la ou le contenu doit apparaitre ; ses blocs du site
+     * (widgets) sont des vues de l'extension (voir App\Documents\PageSpec). Une erreur dans les fonctions de
+     * l'extension donne un modele vide ou un apercu sans donnees, jamais une erreur du site.
+     *
+     * @param  array<string, array>  $widgets  blocs de la page : label, icon, view, required, fields, defaults
+     * @param  \Closure(): array  $defaultDesign  modele d'origine (voir App\Documents\Design)
+     * @param  array<string, array{0: string, 1: string}>  $variables  cle => [libelle, exemple]
+     * @param  ?\Closure(): array  $preview  variables de la vue pour l'apercu de l'editeur
+     * @param  ?\Closure(array): array  $values  valeurs des variables, d'apres les variables de la vue
+     */
+    protected function page(string $name, string $label, string $description, string $view, array $widgets, \Closure $defaultDesign,
+        array $variables = [], ?\Closure $preview = null, ?\Closure $values = null): void
+    {
+        if (! preg_match(self::DOCUMENT_NAME, $name)) {
+            throw new \LogicException("Page « {$name} » invalide : nom en minuscules (a-z, 0-9, _).");
+        }
+        $id = $this->plugin->id;
+        $guard = fn (string $what, \Closure $code, mixed $fallback) => fn (...$arguments) => PluginGuard::run($id, "{$what} de la page {$name}", fn () => $code(...$arguments), $fallback);
+        $sample = fn () => new DocumentData(array_map(fn ($variable) => $variable[1] ?? '', $variables));
+        $this->app->make(DocumentTypes::class)->register(new DocumentType("{$id}.{$name}", DocumentType::PAGE, $label, $this->plugin->name(), $description,
+            $variables, [], $guard('modèle d\'origine', $defaultDesign, ['blocks' => []]), $sample,
+            new PageSpec($view, $widgets, $guard('aperçu', $preview ?? fn () => [], []), $values === null ? null : $guard('variables', $values, []))), site: false);
     }
 
     /** Tache lancee chaque jour a l'heure donnee (HH:MM, fuseau du site) par le planificateur (cron du serveur). */

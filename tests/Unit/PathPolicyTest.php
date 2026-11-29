@@ -19,7 +19,7 @@ class PathPolicyTest extends TestCase
         return array_map(fn ($p) => [$p], [
             'app/Models/User.php', 'vendor/laravel/framework/src/Foo.php', 'config/nova.php', 'public/build/manifest.json',
             'public/index.php', 'resources/views/a.blade.php', 'routes/web.php', 'database/migrations/x.php', 'lang/fr/auth.php',
-            'bootstrap/app.php', 'artisan', 'composer.json', 'composer.lock', '.env.example',
+            'bootstrap/app.php', 'artisan', 'composer.json', 'composer.lock', '.env.example', 'LICENSE', 'THIRD-PARTY-NOTICES.md',
         ]);
     }
 

@@ -1,4 +1,5 @@
 @extends('layouts.app')
 @section('content')
-<p>Vous avez {{ $count }} réservation(s).</p>
+    {{-- API 5 : contenu personnalisable dans Parametres > E-mails, PDF et pages --}}
+    @include('documents.page', ['document' => 'hooks.mes_passages'])
 @endsection

@@ -12,6 +12,7 @@ final class GlobalVariables
     {
         return [
             'site' => ['Nom du site', 'NovaCreneaux'],
+            'slogan' => ['Sous-titre du site (Paramètres > Général)', 'Réservation de créneaux'],
             'signature' => ['Signature des e-mails (Paramètres > E-mail)', "L'équipe du CDI"],
             'contact' => ['Qui contacter (Paramètres > Général)', 'le secrétariat'],
             'aujourdhui' => ["Date du jour (envoi ou impression)", 'lundi 30 novembre 2026'],
@@ -24,6 +25,7 @@ final class GlobalVariables
     {
         return [
             'site' => (string) setting('app_name', 'NovaCreneaux'),
+            'slogan' => (string) Customization::get('app_tagline'),
             'signature' => trim((string) setting('mail_signature', '')),
             'contact' => (string) Customization::get('contact_label'),
             'aujourdhui' => now()->isoFormat('dddd D MMMM YYYY'),

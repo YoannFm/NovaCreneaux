@@ -65,9 +65,9 @@ Après chaque modification, utilisez **E-mail de test** pour envoyer un message 
 
 Exemple pour une messagerie Gmail : hôte `smtp.gmail.com`, port `587`, chiffrement `tls`, identifiant = adresse complète, mot de passe = mot de passe d'application créé dans le compte Google.
 
-## Modèles des e-mails et des PDF
+## Modèles des e-mails, des PDF et des pages
 
-*Paramètres > E-mails et PDF.* Chaque e-mail du site (réservation confirmée, annulée, horaire modifié, mot de passe oublié, code de vérification...) et chaque PDF (planning des réservations, et ceux des extensions actives) a son modèle. Un modèle jamais modifié garde sa présentation d'origine.
+*Paramètres > E-mails, PDF et pages.* Chaque e-mail du site (réservation confirmée, annulée, horaire modifié, mot de passe oublié, code de vérification...), chaque PDF (planning des réservations, et ceux des extensions actives) et chaque page du site (connexion, inscription, mot de passe oublié, double authentification, accueil, Réserver, Mes réservations, Mon profil, et l'écran d'affichage) a son modèle. Un modèle jamais modifié garde sa présentation d'origine.
 
 **Construire un document.** L'éditeur montre le document tel qu'il sera reçu ou imprimé :
 
@@ -76,6 +76,12 @@ Exemple pour une messagerie Gmail : hôte `smtp.gmail.com`, port `587`, chiffrem
 - à droite, les **réglages** du bloc choisi (alignement, police, taille, couleurs, fond, bordure, côtés de la bordure, angles arrondis, marges, colonnes d'un tableau et leur ordre, lignes alternées...) ou, sans bloc choisi, ceux du document entier (fond, largeur, police, couleur principale ; format, orientation, marges et pied de page d'un PDF).
 
 **Variables.** « Insérer une variable » place dans le texte, l'objet ou un champ une valeur remplie à l'envoi, écrite entre accolades, par exemple `{{ eleve }}` ou `{{ date }}`. Un lien peut aussi viser une variable (`{{ lien }}`). Un bloc peut n'être affiché que si une variable est renseignée (ou vide) : le motif d'une annulation n'apparaît que s'il y en a un.
+
+**Pages du site.** Une page garde ses parties qui fonctionnent (formulaire de connexion, créneaux, cartes du profil...) : ce sont des « blocs du site », que l'on déplace, règle et met en forme ; les indispensables ne peuvent pas être retirés. Autour, on ajoute textes, titres, images, boutons, colonnes. Chaque bloc a une largeur (toute la largeur, trois quarts, deux tiers, moitié, tiers, quart) : sur ordinateur, les blocs plus étroits se placent côte à côte ; sur téléphone, ils passent l'un sous l'autre. Les blocs cochés « dans la carte » sont réunis dans une carte. Les couleurs laissées vides suivent le thème clair ou sombre de chacun. Les boutons au-dessus du document montrent la page sur ordinateur ou sur téléphone, en clair ou en sombre.
+
+**Images et fond de page.** Les images s'envoient depuis les réglages (JPG, PNG, GIF ou WebP, 5 Mo au plus) et servent au bloc Image ou au fond d'une page : une image fixe (le contenu défile dessus), une image qui défile avec la page, ou plusieurs images en diaporama, avec un voile de couleur pour garder le texte lisible. Elles sont rangées dans `storage/app/document-images` : sauvegardez ce dossier avec le reste du site.
+
+**Une page personnalisée pose problème ?** Ajoutez `?origine` à son adresse (par exemple `/login?origine`) : la page d'origine s'affiche, le temps de corriger le modèle.
 
 **Aperçu, essai, thèmes.** « Aperçu » remplit le document avec des exemples. « Plus » envoie un e-mail d'essai à votre adresse, ou ouvre le PDF d'exemple. « Thèmes » applique un style prêt (classique, épuré, moderne arrondi, contraste, lettre) ou un style enregistré ; « Donner ce style à tous les e-mails » l'applique d'un coup à tous les modèles du même genre, sans toucher à leur contenu. Rien n'est enregistré avant **Enregistrer** ; « Modèle d'origine » annule toutes les modifications d'un modèle.
 

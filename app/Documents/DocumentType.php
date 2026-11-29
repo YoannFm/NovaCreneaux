@@ -3,13 +3,15 @@
 namespace App\Documents;
 
 /**
- * Un document personnalisable : un e-mail ou un PDF du site ou d'une extension. Decrit ses variables (texte),
+ * Un document personnalisable : un e-mail, un PDF ou une page du site (ou d'une extension). Decrit ses variables (texte),
  * ses donnees (listes de details et tableaux), son modele d'origine et des exemples pour l'apercu.
  */
 final class DocumentType
 {
     public const MAIL = 'mail';
     public const PDF = 'pdf';
+    public const PAGE = 'page';
+    public const KINDS = [self::MAIL, self::PDF, self::PAGE];
     /** Nom d'une variable ou d'une donnee : celui qu'on ecrit `{{ nom }}` */
     private const NAME = '/^[a-z][a-z0-9_]*$/';
 
@@ -22,6 +24,7 @@ final class DocumentType
      *         (libelle et valeur) ou `table` (colonnes cle => libelle) ; une fonction quand un libelle vient des reglages (lus au premier usage)
      * @param  \Closure(): array  $defaultDesign  modele d'origine (voir Design)
      * @param  \Closure(): DocumentData  $sample  donnees d'exemple de l'apercu
+     * @param  ?PageSpec  $page  vue, blocs du site et apercu d'une page (genre page seulement)
      */
     public function __construct(
         public readonly string $key,
@@ -33,10 +36,14 @@ final class DocumentType
         private readonly array|\Closure $datasets,
         private readonly \Closure $defaultDesign,
         private readonly \Closure $sample,
+        public readonly ?PageSpec $page = null,
     ) {
         // Verifie ce qu'une extension declare : une erreur ici la desactive avec un message clair, au lieu d'une page 500
-        if (! in_array($kind, [self::MAIL, self::PDF], true)) {
-            throw new \InvalidArgumentException("Document {$key} : genre « {$kind} » inconnu (mail ou pdf).");
+        if (! in_array($kind, self::KINDS, true)) {
+            throw new \InvalidArgumentException("Document {$key} : genre « {$kind} » inconnu (mail, pdf ou page).");
+        }
+        if (($kind === self::PAGE) !== ($page !== null)) {
+            throw new \InvalidArgumentException("Document {$key} : une page (et seulement une page) décrit sa vue et ses blocs du site.");
         }
         foreach ($variables as $name => $variable) {
             if (! is_string($name) || ! preg_match(self::NAME, $name) || ! is_array($variable) || ! is_string($variable[0] ?? null) || ! is_string($variable[1] ?? null)) {

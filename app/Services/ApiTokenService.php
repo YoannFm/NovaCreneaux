@@ -1,6 +1,7 @@
 <?php
 namespace App\Services;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\NewAccessToken;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -49,11 +50,16 @@ class ApiTokenService {
         if (!in_array($days, self::PERSONAL_DURATIONS, true)) {
             throw new \InvalidArgumentException('Durée de validité non proposée.');
         }
-        if ($this->activeTokens($user)->count() >= self::PERSONAL_LIMIT) {
-            throw new \InvalidArgumentException('Vous avez déjà ' . self::PERSONAL_LIMIT . ' jetons actifs : révoquez-en un avant d\'en créer un autre.');
-        }
 
-        return $this->create($user, $name, $abilities, $days);
+        // Verrou sur le compte : deux demandes simultanees ne depassent pas la limite
+        return DB::transaction(function () use ($user, $name, $abilities, $days) {
+            User::whereKey($user->id)->lockForUpdate()->first();
+            if ($this->activeTokens($user)->count() >= self::PERSONAL_LIMIT) {
+                throw new \InvalidArgumentException('Vous avez déjà ' . self::PERSONAL_LIMIT . ' jetons actifs : révoquez-en un avant d\'en créer un autre.');
+            }
+
+            return $this->create($user, $name, $abilities, $days);
+        });
     }
 
     /** Jetons du compte qui n'ont pas expire. */

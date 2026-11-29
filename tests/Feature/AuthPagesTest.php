@@ -17,6 +17,8 @@ class AuthPagesTest extends TestCase
 
     /** Marque du modele commun (carte de connexion et bouton du theme). */
     private const LAYOUT = 'class="auth-card"';
+    /** Page personnalisable (Parametres > E-mails, PDF et pages) : sa carte vient de son modele */
+    private const PAGE = 'class="nc-document nc-page"';
 
     private function user(array $attributes = []): User
     {
@@ -64,8 +66,8 @@ class AuthPagesTest extends TestCase
     {
         app(SettingService::class)->set('registration_open', '1');
 
-        $this->get(route('register'))->assertOk()->assertSee(self::LAYOUT, false)
-            ->assertSee('Créer un compte')->assertSee("S'inscrire", false);
+        $this->get(route('register'))->assertOk()->assertSee(self::PAGE, false)
+            ->assertSee('Créer un compte')->assertSee("S'inscrire");
     }
 
     public function test_the_two_factor_pages_use_the_auth_layout(): void
@@ -73,9 +75,9 @@ class AuthPagesTest extends TestCase
         $user = $this->user(['two_factor_secret' => 'JBSWY3DPEHPK3PXP', 'two_factor_confirmed_at' => now(), 'mfa_email_enabled' => true]);
         $session = ['mfa_user_id' => $user->id];
 
-        $this->withSession($session)->get(route('mfa.challenge.form'))->assertOk()->assertSee(self::LAYOUT, false)
+        $this->withSession($session)->get(route('mfa.challenge.form'))->assertOk()->assertSee(self::PAGE, false)
             ->assertSee('Double authentification')->assertSee('Envoyer le code par e-mail')->assertSee('function switchMethod', false);
-        $this->withSession($session)->get(route('mfa.challenge.recovery.form'))->assertOk()->assertSee(self::LAYOUT, false)
+        $this->withSession($session)->get(route('mfa.challenge.recovery.form'))->assertOk()->assertSee(self::PAGE, false)
             ->assertSee('Code de récupération');
     }
 }

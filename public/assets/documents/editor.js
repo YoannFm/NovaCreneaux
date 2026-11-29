@@ -56,7 +56,10 @@
         mutate(state.design);
         setDirty(true);
         if (refreshPanel) renderPanel();
-        if (redraw) schedulePreview();
+        if (redraw) {
+            renderPalette();
+            schedulePreview();
+        }
     }
 
     function undo(redo = false) {
@@ -70,6 +73,7 @@
         setDirty(true);
         syncSubject();
         renderPanel();
+        renderPalette();
         schedulePreview(0);
     }
 
@@ -192,12 +196,29 @@
     /** Type des donnees glissees depuis la palette (le canevas ignore tout autre glisser : texte, deplacement d'un bloc). */
     const PALETTE_TYPE = 'application/x-nc-block';
 
-    function addBlock(type, index) {
-        if (!schema.blocks[type]) return;
+    /** Bloc de la palette : un type de bloc, ou `widget:nom` pour un bloc du site d'une page. */
+    function addBlock(item, index) {
+        const [type, widget] = item.split(':');
+        const defaults = widget ? schema.widgets[widget]?.defaults : schema.blocks[type]?.defaults;
+        if (!defaults || (widget && hasWidget(widget))) return;
         const position = index ?? (state.selected === null ? state.design.blocks.length : state.selected + 1);
-        change((design) => design.blocks.splice(position, 0, { type, props: clone(schema.blocks[type].defaults) }));
+        change((design) => design.blocks.splice(position, 0, { type, props: clone(defaults) }));
         state.selected = position;
         renderPanel();
+    }
+
+    function hasWidget(name) {
+        return state.design.blocks.some((block) => block.type === 'widget' && block.props.widget === name);
+    }
+
+    /** Description d'un bloc pour le panneau : libelle, icone et reglages (ceux d'un bloc du site viennent de la page). */
+    function blockInfo(block) {
+        const info = schema.blocks[block.type];
+        const widget = block.type === 'widget' ? schema.widgets[block.props.widget] : null;
+        if (!widget) return info;
+
+        return { label: widget.label, icon: widget.icon, required: widget.required, widget: true,
+            fields: widget.fields.concat(info.fields.filter((field) => field.key !== 'widget')) };
     }
 
     function moveBlock(from, to) {
@@ -213,24 +234,31 @@
         if (action === 'up') moveBlock(index, index - 1);
         else if (action === 'down') moveBlock(index, index + 1);
         else if (action === 'copy') {
+            if (blockInfo(state.design.blocks[index]).widget) return toast('Un bloc du site n\'existe qu\'une fois par page.', 'warning');
             change((design) => design.blocks.splice(index + 1, 0, clone(design.blocks[index])));
             state.selected = index + 1;
             renderPanel();
         } else if (action === 'delete') {
+            if (blockInfo(state.design.blocks[index]).required) return toast('Ce bloc est indispensable à la page : déplacez-le ou changez son apparence.', 'warning');
             change((design) => design.blocks.splice(index, 1));
             state.selected = null;
             renderPanel();
         }
     }
 
+    /** Palette : les blocs libres, puis les blocs du site que la page n'affiche pas encore. */
     function renderPalette() {
         const palette = root.querySelector('[data-palette]');
-        for (const [type, block] of Object.entries(schema.blocks)) {
-            palette.append(el('button', {
-                type: 'button', class: 'nc-palette-item', draggable: 'true',
-                ondragstart: (event) => event.dataTransfer.setData(PALETTE_TYPE, type),
-                onclick: () => addBlock(type),
-            }, [el('i', { class: 'bi ' + block.icon }), el('span', { text: block.label })]));
+        const item = (key, block) => el('button', {
+            type: 'button', class: 'nc-palette-item', draggable: 'true',
+            ondragstart: (event) => event.dataTransfer.setData(PALETTE_TYPE, key),
+            onclick: () => addBlock(key),
+        }, [el('i', { class: 'bi ' + block.icon }), el('span', { text: block.label })]);
+        palette.replaceChildren(...Object.entries(schema.blocks).filter(([type]) => type !== 'widget').map(([type, block]) => item(type, block)));
+        const missing = Object.entries(schema.widgets).filter(([name]) => !hasWidget(name));
+        if (missing.length) {
+            palette.append(el('div', { class: 'small fw-semibold text-muted mt-3 mb-1', text: 'Blocs du site' }),
+                ...missing.map(([name, widget]) => item('widget:' + name, widget)));
         }
     }
 
@@ -251,16 +279,19 @@
             return;
         }
 
-        const info = schema.blocks[block.type];
+        const info = blockInfo(block);
         const index = state.selected;
         panel.append(el('div', { class: 'd-flex align-items-center gap-1 mb-3 flex-wrap' }, [
             el('h2', { class: 'h6 mb-0 me-auto' }, [el('i', { class: 'bi ' + info.icon + ' me-1' }), info.label]),
             actionButton('arrow-up', 'Monter', () => blockAction('up', index), index === 0),
             actionButton('arrow-down', 'Descendre', () => blockAction('down', index), index === state.design.blocks.length - 1),
-            actionButton('copy', 'Dupliquer', () => blockAction('copy', index)),
-            actionButton('trash', 'Supprimer', () => blockAction('delete', index), false, 'btn-outline-danger'),
+            actionButton('copy', 'Dupliquer', () => blockAction('copy', index), !!info.widget),
+            actionButton('trash', 'Supprimer', () => blockAction('delete', index), !!info.required, 'btn-outline-danger'),
             actionButton('x-lg', 'Fermer : réglages du document', () => { state.selected = null; send({ type: 'select', index: null }); renderPanel(); }),
         ]));
+        if (info.required) {
+            panel.append(el('p', { class: 'small text-muted', text: 'Bloc indispensable à la page : il peut être déplacé et mis en forme, pas retiré.' }));
+        }
         if (info.fields.some((field) => field.type === 'rich')) {
             panel.append(el('p', { class: 'small text-muted', text: 'Le texte de ce bloc s\'écrit directement dans le document.' }));
         }
@@ -271,6 +302,9 @@
         return el('button', { type: 'button', class: 'btn btn-sm ' + style, title: label, 'aria-label': label, disabled, onclick }, el('i', { class: 'bi bi-' + icon }));
     }
 
+    const openGroups = new Set();
+    const closedGroups = new Set();
+
     /** Reglages groupes (Contenu, Texte, Fond et bordure...) ; le premier groupe est ouvert. */
     function renderFields(fields, values, onChange) {
         const groups = {};
@@ -280,7 +314,13 @@
             (groups[field.group] ??= []).push(field);
         }
         Object.entries(groups).forEach(([group, list], position) => {
-            const details = el('details', { class: 'nc-group', open: position === 0 }, el('summary', { text: group }));
+            // Un groupe ouvert le reste quand le panneau se redessine (apres chaque reglage) ; le premier est ouvert d'abord
+            const open = openGroups.has(group) || (position === 0 && !closedGroups.has(group));
+            const details = el('details', { class: 'nc-group', open }, el('summary', { text: group }));
+            details.addEventListener('toggle', () => {
+                (details.open ? openGroups : closedGroups).add(group);
+                (details.open ? closedGroups : openGroups).delete(group);
+            });
             for (const field of list) details.append(renderField(field, values, onChange));
             panel.append(details);
         });
@@ -320,6 +360,10 @@
             case 'columns':
                 wrap.append(label, columnsInput(values, value, set));
                 return wrap;
+            case 'image':
+            case 'images':
+                wrap.append(label, imageInput(field.type === 'images', value, set));
+                return wrap;
         }
         return wrap;
     }
@@ -344,8 +388,10 @@
     function colorInput(id, field, value, set) {
         // Le style « primary » du document suit Parametres > E-mail ; un bloc « primary » suit la couleur principale du document
         const sitePrimary = field.group === 'Document' && field.key === 'primary';
-        const choices = { primary: sitePrimary ? 'Couleur des e-mails (Paramètres > E-mail)' : 'Couleur principale du document', custom: 'Choisie' };
-        if (field.options.allow_empty) choices[''] = 'Aucune (celle du document)';
+        const siteColor = schema.kind === 'page' ? 'Accent du site (Paramètres > Apparence)' : 'Couleur des e-mails (Paramètres > E-mail)';
+        const choices = { primary: sitePrimary ? siteColor : 'Couleur principale du document', custom: 'Choisie' };
+        choices.muted = 'Texte discret' + (schema.kind === 'page' ? ' (suit le thème)' : '');
+        if (field.options.allow_empty) choices[''] = schema.kind === 'page' ? 'Celle du thème (clair ou sombre)' : 'Aucune (celle du document)';
         if (field.options.auto) choices.auto = 'Automatique (lisible)';
         const mode = /^#/.test(value) ? 'custom' : value;
         const picker = el('input', { type: 'color', class: 'form-control form-control-sm form-control-color', value: /^#/.test(value) ? value : '#333333', 'aria-label': field.label });
@@ -365,7 +411,7 @@
 
     function selectInput(id, field, value, set) {
         let options = field.options;
-        if (field.type === 'font') options = Object.assign(field.options.allow_empty ? { '': 'Celle du document' } : {}, schema.fonts);
+        if (field.type === 'font') options = Object.assign(field.options.allow_empty ? { '': schema.kind === 'page' ? 'Celle du site' : 'Celle du document' } : {}, schema.fonts);
         if (field.type === 'variable') options = Object.assign({ '': 'Toujours afficher' }, schema.variables);
         if (field.type === 'dataset') {
             options = { '': 'Choisir...' };
@@ -399,6 +445,72 @@
             ]));
         });
         return list;
+    }
+
+    // ---- Images (bloc Image, fond de page) ---------------------------------------------------------------------
+
+    let library = null; // images envoyees : [{name, url}], lues au premier besoin
+
+    function loadLibrary() {
+        if (library) return Promise.resolve(library);
+        return fetch(config.urls.images, { headers: { 'Accept': 'application/json' } })
+            .then((response) => response.json()).then((json) => (library = json.images));
+    }
+
+    /**
+     * Choix d'une image (ou de plusieurs, dans l'ordre des clics : diaporama) parmi celles envoyees, envoi d'une
+     * nouvelle image, suppression d'une image.
+     */
+    function imageInput(multiple, value, set) {
+        const chosen = multiple ? (value || []).slice() : (value ? [value] : []);
+        const box = el('div', { class: 'nc-images' });
+        const grid = el('div', { class: 'nc-images-grid' }, el('span', { class: 'small text-muted', text: 'Chargement...' }));
+        const upload = el('input', { type: 'file', accept: 'image/jpeg,image/png,image/gif,image/webp', class: 'form-control form-control-sm', 'aria-label': 'Envoyer une image' });
+        const draw = () => {
+            grid.replaceChildren(...library.map((image) => {
+                const position = chosen.indexOf(image.name);
+                const tile = el('button', {
+                    type: 'button', class: 'nc-image-tile' + (position >= 0 ? ' active' : ''), title: position >= 0 ? 'Retirer' : 'Choisir',
+                    onclick: () => {
+                        if (position >= 0) chosen.splice(position, 1);
+                        else if (multiple) chosen.push(image.name);
+                        else chosen.splice(0, chosen.length, image.name);
+                        set(multiple ? chosen.slice() : (chosen[0] || ''));
+                        draw();
+                    },
+                }, [el('img', { src: image.url, alt: '' }), position >= 0 && multiple ? el('span', { class: 'nc-image-order', text: String(position + 1) }) : null]);
+                const remove = el('button', {
+                    type: 'button', class: 'nc-image-delete', title: 'Supprimer cette image du site', 'aria-label': 'Supprimer cette image du site',
+                    onclick: () => {
+                        if (!confirm('Supprimer cette image ? Elle disparaîtra de tous les modèles qui l\'utilisent.')) return;
+                        post(config.urls.images + '/' + image.name, {}, 'DELETE').then((json) => {
+                            library = json.images;
+                            if (chosen.includes(image.name)) {
+                                chosen.splice(chosen.indexOf(image.name), 1);
+                                set(multiple ? chosen.slice() : '');
+                            }
+                            draw();
+                        }).catch((error) => toast(error.message, 'danger'));
+                    },
+                }, el('i', { class: 'bi bi-x' }));
+                return el('div', { class: 'nc-image-cell' }, [tile, remove]);
+            }));
+            if (!library.length) grid.append(el('span', { class: 'small text-muted', text: 'Aucune image : envoyez-en une ci-dessous.' }));
+        };
+        upload.addEventListener('change', () => {
+            if (!upload.files[0]) return;
+            post(config.urls.images, { image: upload.files[0] }).then((json) => {
+                library = json.images;
+                if (multiple) chosen.push(json.name); else chosen.splice(0, chosen.length, json.name);
+                set(multiple ? chosen.slice() : json.name);
+                upload.value = '';
+                draw();
+            }).catch((error) => toast(error.message, 'danger'));
+        });
+        loadLibrary().then(draw).catch(() => grid.replaceChildren(el('span', { class: 'small text-danger', text: 'Images indisponibles.' })));
+        box.append(grid, upload, el('div', { class: 'form-text', text: multiple
+            ? 'Cliquez sur les images dans l\'ordre du diaporama ; un clic sur une image choisie la retire.' : 'Cliquez sur une image pour la choisir, à nouveau pour la retirer. JPG, PNG, GIF ou WebP, 5 Mo au plus.' }));
+        return box;
     }
 
     // ---- Mise en forme et variables -----------------------------------------------------------------------
@@ -520,6 +632,43 @@
         schedulePreview(0);
     }));
 
+    // Page du site : apercu sur ordinateur ou telephone, en clair ou en sombre (les couleurs vides suivent le theme)
+    let previewTheme = 'light';
+    let device = 'desktop';
+    root.querySelectorAll('[data-device]').forEach((button) => button.addEventListener('click', () => {
+        root.querySelectorAll('[data-device]').forEach((other) => other.classList.toggle('active', other === button));
+        device = button.dataset.device;
+        frame.closest('.nc-canvas').classList.toggle('nc-phone', device === 'phone');
+        fitCanvas();
+    }));
+
+    /**
+     * Page sur ordinateur : rendue a la largeur d'un ecran d'ordinateur puis reduite pour tenir dans le canevas (sinon
+     * la page, etroite, se mettrait en page comme sur un telephone). Les clics restent justes : le navigateur tient
+     * compte de la reduction.
+     */
+    const DESKTOP_WIDTH = 1280;
+    function fitCanvas() {
+        const canvas = frame.closest('.nc-canvas');
+        if (schema.kind !== 'page' || device !== 'desktop' || canvas.clientWidth >= DESKTOP_WIDTH) {
+            Object.assign(frame.style, { width: '', height: '', transform: '' });
+            return;
+        }
+        const scale = canvas.clientWidth / DESKTOP_WIDTH;
+        const height = canvas.clientHeight || window.innerHeight * 0.75;
+        Object.assign(frame.style, { width: DESKTOP_WIDTH + 'px', height: (height / scale) + 'px', transform: 'scale(' + scale + ')', transformOrigin: '0 0' });
+    }
+    window.addEventListener('resize', fitCanvas);
+    root.querySelectorAll('[data-theme-preview]').forEach((button) => button.addEventListener('click', () => {
+        root.querySelectorAll('[data-theme-preview]').forEach((other) => other.classList.toggle('active', other === button));
+        previewTheme = button.dataset.themePreview;
+        applyPreviewTheme();
+    }));
+    function applyPreviewTheme() {
+        if (schema.kind === 'page') frame.contentDocument?.documentElement.setAttribute('data-bs-theme', previewTheme);
+    }
+    frame.addEventListener('load', applyPreviewTheme);
+
     document.addEventListener('keydown', (event) => {
         if (!(event.ctrlKey || event.metaKey) || ['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
         const key = event.key.toLowerCase();
@@ -540,6 +689,7 @@
 
     document.getElementById('document-reset')?.addEventListener('submit', () => setDirty(false));
 
+    fitCanvas();
     renderPalette();
     renderVariables();
     renderThemes(config.themes);

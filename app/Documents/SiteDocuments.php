@@ -19,10 +19,10 @@ final class SiteDocuments
     ];
     private const RESERVATION_DATASET = ['reservation' => ['label' => 'Détail de la réservation', 'kind' => 'details']];
 
-    /** @return list<DocumentType> e-mails, puis PDF */
+    /** @return list<DocumentType> e-mails, PDF, puis pages du site */
     public static function all(): array
     {
-        return [...self::mails(), ...ReservationsPdf::types()];
+        return [...self::mails(), ...ReservationsPdf::types(), ...SitePageTypes::all()];
     }
 
     /** @return list<DocumentType> */

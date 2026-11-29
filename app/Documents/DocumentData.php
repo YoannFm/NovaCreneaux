@@ -13,7 +13,10 @@ namespace App\Documents;
 final class DocumentData
 {
     /** @param  array<string, string|int|null>  $variables  @param  array<string, array>  $datasets */
-    public function __construct(public readonly array $variables = [], public readonly array $datasets = []) {}
+    /**
+     * @param  array<string, \Closure(array): string>  $widgets  page du site : HTML de chaque bloc du site, d'apres ses reglages
+     */
+    public function __construct(public readonly array $variables = [], public readonly array $datasets = [], public readonly array $widgets = []) {}
 
     /** Un tableau d'un seul groupe, sans titre. */
     public static function table(array $rows): array

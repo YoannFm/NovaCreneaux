@@ -1,7 +1,8 @@
 {{-- Habillage des pages d'authentification (connexion, inscription, mot de passe oublie et nouveau, confirmation
      de l'adresse ou du mot de passe, double authentification) : sections title, heading, subtitle, content et icon
      (facultative, icone Bootstrap) ; piles styles et scripts. Messages de session (status, error) et premiere
-     erreur affiches ici. --}}
+     erreur affiches ici. Une page personnalisable donne la section `page` a la place : tout son contenu vient de
+     son modele (voir App\Documents\SitePageTypes). --}}
 <!DOCTYPE html>
 <html lang="fr" id="html-root">
 <head>
@@ -167,6 +168,10 @@
     <i class="bi bi-sun-fill" id="theme-icon"></i>
 </button>
 
+@hasSection('page')
+    {{-- Page personnalisable (Paramètres > E-mails, PDF et pages) : marque, carte et blocs viennent de son modèle --}}
+    @yield('page')
+@else
 <div class="auth-wrap">
 
     <div class="auth-brand">
@@ -181,30 +186,13 @@
         <h5>@yield('heading')</h5>
         <div class="auth-sub">@yield('subtitle')</div>
 
-        @if(session('status'))
-        <div class="auth-success">
-            <i class="bi bi-check-circle-fill"></i> {{ session('status') }}
-        </div>
-        @endif
-
-        @if(session('error'))
-        <div class="auth-error">
-            <i class="bi bi-exclamation-circle-fill flex-shrink-0" style="margin-top:.1rem;"></i>
-            <span>{{ session('error') }}</span>
-        </div>
-        @endif
-
-        @if($errors->any())
-        <div class="auth-error">
-            <i class="bi bi-exclamation-circle-fill flex-shrink-0" style="margin-top:.1rem;"></i>
-            <span>{{ $errors->first() }}</span>
-        </div>
-        @endif
+        @include('pages.widgets.auth.messages')
 
         @yield('content')
     </div>
 
 </div>
+@endif
 
 <script src="{{ asset('assets/vendor/admin.js') }}" defer></script>
 <script>

@@ -143,6 +143,7 @@ class DocumentEngineTest extends TestCase
             }
         };
         $refused(fn () => app(DocumentTypes::class)->register($make(key: 'mail.test')));
+        $refused(fn () => app(DocumentTypes::class)->register($make(key: 'mail.test'), site: false)); // extension nommee « mail »
         $refused(fn () => $make(['nom avec espace' => ['A', 'a']]));
         $refused(fn () => $make(['nom' => 'pas un tableau']));
         $refused(fn () => $make(['nom' => ['seulement le libellé']]));

@@ -4,6 +4,10 @@
     <link rel="stylesheet" href="{{ asset('assets/documents/editor.css') }}">
 @endpush
 @section('content')
+@php
+    $kind = $type->kind;
+    $allOfKind = ['mail' => 'tous les e-mails', 'pdf' => 'tous les PDF', 'page' => 'toutes les pages du site'][$kind];
+@endphp
 
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
     <a href="{{ route('admin.documents.index') }}" class="small me-auto"><i class="bi bi-arrow-left"></i> Tous les modèles</a>
@@ -34,6 +38,17 @@
                 <button type="button" class="btn btn-outline-secondary active" data-mode="edit"><i class="bi bi-pencil me-1"></i>Construire</button>
                 <button type="button" class="btn btn-outline-secondary" data-mode="final"><i class="bi bi-eye me-1"></i>Aperçu</button>
             </div>
+            @if($kind === \App\Documents\DocumentType::PAGE)
+                {{-- Une page s'affiche sur ordinateur et sur telephone, en clair et en sombre : on la regarde dans chaque cas --}}
+                <div class="btn-group btn-group-sm" role="group" aria-label="Écran">
+                    <button type="button" class="btn btn-outline-secondary active" data-device="desktop" title="Ordinateur" aria-label="Ordinateur"><i class="bi bi-laptop"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" data-device="phone" title="Téléphone" aria-label="Téléphone"><i class="bi bi-phone"></i></button>
+                </div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Thème">
+                    <button type="button" class="btn btn-outline-secondary active" data-theme-preview="light" title="Thème clair" aria-label="Thème clair"><i class="bi bi-sun"></i></button>
+                    <button type="button" class="btn btn-outline-secondary" data-theme-preview="dark" title="Thème sombre" aria-label="Thème sombre"><i class="bi bi-moon"></i></button>
+                </div>
+            @endif
             <div class="dropdown">
                 <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-palette me-1"></i>Thèmes</button>
                 <div class="dropdown-menu nc-themes" data-themes></div>
@@ -41,13 +56,13 @@
             <div class="dropdown">
                 <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-three-dots me-1"></i>Plus</button>
                 <div class="dropdown-menu">
-                    @if($type->kind === \App\Documents\DocumentType::MAIL)
+                    @if($kind === \App\Documents\DocumentType::MAIL)
                         <button type="button" class="dropdown-item" data-command="test"><i class="bi bi-send me-2"></i>M'envoyer un essai</button>
-                    @else
+                    @elseif($kind === \App\Documents\DocumentType::PDF)
                         <button type="button" class="dropdown-item" data-command="pdf"><i class="bi bi-file-earmark-pdf me-2"></i>Voir le PDF (exemples)</button>
                     @endif
                     <button type="button" class="dropdown-item" data-command="apply-all">
-                        <i class="bi bi-files me-2"></i>Donner ce style à tous les {{ $type->kind === \App\Documents\DocumentType::MAIL ? 'e-mails' : 'PDF' }}
+                        <i class="bi bi-files me-2"></i>Donner cette apparence à {{ $allOfKind }}
                     </button>
                 </div>
             </div>

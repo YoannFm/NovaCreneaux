@@ -115,6 +115,26 @@ class PasswordResetTest extends TestCase
         ])->assertSessionHasErrors(['email' => "Ce jeton de réinitialisation du mot de passe n'est pas valide."]);
     }
 
+    public function test_an_unknown_address_gets_the_same_refusal_as_a_wrong_token(): void
+    {
+        $answer = fn (string $email) => $this->from(route('password.reset', ['token' => 'faux']))->post(route('password.store'), [
+            'token' => 'faux', 'email' => $email, 'password' => 'Nouveau-Mot-2026', 'password_confirmation' => 'Nouveau-Mot-2026',
+        ])->assertSessionHasErrors('email')->getSession()->get('errors')->first('email');
+
+        $this->assertSame($answer(User::factory()->create()->email), $answer('inconnu@example.com'));
+    }
+
+    public function test_new_password_attempts_are_limited_per_address(): void
+    {
+        $send = fn () => $this->post(route('password.store'), [
+            'token' => 'faux', 'email' => 'meme@example.com', 'password' => 'Nouveau-Mot-2026', 'password_confirmation' => 'Nouveau-Mot-2026',
+        ]);
+        foreach (range(1, 6) as $i) {
+            $send()->assertRedirect();
+        }
+        $send()->assertStatus(429);
+    }
+
     /** Peu de demandes par adresse saisie (le plafond par IP est verifie par ClassroomRateLimitTest). */
     public function test_requests_are_limited_per_address(): void
     {

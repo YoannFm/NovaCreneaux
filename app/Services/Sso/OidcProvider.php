@@ -54,10 +54,15 @@ class OidcProvider implements SsoProvider
         if (empty($claims['email']) && !empty($discovery['userinfo_endpoint']) && !empty($tokens['access_token'])) {
             // Le jeton d'identite prime ; userinfo complete ce qu'il ne dit pas
             $userinfo = $this->get(Http::withToken($tokens['access_token']), $discovery['userinfo_endpoint'])->json() ?? [];
+            // userinfo doit parler de la meme personne que le jeton d'identite (OpenID Connect Core 5.3.2)
+            if (!isset($claims['sub']) || ($userinfo['sub'] ?? null) !== $claims['sub']) {
+                throw $this->failure('userinfo decrit une autre personne que le jeton d\'identite');
+            }
             $claims = array_merge($userinfo, array_filter($claims, fn ($value) => $value !== null));
         }
 
-        if (($claims['email_verified'] ?? true) === false) {
+        // Booleen attendu ; certains fournisseurs envoient le texte "false"
+        if (filter_var($claims['email_verified'] ?? true, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === false) {
             throw new SsoException("Le service de l'établissement n'a pas vérifié cette adresse e-mail.");
         }
         $email = (string) ($claims['email'] ?? '');

@@ -5,10 +5,12 @@ namespace App\Documents;
 use App\Support\Color;
 use App\Support\Customization;
 use App\Support\SiteLogo;
+use App\Support\ThemeSettings;
 
 /**
  * Transforme un modele (Design) et ses donnees en HTML : e-mail (tableaux et styles en ligne, que les messageries
- * respectent) ou page a imprimer en PDF. Mode « edit » : chaque bloc est marque pour l'editeur et les variables
+ * respectent), page a imprimer en PDF, ou contenu d'une page du site (place dans le gabarit du site, couleurs du
+ * theme clair ou sombre par defaut). Mode « edit » : chaque bloc est marque pour l'editeur et les variables
  * restent ecrites `{{ cle }}` ; mode « final » : variables remplacees par leurs valeurs echappees.
  */
 final class DocumentRenderer
@@ -23,6 +25,10 @@ final class DocumentRenderer
     private DocumentData $data;
     private string $mode;
     private string $kind;
+    /** Page du site : position de chaque bloc dans la carte (index => first, last), voir cardEdges() */
+    private array $card = [];
+
+    public function __construct(private DocumentImages $images) {}
 
     public function render(DocumentType $type, array $design, DocumentData $data, string $mode = self::FINAL): string
     {
@@ -33,12 +39,26 @@ final class DocumentRenderer
         $this->kind = $type->kind;
         $this->variables = $data->variables + GlobalVariables::values();
 
-        $blocks = '';
+        // Contenu de chaque bloc d'abord : un bloc masque ou vide ne compte pas (ni pour l'espace, ni pour la carte)
+        $contents = [];
         foreach ($design['blocks'] as $index => $block) {
-            $blocks .= $this->block($index, $block['type'], $block['props']);
+            $content = $this->content($block['type'], $block['props']);
+            if ($content !== null) {
+                $contents[$index] = $content;
+            }
+        }
+        $this->card = $type->kind === DocumentType::PAGE ? $this->cardEdges(array_intersect_key($design['blocks'], $contents)) : [];
+
+        $blocks = '';
+        foreach ($contents as $index => $content) {
+            $blocks .= $this->block($index, $design['blocks'][$index]['type'], $design['blocks'][$index]['props'], $content);
         }
 
-        return $type->kind === DocumentType::MAIL ? $this->mailPage($blocks, $this->subject($design, $data)) : $this->pdfPage($blocks);
+        return match ($type->kind) {
+            DocumentType::MAIL => $this->mailPage($blocks, $this->subject($design, $data)),
+            DocumentType::PDF => $this->pdfPage($blocks),
+            DocumentType::PAGE => $this->sitePage($blocks),
+        };
     }
 
     /** Objet d'un e-mail, variables remplacees. */
@@ -103,16 +123,142 @@ final class DocumentRenderer
         return '<div class="nc-footer">' . ($s['page_numbers'] ? '<span class="nc-page-number"></span>' : '') . e($text) . '</div>';
     }
 
+    /**
+     * Contenu d'une page du site : largeur, police et couleur du texte ; le fond s'applique a toute la page. Sans
+     * reglage, les couleurs sont celles du theme (variables du gabarit : --card-bg, --accent...).
+     */
+    private function sitePage(string $blocks): string
+    {
+        $s = $this->style;
+        $css = 'width:100%;margin:0 auto;' . ($s['page_width'] > 0 ? "max-width:{$s['page_width']}px;" : '')
+            . ($s['page_text'] !== '' ? "color:{$this->color($s['page_text'])};" : '')
+            . ($s['page_font'] !== '' ? 'font-family:' . Blocks::fontStack($s['page_font']) . ';' : '');
+        $background = $s['page_background'] !== '' ? '<style>body{background:' . $this->color($s['page_background']) . ' !important;}</style>' : '';
+
+        // Grille de 12 colonnes : les blocs plus etroits se placent cote a cote sur ordinateur, l'un sous l'autre sur telephone
+        $grid = '<style>.nc-page{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:1.5rem;align-items:start}'
+            . '.nc-page>*{grid-column:1/-1;min-width:0}@media (min-width:768px){'
+            . implode('', array_map(fn ($span) => ".nc-page>[data-span=\"{$span}\"]{grid-column:span {$span}}", array_keys(Blocks::SPANS))) . '}</style>';
+
+        return $background . $this->backgroundImages($s) . $grid . $this->editorAssets() . '<div class="nc-document nc-page" style="' . $css . '">' . $blocks . '</div>';
+    }
+
+    /**
+     * Images de fond d'une page, dans un calque fixe sous le contenu : une image fixe, ou qui defile avec la page, ou
+     * plusieurs en diaporama (fondu en CSS, sans script ; une seule image si l'on a demande moins d'animations), sous un
+     * voile de couleur qui garde le texte lisible.
+     */
+    private function backgroundImages(array $s): string
+    {
+        $urls = array_values(array_filter(array_map(fn (string $name) => $this->images->url($name), $s['page_bg_images'])));
+        if ($urls === []) {
+            return '';
+        }
+        $size = match ($s['page_bg_size']) {
+            'contain' => 'background-size:contain;background-repeat:no-repeat;background-position:center;',
+            'repeat' => 'background-repeat:repeat;',
+            default => 'background-size:cover;background-repeat:no-repeat;background-position:center;',
+        };
+        $overlay = $s['page_bg_overlay'] !== '' && $s['page_bg_overlay_opacity'] > 0
+            ? '<div style="position:absolute;inset:0;background:' . $this->color($s['page_bg_overlay']) . ';opacity:' . ($s['page_bg_overlay_opacity'] / 100) . ';"></div>' : '';
+        // Defile avec la page : le calque couvre tout le document (corps de la page) au lieu de l'ecran
+        $layer = $s['page_bg_mode'] === 'scroll' ? 'position:absolute;inset:0;' : 'position:fixed;inset:0;';
+        $slides = $s['page_bg_mode'] === 'slideshow' ? $urls : [$urls[0]];
+        $count = count($slides);
+        $total = $count * $s['page_bg_interval'];
+        $images = '';
+        foreach ($slides as $i => $url) {
+            $animation = $count > 1 ? 'opacity:0;animation:nc-slide ' . $total . 's linear ' . ($i * $s['page_bg_interval'] - $total) . 's infinite;' : '';
+            $images .= '<div class="nc-page-slide" style="position:absolute;inset:0;background-image:url(\'' . e($url) . '\');' . $size . $animation . '"></div>';
+        }
+        // Fondu d'une seconde a l'entree et a la sortie de chaque image
+        $fade = round(100 / $total, 2);
+        $share = round(100 / $count, 2);
+        $keyframes = $count > 1 ? '<style>@keyframes nc-slide{0%{opacity:0}' . $fade . '%{opacity:1}' . $share . '%{opacity:1}' . min(100, $share + $fade) . '%{opacity:0}100%{opacity:0}}'
+            . '@media (prefers-reduced-motion:reduce){.nc-page-slide{animation:none !important;opacity:0 !important}.nc-page-slide:first-child{opacity:1 !important}}</style>' : '';
+        $scroll = $s['page_bg_mode'] === 'scroll' ? '<style>html,body{position:relative;min-height:100%}</style>' : '';
+
+        return $keyframes . $scroll . '<div class="nc-page-background" aria-hidden="true" style="' . $layer . 'z-index:-1;overflow:hidden;pointer-events:none;">' . $images . $overlay . '</div>';
+    }
+
+    /**
+     * Blocs d'une page coches « dans la carte » : les blocs consecutifs forment une carte. Seuls les blocs affiches
+     * comptent (un bloc masque ou vide ne coupe pas la carte).
+     *
+     * @return array<int, array{first: bool, last: bool}>
+     */
+    private function cardEdges(array $shown): array
+    {
+        $edges = [];
+        $previous = null;
+        foreach ($shown as $index => $block) {
+            if ($block['props']['in_card']) {
+                $edges[$index] = ['first' => $previous === null || ! $shown[$previous]['props']['in_card'], 'last' => true];
+                if ($previous !== null && isset($edges[$previous])) {
+                    $edges[$previous]['last'] = false;
+                }
+            }
+            $previous = $index;
+        }
+
+        return $edges;
+    }
+
+    /** Enveloppe d'un bloc de page : marge sous le bloc, ou morceau de la carte (fond, bords, coins du haut et du bas). */
+    private function pageBlockStyle(int $index, array $p): string
+    {
+        $edge = $this->card[$index] ?? null;
+        // flow-root : la marge du contenu (formulaire...) reste dans le bloc, sans trou dans la carte
+        if ($edge === null) {
+            return "display:flow-root;margin-bottom:{$p['margin_bottom']}px;";
+        }
+        $s = $this->style;
+        $pad = $s['page_card_padding'];
+        $border = $s['page_card_border_width'] > 0 ? "{$s['page_card_border_width']}px solid {$this->color($s['page_card_border_color'])}" : 'none';
+        $radius = $s['page_card_radius'];
+        $background = $s['page_card_background'] !== '' ? $this->color($s['page_card_background']) : 'var(--card-bg, var(--bs-body-bg))';
+
+        return "display:flow-root;background:{$background};border-left:{$border};border-right:{$border};padding:0 {$pad}px;"
+            . ($edge['first'] ? "border-top:{$border};border-top-left-radius:{$radius}px;border-top-right-radius:{$radius}px;padding-top:{$pad}px;" : '')
+            . ($edge['last'] ? "border-bottom:{$border};border-bottom-left-radius:{$radius}px;border-bottom-right-radius:{$radius}px;padding-bottom:{$pad}px;margin-bottom:{$p['margin_bottom']}px;"
+                : "padding-bottom:{$p['margin_bottom']}px;");
+    }
+
+    /** Bloc du site : son HTML vient de la page (DocumentData::$widgets) ; dans l'editeur, il ne reagit pas aux clics. */
+    private function widget(array $p): string
+    {
+        $render = $this->data->widgets[$p['widget']] ?? null;
+        $widget = $this->type->page?->widget($p['widget']);
+        $label = $widget['label'] ?? $p['widget'];
+        // Ses textes peuvent porter des variables ({{ nom }}) : la vue du bloc les recoit remplacees (et les echappe)
+        foreach ($widget['fields'] ?? [] as $key => [, $fieldType]) {
+            if ($fieldType === 'text' && $this->mode === self::FINAL) {
+                $p[$key] = RichText::fillPlain((string) $p[$key], $this->variables);
+            }
+        }
+        if ($render === null) {
+            return $this->mode === self::EDIT ? '<div class="nc-placeholder">' . e($label) . '</div>' : '';
+        }
+
+        // Un bloc qui n'a rien a montrer (aucun message, connexion par l'etablissement coupee) ne laisse pas d'espace
+        $html = trim($render($p));
+        if ($this->mode === self::EDIT) {
+            return '<div class="nc-widget" inert>' . ($html !== '' ? $html : '<div class="nc-placeholder">' . e($label) . ' (rien à afficher pour l\'instant)</div>') . '</div>';
+        }
+
+        return $html;
+    }
+
     private function textStyle(array $s): string
     {
         return 'font-family:' . Blocks::fontStack($s['font']) . ";font-size:{$s['font_size']}px;line-height:" . ($s['line_height'] / 100) . ";color:{$this->color($s['text_color'])};";
     }
 
-    private function block(int $index, string $type, array $p): string
+    /** Contenu d'un bloc, ou null s'il n'est pas affiche (condition, ou rien a montrer). L'editeur montre tout. */
+    private function content(string $type, array $p): ?string
     {
-        $hidden = ! $this->visible($p);
-        if ($hidden && $this->mode === self::FINAL) {
-            return '';
+        if ($this->mode === self::FINAL && ! $this->visible($p)) {
+            return null;
         }
         $content = match ($type) {
             'heading', 'text' => $this->rich($p['html'], 'html'),
@@ -121,29 +267,45 @@ final class DocumentRenderer
             'divider' => '<div style="border-top:' . $p['line_width'] . 'px ' . $p['line_style'] . ' ' . $this->color($p['line_color']) . ';font-size:1px;line-height:1px;">&nbsp;</div>',
             'spacer' => '<div style="height:' . $p['height'] . 'px;line-height:' . $p['height'] . 'px;font-size:1px;">&nbsp;</div>',
             'logo' => $this->logo($p),
+            'image' => $this->image($p),
             'columns' => $this->columns($p),
             'details' => $this->details($p),
             'table' => $this->table($p),
             'page_break' => $this->mode === self::EDIT ? '<div class="nc-page-break">Saut de page</div>' : '<div style="page-break-after:always;"></div>',
+            'widget' => $this->widget($p),
         };
-        // Un bloc sans contenu (bouton sans adresse, liste sans donnees, logo absent) ne laisse pas d'espace vide
-        if ($content === '' && $this->mode === self::FINAL) {
-            return '';
-        }
 
-        $cell = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;width:100%;"><tr><td style="'
-            . $this->cellStyle($type, $p) . '">' . $content . '</td></tr></table>';
+        // Un bloc sans contenu (bouton sans adresse, liste sans donnees, logo absent) ne laisse pas d'espace vide
+        return $content === '' && $this->mode === self::FINAL ? null : $content;
+    }
+
+    /** Bloc complet : son contenu dans sa mise en forme (marges, fond, bordure ; marque pour l'editeur). */
+    private function block(int $index, string $type, array $p, string $content): string
+    {
         // Retrait : le bloc (fond, bordure) s'ecarte des bords du document
         $inset = $p['margin_x'] < 0 ? $this->style['padding'] : $p['margin_x'];
-        $html = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;margin:0 0 '
-            . $p['margin_bottom'] . 'px;"><tr><td style="padding:0 ' . $inset . 'px;">' . $cell . '</td></tr></table>';
+        if ($this->kind === DocumentType::PAGE) {
+            // Page du site : des div (le navigateur, pas une messagerie), sans largeur fixe pour le telephone
+            // La largeur dans la grille est portee par l'element le plus exterieur (l'enveloppe de l'editeur s'il y en a une)
+            $span = $this->mode === self::EDIT ? '' : ' data-span="' . $p['span'] . '"';
+            $html = '<div' . $span . ' style="' . $this->pageBlockStyle($index, $p) . '"><div style="margin:0 ' . $inset . 'px;' . $this->cellStyle($type, $p) . '">' . $content . '</div></div>';
+        } else {
+            $cell = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;width:100%;"><tr><td style="'
+                . $this->cellStyle($type, $p) . '">' . $content . '</td></tr></table>';
+            $html = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;width:100%;margin:0 0 '
+                . $p['margin_bottom'] . 'px;"><tr><td style="padding:0 ' . $inset . 'px;">' . $cell . '</td></tr></table>';
+        }
 
         if ($this->mode !== self::EDIT) {
             return $html;
         }
         $condition = $p['show_if'] === '' ? '' : ' data-condition="' . e(($p['show_when'] === 'filled' ? 'Affiché si ' : 'Affiché si vide : ') . $p['show_if']) . '"';
+        $widget = $type === 'widget' ? $this->type->page?->widget($p['widget']) : null;
+        $extra = $widget === null ? '' : ' data-label="' . e($widget['label']) . '"' . ($widget['required'] ? ' data-required="1"' : '');
 
-        return '<div class="nc-block" data-block="' . $index . '" data-type="' . $type . '"' . $condition . '>' . $html . '</div>';
+        $extra .= $this->kind === DocumentType::PAGE ? ' data-span="' . $p['span'] . '"' : '';
+
+        return '<div class="nc-block" data-block="' . $index . '" data-type="' . $type . '"' . $condition . $extra . '>' . $html . '</div>';
     }
 
     private function visible(array $p): bool
@@ -204,12 +366,17 @@ final class DocumentRenderer
     private function button(array $p): string
     {
         $url = $this->mode === self::EDIT ? '#' : trim(RichText::fillPlain($p['url'], $this->variables));
-        if ($this->mode !== self::EDIT && ! preg_match('#^(https?://|mailto:)#i', $url)) {
+        // Une page du site peut aussi viser une de ses pages (/reservations), jamais une autre adresse sans https
+        $allowed = $this->kind === DocumentType::PAGE ? '#^(https?://|mailto:|/(?!/))#i' : '#^(https?://|mailto:)#i';
+        if ($this->mode !== self::EDIT && ! preg_match($allowed, $url)) {
             return '';
         }
         $label = $this->mode === self::EDIT ? $p['label'] : RichText::fillPlain($p['label'], $this->variables);
         $background = $this->color($p['button_color']);
-        $text = $p['button_text_color'] === 'auto' ? Color::contrastText($background) : $this->color($p['button_text_color']);
+        // Couleur lisible : calculee sur la couleur reelle (l'accent du site quand le fond suit le theme)
+        $text = $p['button_text_color'] === 'auto'
+            ? Color::contrastText(str_starts_with($background, '#') ? $background : ThemeSettings::value(ThemeSettings::ACCENT))
+            : $this->color($p['button_text_color']);
         $css = "background:{$background};color:{$text};text-decoration:none;font-weight:bold;padding:{$p['button_padding']}px 22px;"
             . "border-radius:{$p['button_radius']}px;display:" . ($p['full_width'] ? 'block' : 'inline-block') . ';text-align:center;';
 
@@ -226,10 +393,31 @@ final class DocumentRenderer
         return '<img src="' . e($source) . '" alt="' . e($this->variables['site'] ?? '') . '" width="' . $p['width'] . '" style="max-width:100%;height:auto;border:0;">';
     }
 
+    /** Image envoyee dans l'editeur : adresse publique (e-mail, page) ou integree au fichier (PDF), lien facultatif. */
+    private function image(array $p): string
+    {
+        $source = $p['image'] === '' ? null : ($this->kind === DocumentType::PDF ? $this->images->dataUri($p['image']) : $this->images->url($p['image']));
+        if ($source === null) {
+            return $this->mode === self::EDIT ? '<div class="nc-placeholder">Image : choisissez-la dans les réglages du bloc</div>' : '';
+        }
+        $width = $p['width'] > 0 ? 'width="' . $p['width'] . '" style="max-width:100%;height:auto;border:0;display:inline-block;"' : 'style="width:100%;height:auto;border:0;display:block;"';
+        $html = '<img src="' . e($source) . '" alt="' . e(RichText::fillPlain($p['alt'], $this->variables)) . '" ' . $width . '>';
+        $link = $this->mode === self::EDIT ? '' : trim(RichText::fillPlain($p['link'], $this->variables));
+        $allowed = $this->kind === DocumentType::PAGE ? '#^(https?://|/(?!/))#i' : '#^https?://#i';
+
+        return $link !== '' && preg_match($allowed, $link) ? '<a href="' . e($link) . '">' . $html . '</a>' : $html;
+    }
+
     private function columns(array $p): string
     {
         $right = 100 - $p['split'];
         $half = (int) floor($p['gap'] / 2);
+        if ($this->kind === DocumentType::PAGE) {
+            // Les colonnes passent l'une sous l'autre quand la place manque (telephone)
+            $column = fn (int $width, string $field) => '<div style="flex:1 1 calc(' . $width . '% - ' . $p['gap'] . 'px);min-width:240px;">' . $this->rich($p[$field], $field) . '</div>';
+
+            return '<div style="display:flex;flex-wrap:wrap;gap:' . $p['gap'] . 'px;">' . $column($p['split'], 'left') . $column($right, 'right') . '</div>';
+        }
 
         return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>'
             . '<td width="' . $p['split'] . '%" style="vertical-align:top;padding-right:' . $half . 'px;">' . $this->rich($p['left'], 'left') . '</td>'
@@ -307,11 +495,18 @@ final class DocumentRenderer
     /** Couleur d'un reglage : #rrggbb, ou « primary » = couleur principale du document (par defaut celle des e-mails du site). */
     private function color(string $value): string
     {
+        if ($value === 'muted') {
+            return $this->kind === DocumentType::PAGE ? 'var(--text-muted, #6c757d)' : '#6b7280';
+        }
         if ($value !== 'primary') {
             return $value === '' ? 'transparent' : $value;
         }
+        if ($this->style['primary'] !== 'primary') {
+            return $this->style['primary'];
+        }
 
-        return $this->style['primary'] === 'primary' ? Customization::mailColor() : $this->style['primary'];
+        // Page du site : l'accent du theme (Apparence), qui suit le clair et le sombre
+        return $this->kind === DocumentType::PAGE ? 'var(--accent)' : Customization::mailColor();
     }
 
     /** Feuille de style et script de l'editeur, seulement en mode edition. */

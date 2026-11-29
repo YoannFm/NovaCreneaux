@@ -33,4 +33,14 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
         $response->assertRedirect(route('home'));
     }
+
+    public function test_closed_registration_sends_to_the_login_page_instead_of_showing_a_refused_form(): void
+    {
+        Setting::updateOrCreate(['key' => 'registration_open'], ['value' => '0']);
+
+        $this->get('/register')->assertRedirect(route('login'))->assertSessionHas('error', 'Les inscriptions sont fermées.');
+        $this->followingRedirects()->get('/register')->assertSee('Les inscriptions sont fermées.');
+        $this->post('/register', ['name' => 'Test', 'email' => 'test@example.com', 'password' => 'password', 'password_confirmation' => 'password'])->assertForbidden();
+        $this->assertGuest();
+    }
 }

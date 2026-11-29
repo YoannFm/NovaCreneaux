@@ -12,6 +12,7 @@ use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\CreatesStaff;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /** Connexion avec le compte de l'etablissement : OpenID Connect et CAS, desactivee par defaut. */
@@ -58,7 +59,7 @@ class SsoLoginTest extends TestCase
             self::ISSUER . '/token' => function (HttpRequest $request) use ($claims) {
                 return Http::response(['access_token' => 'jeton-acces', 'id_token' => self::jwt($claims + [
                     'iss' => self::ISSUER, 'aud' => 'novacreneaux', 'nonce' => $this->nonce, 'exp' => time() + 300,
-                    'email' => 'Lea.Martin@Exemple.fr', 'name' => 'Léa Martin',
+                    'sub' => 'lea-42', 'email' => 'Lea.Martin@Exemple.fr', 'name' => 'Léa Martin',
                 ])]);
             },
             self::ISSUER . '/userinfo' => Http::response($userinfo),
@@ -140,16 +141,29 @@ class SsoLoginTest extends TestCase
         $this->assertSame(0, User::where('email', 'lea.martin@exemple.fr')->count());
     }
 
-    public function test_a_token_for_another_attempt_or_application_is_refused(): void
+    /** Un cas par test : Http::fake garde la premiere reponse declaree pour une adresse, une boucle ne testait que le premier. */
+    #[DataProvider('refusedTokens')]
+    public function test_a_token_for_another_attempt_or_application_is_refused(array $claims): void
     {
         $this->enableOidc();
         $this->student(['email' => 'lea.martin@exemple.fr']);
+        $this->fakeOidc($claims);
 
-        foreach ([['nonce' => 'autre'], ['aud' => 'autre-application'], ['iss' => 'https://pirate.exemple.fr'], ['exp' => time() - 3600], ['email_verified' => false]] as $claims) {
-            $this->fakeOidc($claims);
-            $this->oidcRoundTrip()->assertRedirect(route('login'))->assertSessionHasErrors('email');
-            $this->assertGuest();
-        }
+        $this->oidcRoundTrip()->assertRedirect(route('login'))->assertSessionHasErrors('email');
+
+        $this->assertGuest();
+    }
+
+    public static function refusedTokens(): array
+    {
+        return [
+            'autre tentative' => [['nonce' => 'autre']],
+            'autre application' => [['aud' => 'autre-application']],
+            'autre emetteur' => [['iss' => 'https://pirate.exemple.fr']],
+            'expire' => [['exp' => time() - 3600]],
+            'adresse non verifiee' => [['email_verified' => false]],
+            'adresse non verifiee (texte)' => [['email_verified' => 'false']],
+        ];
     }
 
     public function test_a_callback_without_the_attempt_state_is_refused(): void
@@ -168,12 +182,23 @@ class SsoLoginTest extends TestCase
     public function test_the_email_can_come_from_userinfo(): void
     {
         $this->enableOidc();
-        $this->fakeOidc(['email' => null], ['email' => 'lea.martin@exemple.fr']);
+        $this->fakeOidc(['email' => null], ['sub' => 'lea-42', 'email' => 'lea.martin@exemple.fr']);
         $user = $this->student(['email' => 'lea.martin@exemple.fr']);
 
         $this->oidcRoundTrip();
 
         $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_userinfo_about_another_person_is_refused(): void
+    {
+        $this->enableOidc();
+        $this->fakeOidc(['email' => null], ['sub' => 'quelqu-un-d-autre', 'email' => 'lea.martin@exemple.fr']);
+        $this->student(['email' => 'lea.martin@exemple.fr']);
+
+        $this->oidcRoundTrip()->assertRedirect(route('login'))->assertSessionHasErrors('email');
+
+        $this->assertGuest();
     }
 
     public function test_an_account_with_two_factor_goes_through_the_challenge_and_a_disabled_one_is_refused(): void

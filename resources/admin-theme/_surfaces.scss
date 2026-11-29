@@ -1,0 +1,28 @@
+// Fond de la zone principale : celui du theme (AdminKit le fige sur la couleur claire)
+.main {
+  background: var(--bs-body-bg);
+}
+
+// Menu lateral : il reste en place quand la page defile, et seule la barre fine de SimpleBar s'affiche
+// (pas celle du navigateur par-dessus)
+[data-simplebar] {
+  position: sticky;
+  top: 0;
+  left: 0;
+  width: $sidebar-width;
+}
+
+.simplebar-content-wrapper {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
+// Citation : un tiret simple devant l'auteur (Bootstrap met un tiret long, banni des textes du projet)
+.blockquote-footer::before {
+  content: "- ";
+}
