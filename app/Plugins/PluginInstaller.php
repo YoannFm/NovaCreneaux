@@ -38,6 +38,12 @@ class PluginInstaller
         if ($entry['size'] > self::MAX_ARCHIVE_BYTES) {
             throw new PluginException("Taille d'archive refusée.");
         }
+        // Jamais de retour a une version plus ancienne : un catalogue rejoue (ancien index signe) ne reinstalle pas une
+        // version corrigee depuis. La meme version reste installable (reparation d'un dossier abime).
+        $previous = $this->plugins->find($entry['id']);
+        if ($previous?->version() !== null && version_compare($entry['version'], $previous->version(), '<')) {
+            throw new PluginException("La version {$entry['version']} est plus ancienne que celle installée ({$previous->version()}) : installation refusée.");
+        }
 
         $work = $this->workDir() . '/' . bin2hex(random_bytes(6));
         $zipPath = "{$work}/{$entry['id']}.zip";
@@ -51,7 +57,6 @@ class PluginInstaller
                 'version' => $manifest['version'], 'sha256' => hash_file('sha256', $zipPath), 'installed_at' => now()->toIso8601String(),
             ]));
 
-            $previous = $this->plugins->find($entry['id']);
             $this->replace($entry['id'], $unpacked, $previous);
         } finally {
             $this->files->deleteDirectory($work);

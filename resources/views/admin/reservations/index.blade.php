@@ -73,7 +73,7 @@
                 $full = $taken >= $slot->max_capacity;
                 $fill = $slot->max_capacity > 0 ? min(100, round($taken / $slot->max_capacity * 100)) : 100;
             @endphp
-            <div class="slot-block {{ $loop->last ? '' : 'border-bottom' }}">
+            <div class="{{ $loop->last ? '' : 'border-bottom' }}">
                 <div class="d-flex flex-wrap align-items-center gap-3 px-3 py-2 slot-head">
                     <div class="fw-semibold" style="min-width:7.5rem;">{{ substr($slot->start_time, 0, 5) }} - {{ substr($slot->end_time, 0, 5) }}</div>
                     <div class="flex-grow-1">

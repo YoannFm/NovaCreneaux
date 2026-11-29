@@ -29,3 +29,7 @@ Thumbs.db
 /docs/build/.venv
 /docs/build/__pycache__
 /to delete/
+/tests/Visual/snapshots
+/tests/Visual/results
+/tests/Visual/report
+/storage/framework/visual

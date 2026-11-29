@@ -156,7 +156,7 @@
                 <form method="POST" action="{{ route('mfa.webauthn.remove', $cred['id']) }}" class="ms-auto d-inline">
                     @csrf @method('DELETE')
                     <input type="password" name="password" class="form-control form-control-sm" placeholder="Mot de passe" required style="max-width:150px;display:inline-block;width:auto;">
-                    <button type="submit" class="btn btn-xs btn-outline-danger btn-sm"
+                    <button type="submit" class="btn btn-outline-danger btn-sm"
                             onclick="return confirm('Supprimer cette cle ?')">
                         <i class="bi bi-trash"></i>
                     </button>

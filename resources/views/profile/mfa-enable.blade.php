@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('content')
-<div class="row justify-content: center">
+<div class="row justify-content-center">
     <div class="col-lg-7 col-xl-6 mx-auto">
         <h2 class="mb-4"><i class="bi bi-shield-lock me-2"></i>Activer la double authentification</h2>
 

@@ -11,7 +11,7 @@
             @foreach($types as $type)
                 <a href="{{ route('admin.documents.edit', $type->key) }}" class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3">
                     <i class="bi {{ ['mail' => 'bi-envelope', 'pdf' => 'bi-file-earmark-pdf', 'page' => 'bi-window'][$type->kind] }} fs-4 text-muted"></i>
-                    <span class="flex-grow-1 min-w-0">
+                    <span class="flex-grow-1">
                         <span class="fw-semibold d-block">{{ $type->label }}</span>
                         <span class="small text-muted">{{ $type->description }}</span>
                     </span>

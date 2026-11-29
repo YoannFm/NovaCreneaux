@@ -22,9 +22,9 @@
     <form id="document-reset" method="POST" action="{{ route('admin.documents.destroy', $type->key) }}" class="d-none">@csrf @method('DELETE')</form>
 @endif
 
-<div id="document-editor" class="nc-editor">
+<div id="document-editor">
     {{-- Barre principale : objet, annuler, mode, themes, enregistrer --}}
-    <div class="nc-editor-bar card mb-2">
+    <div class="card mb-2">
         <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
             @if($type->kind === \App\Documents\DocumentType::MAIL)
                 <label for="nc-subject" class="small fw-semibold mb-0">Objet</label>

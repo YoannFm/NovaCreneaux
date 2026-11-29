@@ -105,13 +105,12 @@
                         </a>
                     </li>
 
-                    <div class="topbar-divider d-none d-sm-block"></div>
 
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle" href="#"
                            data-bs-toggle="dropdown" aria-expanded="false">
                             <span class="me-1" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:.375rem;background:#2978FF;color:#fff;font-weight:600;font-size:.8rem;">{{ Auth::user()->initials() }}</span>
-                            <span class="me-2 d-none d-lg-inline text-gray-600 small">{{ Auth::user()->name ?? '' }}</span>
+                            <span class="me-2 d-none d-lg-inline small">{{ Auth::user()->name ?? '' }}</span>
                         </a>
                         <div class="dropdown-menu dropdown-menu-end shadow">
                             <a class="dropdown-item" href="{{ route('profile.edit') }}">

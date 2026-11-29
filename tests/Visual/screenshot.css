@@ -1,0 +1,5 @@
+/* Appliquee seulement aux captures du test visuel : la barre fine du menu (SimpleBar) apparait et disparait selon le
+   moment de la capture, ce qui rendait la comparaison instable. */
+.simplebar-track {
+    visibility: hidden !important;
+}

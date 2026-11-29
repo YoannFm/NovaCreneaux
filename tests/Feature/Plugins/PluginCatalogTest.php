@@ -183,6 +183,20 @@ class PluginCatalogTest extends TestCase
         $this->assertTrue(ActivityLog::where('action', 'Extension mise à jour')->exists());
     }
 
+    public function test_an_older_version_than_the_installed_one_is_refused(): void
+    {
+        $this->fakeCatalog($this->buildPluginArchive('1.1.0'), '1.1.0');
+        $this->assertNull($this->install());
+        Cache::forget('plugin_catalog');
+
+        // Catalogue rejoue (ancien index signe) : il propose de nouveau la 1.0.0
+        $this->fakeCatalog($this->buildPluginArchive('1.0.0'));
+        $this->assertStringContainsString('plus ancienne que celle installée (1.1.0)', (string) $this->install());
+
+        $this->assertSame('1.1.0', app(PluginManager::class)->find('hello')->version());
+        $this->assertSame([], glob(storage_path('app/plugins-backup/hello-*')), 'rien n a ete remplace');
+    }
+
     public function test_the_admin_page_manages_the_whole_lifecycle_and_only_for_administrators(): void
     {
         $this->fakeCatalog($this->buildPluginArchive());
