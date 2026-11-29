@@ -18,8 +18,14 @@ class TypographyTest extends TestCase
     /** Dossiers de travail locaux, ignores par Git (environnement Python de la documentation, dependances). */
     private const SKIPPED_DIRECTORIES = ['node_modules', '__pycache__'];
 
-    /** Code et textes d'autres auteurs copies tels quels (theme compile et licences, sources d'AdminKit) : on ne les retouche pas. */
-    private const THIRD_PARTY = ['public/assets/vendor', 'resources/admin-theme/adminkit'];
+    /**
+     * Ignores aussi : code et textes d'autres auteurs copies tels quels (theme compile et licences, sources d'AdminKit),
+     * et fichiers produits par le test visuel (rapport, captures), hors de Git.
+     */
+    private const SKIPPED_PATHS = [
+        'public/assets/vendor', 'resources/admin-theme/adminkit',
+        'tests/Visual/report', 'tests/Visual/results', 'tests/Visual/snapshots',
+    ];
 
     public function test_project_files_use_uniform_punctuation(): void
     {
@@ -34,7 +40,7 @@ class TypographyTest extends TestCase
                 // Pas de dossier cache (.venv...) ni de dossier de dependances
                 fn (\SplFileInfo $file) => !$file->isDir()
                     || (!str_starts_with($file->getFilename(), '.') && !in_array($file->getFilename(), self::SKIPPED_DIRECTORIES, true)
-                        && !in_array(substr($file->getPathname(), strlen($root) + 1), self::THIRD_PARTY, true)),
+                        && !in_array(substr($file->getPathname(), strlen($root) + 1), self::SKIPPED_PATHS, true)),
             ));
             foreach ($files as $file) {
                 if (!preg_match('/\.(php|js|css|json|md|yml|yaml|html|py|sh|txt)$/', $file->getFilename())) {

@@ -6,7 +6,13 @@ Les polices et le rendu du texte diffèrent d'un système à l'autre : les captu
 
 ## Une seule fois
 
+Le test fait tourner le site : il lui faut les dépendances PHP et JavaScript, un `.env` avec sa clé (`APP_KEY`, ce fichier reste local) et le navigateur de Playwright.
+
 ```bash
+composer install
+npm install
+[ -f .env ] || cp .env.example .env
+grep -q "^APP_KEY=base64" .env || php artisan key:generate
 npx playwright install chromium
 ```
 

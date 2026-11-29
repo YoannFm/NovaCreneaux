@@ -20,6 +20,14 @@ if (!$database) {
     fwrite(STDERR, "VISUAL_DATABASE manquant (chemin du fichier SQLite du test visuel).\n");
     exit(1);
 }
+if (!is_file($root . '/vendor/autoload.php')) {
+    fwrite(STDERR, "Dependances PHP absentes : lancer « composer install » (voir tests/Visual/README.md).\n");
+    exit(1);
+}
+if (!preg_match('/^APP_KEY=\S+/m', (string) @file_get_contents($root . '/.env'))) {
+    fwrite(STDERR, "Fichier .env sans APP_KEY : copier .env.example en .env puis « php artisan key:generate » (voir tests/Visual/README.md).\n");
+    exit(1);
+}
 @mkdir(dirname($database), 0777, true);
 file_put_contents($database, '');
 

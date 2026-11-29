@@ -51,15 +51,15 @@ for (const theme of ['light', 'dark']) {
             const shot = (name) => `${info.project.name}-${theme}-admin-${name}.png`;
             await login(page, 'admin@exemple.fr');
             await page.goto('/admin/users');
+            // Sans transition : le menu est a sa place finale tout de suite (sinon son bord bougeait d'un pixel selon le moment)
+            await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
 
             await page.locator('.js-sidebar-toggle').click();
-            await page.waitForTimeout(400); // fin de la transition du menu
             await expect(page).toHaveScreenshot(shot('menu-bascule'));
 
             // Sur telephone, le menu ouvert recouvre la page (on le ferme par le voile) : le test s'arrete la
             if (info.project.name === 'ordinateur') {
                 await page.locator('.js-sidebar-toggle').click();
-                await page.waitForTimeout(400);
 
                 await page.locator('.navbar [data-bs-toggle=dropdown]').last().click();
                 await expect(page).toHaveScreenshot(shot('menu-compte'));
