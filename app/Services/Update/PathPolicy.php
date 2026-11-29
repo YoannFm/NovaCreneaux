@@ -6,9 +6,11 @@ namespace App\Services\Update;
  * Jamais : .env, storage/, uploads, caches, bases SQLite. Tout chemin suspect (.., absolu, antislash) est refuse.
  */
 final class PathPolicy {
-    private const DIRECTORIES = ['app', 'bootstrap', 'config', 'database', 'lang', 'public', 'resources', 'routes', 'vendor'];
-    // LICENSE et THIRD-PARTY-NOTICES.md : les licences voyagent avec le logiciel installe
-    private const ROOT_FILES = ['artisan', 'composer.json', 'composer.lock', '.env.example', 'LICENSE', 'THIRD-PARTY-NOTICES.md'];
+    public const DIRECTORIES = ['app', 'bootstrap', 'config', 'database', 'lang', 'public', 'resources', 'routes', 'vendor'];
+    // Liste figee : l'archive d'une version est verifiee par la PathPolicy de la version INSTALLEE. Un fichier ajoute ici
+    // ferait refuser l'archive par tous les sites existants (« chemin interdit », 1.9.2). Un nouveau fichier va dans un
+    // dossier deja autorise (ex. les licences : public/assets/vendor/licenses). PathPolicyTest verifie cette liste.
+    public const ROOT_FILES = ['artisan', 'composer.json', 'composer.lock', '.env.example'];
     private const PROTECTED = [
         '#(^|/)\.git(/|$)#',
         '#^bootstrap/cache/#',

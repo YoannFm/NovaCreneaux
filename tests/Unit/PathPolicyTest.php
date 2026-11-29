@@ -19,8 +19,19 @@ class PathPolicyTest extends TestCase
         return array_map(fn ($p) => [$p], [
             'app/Models/User.php', 'vendor/laravel/framework/src/Foo.php', 'config/nova.php', 'public/build/manifest.json',
             'public/index.php', 'resources/views/a.blade.php', 'routes/web.php', 'database/migrations/x.php', 'lang/fr/auth.php',
-            'bootstrap/app.php', 'artisan', 'composer.json', 'composer.lock', '.env.example', 'LICENSE', 'THIRD-PARTY-NOTICES.md',
+            'bootstrap/app.php', 'artisan', 'composer.json', 'composer.lock', '.env.example',
         ]);
+    }
+
+    /**
+     * Une archive est verifiee par la PathPolicy du site deja installe : si une version accepte un nouvel emplacement
+     * (fichier a la racine, dossier), les sites existants refusent son archive (« chemin interdit », LICENSE en 1.9.2).
+     * Cette liste ne s'allonge donc jamais ; un nouveau fichier va dans un dossier deja autorise.
+     */
+    public function test_the_installable_locations_never_grow(): void
+    {
+        $this->assertSame(['artisan', 'composer.json', 'composer.lock', '.env.example'], PathPolicy::ROOT_FILES);
+        $this->assertSame(['app', 'bootstrap', 'config', 'database', 'lang', 'public', 'resources', 'routes', 'vendor'], PathPolicy::DIRECTORIES);
     }
 
     #[DataProvider('refused')]

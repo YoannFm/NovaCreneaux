@@ -28,7 +28,7 @@ L'archive contient des composants d'autres auteurs. Chacun garde sa propre licen
 | SortableJS | 1.15.6 | Glisser-déposer (navigation, rôles, modèles) | MIT |
 | Bootstrap Icons | 1.13.1 | Icônes | MIT |
 
-La liste complète, avec les auteurs et l'emplacement de chaque texte de licence, est dans le fichier `THIRD-PARTY-NOTICES.md` à la racine du site. Les textes des licences sont livrés à côté des fichiers : `public/assets/vendor/licenses/` (thème), `public/vendor/` (TinyMCE, Swagger UI, SortableJS, Bootstrap Icons) et `vendor/` (paquets PHP). TinyMCE est chargé avec la clé `gpl`, qui correspond à sa distribution sous licence GPL.
+La liste complète, avec les auteurs et l'emplacement de chaque texte de licence, est dans le fichier `THIRD-PARTY-NOTICES.md` du dépôt du projet. Les textes des licences sont livrés à côté des fichiers : `public/assets/vendor/licenses/` (thème), `public/vendor/` (TinyMCE, Swagger UI, SortableJS, Bootstrap Icons) et `vendor/` (paquets PHP). TinyMCE est chargé avec la clé `gpl`, qui correspond à sa distribution sous licence GPL.
 
 Le site ne charge aucune ressource d'un autre serveur (ni CDN, ni police en ligne), assistant d'installation compris : l'adresse IP des visiteurs n'est transmise à aucun tiers.
 

@@ -12,7 +12,7 @@ const BANNER = `/*!
  * SimpleBar v5.3.9 - Copyright (c) 2015 Jonathan Nicol - MIT - https://github.com/Grsmto/simplebar
  *   et ses dependances : lodash.debounce, lodash.memoize, lodash.throttle (jQuery Foundation and other contributors, MIT),
  *   can-use-dom (Kiran Abburi, MIT), core-js (Denis Pushkarev, MIT), @juggle/resize-observer (Juggle, Apache-2.0)
- * Textes complets des licences : dossier licenses/ a cote de ce fichier, et THIRD-PARTY-NOTICES.md.
+ * Textes complets des licences : dossier licenses/ a cote de ce fichier.
  */
 `;
 
