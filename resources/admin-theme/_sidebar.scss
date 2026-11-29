@@ -1,0 +1,49 @@
+// Menu lateral : sous-menus et rubriques qui s'ouvrent (la version gratuite d'AdminKit ne les met pas en forme)
+
+// Sous-rubrique : en retrait, plus petite et plus discrete, precedee d'une fleche
+.sidebar-dropdown .sidebar-link {
+  padding: .625rem 1.5rem .625rem 3.25rem;
+  font-size: 90%;
+  font-weight: 400;
+  color: $gray-500;
+
+  &::before {
+    content: "→";
+    display: inline-block;
+    position: relative;
+    left: -14px;
+  }
+}
+
+// Rubrique qui s'ouvre : chevron vers le bas quand elle est fermee, vers le haut quand elle est ouverte
+.sidebar [data-bs-toggle="collapse"] {
+  &::after {
+    content: "";
+    position: absolute;
+    top: 1.2rem;
+    right: 1.5rem;
+    display: inline-block;
+    padding: 2px;
+    border: solid;
+    border-width: 0 .075rem .075rem 0;
+    transform: rotate(45deg);
+    transition: all .2s ease-out;
+  }
+
+  &:not(.collapsed)::after {
+    top: 1.4rem;
+    transform: rotate(-135deg);
+  }
+}
+
+// Bouton qui replie le menu : couleur principale au survol
+.sidebar-toggle:hover .hamburger,
+.sidebar-toggle:hover .hamburger::before,
+.sidebar-toggle:hover .hamburger::after {
+  background: $primary;
+}
+
+// Barre fine de SimpleBar : couleur des surfaces du theme, lisible sur le menu bleu
+.simplebar-scrollbar::before {
+  background: var(--bs-secondary-bg);
+}

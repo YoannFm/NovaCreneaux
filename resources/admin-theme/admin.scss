@@ -33,8 +33,9 @@
 @import "adminkit/3-components/wrapper";
 @import "adminkit/4-utilities/cursors";
 
-// Surfaces propres au site
-@import "surfaces";
-
 // Barre de defilement du menu lateral
 @import "simplebar/dist/simplebar";
+
+// Surfaces et menu lateral propres au site, en dernier : ils completent ou remplacent ce qui precede
+@import "surfaces";
+@import "sidebar";

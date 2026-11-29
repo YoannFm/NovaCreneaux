@@ -26,3 +26,13 @@
 .blockquote-footer::before {
   content: "- ";
 }
+
+// Poignee de glisser-deposer (ordre des roles) : zone plus large a saisir, couleur de lien au survol
+.sortable-handle {
+  padding: .5em;
+  cursor: move;
+
+  &:hover {
+    color: var(--bs-link-hover-color);
+  }
+}
