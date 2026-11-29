@@ -74,8 +74,7 @@ class UpdateManager {
         try {
             $manifest = $this->verifiedManifest($zip, $release['version']);
         } catch (\Throwable $e) {
-            @unlink($zip);
-            @unlink($zip . '.sig');
+            $this->forgetArchive($zip);
             throw $e;
         }
 
@@ -99,8 +98,15 @@ class UpdateManager {
             if ($this->pending() !== null) {
                 throw new UpdateException("Une mise à jour précédente n'est pas terminée : finalisez-la d'abord.");
             }
-            // L'archive est reverifiee juste avant l'installation : le fichier a pu changer depuis le telechargement
-            $manifest = $this->verifiedManifest($zip, $release['version']);
+            // L'archive est reverifiee juste avant l'installation : le fichier a pu changer depuis le telechargement.
+            // Refusee, elle est supprimee : sinon la page ne proposait plus que « Installer » avec la meme archive
+            // (release republiee sous le meme numero, 1.9.2), sans moyen de la telecharger de nouveau.
+            try {
+                $manifest = $this->verifiedManifest($zip, $release['version']);
+            } catch (\Throwable $e) {
+                $this->forgetArchive($zip);
+                throw $e;
+            }
             $this->assertReady($zip);
             @set_time_limit(300);
 
@@ -391,6 +397,12 @@ class UpdateManager {
         foreach (array_slice($files, self::KEPT_BACKUPS) as $old) {
             @unlink($old);
         }
+    }
+
+    /** Archive refusee : on l'efface avec sa signature, la page propose alors de la telecharger de nouveau. */
+    private function forgetArchive(string $zip): void {
+        @unlink($zip);
+        @unlink($zip . '.sig');
     }
 
     private function zipPath(string $version): string {

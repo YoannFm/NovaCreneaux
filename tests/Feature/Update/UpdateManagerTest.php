@@ -222,6 +222,10 @@ class UpdateManagerTest extends TestCase
 
         $this->assertSame('ancien', file_get_contents("{$this->siteDir}/app/Old.php"));
         $this->assertNotSame('1', $this->setting('maintenance_mode'));
+        // Archive refusee effacee : la page propose de nouveau le telechargement (sinon seulement « Installer »)
+        $this->assertFileDoesNotExist("{$this->storageDir}/updates/novacreneaux-1.1.0.zip");
+        $this->assertFileDoesNotExist("{$this->storageDir}/updates/novacreneaux-1.1.0.zip.sig");
+        $this->assertFalse($manager->status()['downloaded']);
     }
 
     public function test_a_second_install_is_blocked_until_the_first_is_finalized(): void
