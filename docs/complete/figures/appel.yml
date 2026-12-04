@@ -1,0 +1,8 @@
+image: appel.png
+legende: Appel du jour (extension Présences)
+marques:
+  - {n: 1, cadre: [318, 175, 780, 66], texte: "Jour de l'appel : flèches, « Aujourd'hui » ou date précise."}
+  - {n: 2, cadre: [1117, 189, 99, 37], bulle: [1240, 190], texte: "Exporter le jour ou une période : PDF, CSV ou JSON."}
+  - {n: 3, cadre: [323, 279, 90, 32], texte: "Un tableau par créneau, avec ses inscrits."}
+  - {n: 4, cadre: [563, 375, 278, 37], texte: "Présent, absent, absent justifié ou non pointé."}
+  - {n: 5, cadre: [933, 374, 291, 39], bulle: [1240, 374], texte: "Remarque : motif d'une absence, retard."}

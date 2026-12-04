@@ -1,0 +1,8 @@
+image: statistiques.png
+legende: Statistiques de fréquentation (extension Statistiques)
+marques:
+  - {n: 1, cadre: [323, 208, 895, 47], texte: "Période et ressource, puis « Afficher »."}
+  - {n: 2, cadre: [323, 259, 370, 39], texte: "Raccourcis de période."}
+  - {n: 3, cadre: [1073, 260, 143, 37], bulle: [1240, 260], texte: "Export CSV des chiffres affichés."}
+  - {n: 4, cadre: [306, 378, 926, 146], texte: "Chiffres clés de la période. Aucun nom n'est affiché."}
+  - {n: 5, cadre: [306, 556, 926, 240], texte: "Réservations par jour ; plus bas : par ressource, jour de la semaine, heure et classe."}

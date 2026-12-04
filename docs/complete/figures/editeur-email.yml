@@ -1,0 +1,11 @@
+image: editeur-email.png
+legende: Éditeur d'un modèle d'e-mail (Paramètres > E-mails, PDF et pages)
+marques:
+  - {n: 1, cadre: [322, 203, 330, 37], texte: "Objet de l'e-mail, avec variables."}
+  - {n: 2, cadre: [833, 203, 88, 37], bulle: [877, 185], texte: "Aperçu avec des exemples."}
+  - {n: 3, cadre: [919, 203, 102, 37], bulle: [970, 185], texte: "Thèmes prêts ou enregistrés."}
+  - {n: 4, cadre: [1105, 203, 111, 37], bulle: [1240, 222], texte: "Enregistrer le modèle."}
+  - {n: 5, cadre: [635, 254, 173, 37], texte: "Insérer une variable (nom, date, ressource...)."}
+  - {n: 6, cadre: [306, 316, 150, 480], texte: "Blocs à glisser dans le document."}
+  - {n: 7, cadre: [462, 316, 462, 480], texte: "Le document : cliquer pour écrire, poignée pour déplacer un bloc."}
+  - {n: 8, cadre: [940, 316, 280, 480], bulle: [1240, 340], texte: "Réglages du bloc choisi, ou du document entier."}

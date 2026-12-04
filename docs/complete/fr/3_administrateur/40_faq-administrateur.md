@@ -42,7 +42,16 @@ Il a échoué 10 fois de suite. Consultez « Derniers envois », vérifiez l'adr
 Les webhooks vers le réseau local sont bloqués par défaut. Voir `NOVA_WEBHOOKS_ALLOW_PRIVATE` (chapitre [[n configuration-serveur]]).
 
 **Je ne peux pas installer d'extension.**
-En version [[version]], la clé publique des extensions n'est pas configurée : c'est normal (chapitre [[n extensions]]).
+Le message dit pourquoi. « La clé de signature des extensions n'est pas configurée » : la clé publique manque dans `config/nova.php` (fichier modifié à la main) ; une mise à jour du site la remet. « Téléchargement impossible » : le serveur ne joint pas GitHub (pare-feu, proxy sortant). « La version ... est plus ancienne que celle installée » : le catalogue lu est plus ancien que l'extension installée ; actualisez le catalogue. Une extension qui demande une version plus récente de NovaCreneaux s'installe mais ne s'active pas : mettez d'abord le site à jour.
+
+**Les rappels, le bilan des statistiques ou les tâches d'une extension ne partent pas.**
+Ces tâches ne tournent qu'avec la tâche cron du serveur (chapitre [[n installation]]) : contrairement aux sauvegardes, elles n'ont pas de repli à la visite suivante. Vérifiez aussi que l'extension est active et que l'e-mail n'est pas refusé dans le profil de la personne (ou par le choix par défaut de **Paramètres > E-mail**).
+
+**Une page personnalisée s'affiche mal ou bloque la connexion.**
+Ajoutez `?origine` à son adresse (par exemple `/login?origine`) : la page d'origine s'affiche, toujours fonctionnelle. Corrigez ensuite le modèle dans **Paramètres > E-mails, PDF et pages**, ou cliquez sur **Modèle d'origine**. Les blocs indispensables (formulaire de connexion, créneaux) ne peuvent pas être retirés d'un modèle.
+
+**Les images des pages et des e-mails ont disparu après un changement de serveur.**
+Elles sont rangées dans `storage/app/document-images`, qui n'est pas dans la sauvegarde de la base. Recopiez ce dossier depuis l'ancien serveur (avec `storage/app/logo` pour le logo).
 
 **L'assistant d'installation ne s'ouvre plus.**
 Le site est déjà installé (`APP_INSTALLED=true` et administrateur créé). L'assistant ne peut pas être relancé sur un site en service : c'est une protection.

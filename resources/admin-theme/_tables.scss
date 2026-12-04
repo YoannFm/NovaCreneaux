@@ -1,0 +1,22 @@
+// Tableaux sur telephone : chaque ligne devient une fiche, le titre de la colonne devant chaque valeur.
+// La classe nc-stack et les data-label sont poses par admin.js (stackTables) sur les tableaux .table-responsive.
+@include media-breakpoint-down(sm) {
+    .table-responsive > .table.nc-stack {
+        > thead { display: none; }
+        > tbody, > tbody > tr, > tbody > tr > td, > tbody > tr > th { display: block; width: 100%; }
+        > tbody > tr { padding: .5rem 0; border-bottom: 1px solid var(--bs-border-color); }
+        > tbody > tr > td, > tbody > tr > th {
+            position: relative; border: 0; padding: .2rem .75rem; text-align: left !important; white-space: normal;
+        }
+        // Le contenu de la cellule garde sa mise en page ; le titre de la colonne occupe une marge a gauche
+        > tbody > tr > [data-label] { padding-left: calc(38% + 1rem); }
+        > tbody > tr > [data-label]::before {
+            content: attr(data-label); position: absolute; left: .75rem; top: .3rem; width: 38%;
+            color: var(--bs-secondary-color); font-size: .75rem; font-weight: 600; text-transform: uppercase;
+        }
+        // Groupes de boutons (presence de l'appel...) : a la ligne plutot que coupes
+        > tbody > tr > td .btn-group { flex-wrap: wrap; }
+        // Cellule sans contenu (case vide, colonne d'actions vide) : pas de ligne blanche
+        > tbody > tr > td:empty { display: none; }
+    }
+}

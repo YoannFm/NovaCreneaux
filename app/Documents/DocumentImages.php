@@ -58,13 +58,37 @@ final class DocumentImages
     /** Enregistre une image ; $extension est deduite du contenu du fichier par l'appelant, jamais du nom envoye. */
     public function store(UploadedFile $file, string $extension): string
     {
-        if (! is_dir($this->directory())) {
-            mkdir($this->directory(), 0755, true);
-        }
-        $name = 'img_' . bin2hex(random_bytes(8)) . '.' . $extension;
+        $name = $this->newName($extension);
         $file->move($this->directory(), $name);
 
         return $name;
+    }
+
+    /**
+     * Enregistre une image recue en octets (import d'un modele). L'extension est deduite du contenu, jamais d'un nom.
+     *
+     * @return string|null nom de l'image, ou null si ce n'est pas une image acceptee
+     */
+    public function storeContents(string $bytes): ?string
+    {
+        $extension = array_search((string) (new \finfo(FILEINFO_MIME_TYPE))->buffer($bytes), self::MIME, true);
+        if ($extension === false || @getimagesizefromstring($bytes) === false) {
+            return null;
+        }
+        $name = $this->newName($extension);
+        file_put_contents($this->directory() . '/' . $name, $bytes);
+
+        return $name;
+    }
+
+    /** Nom aleatoire d'une nouvelle image (le dossier est cree au besoin). */
+    private function newName(string $extension): string
+    {
+        if (! is_dir($this->directory())) {
+            mkdir($this->directory(), 0755, true);
+        }
+
+        return 'img_' . bin2hex(random_bytes(8)) . '.' . $extension;
     }
 
     public function delete(string $name): bool

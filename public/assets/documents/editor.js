@@ -193,6 +193,9 @@
 
     // ---- Blocs ----------------------------------------------------------------------------------------------
 
+    /** Explication d'un bloc du site (formulaire, creneaux...), commune a tous : la page les declare sans explication. */
+    const BLOCK_HELP_SITE = schema.blocks.widget?.help ?? '';
+
     /** Type des donnees glissees depuis la palette (le canevas ignore tout autre glisser : texte, deplacement d'un bloc). */
     const PALETTE_TYPE = 'application/x-nc-block';
 
@@ -217,7 +220,7 @@
         const widget = block.type === 'widget' ? schema.widgets[block.props.widget] : null;
         if (!widget) return info;
 
-        return { label: widget.label, icon: widget.icon, required: widget.required, widget: true,
+        return { label: widget.label, icon: widget.icon, help: BLOCK_HELP_SITE, required: widget.required, widget: true,
             fields: widget.fields.concat(info.fields.filter((field) => field.key !== 'widget')) };
     }
 
@@ -250,7 +253,7 @@
     function renderPalette() {
         const palette = root.querySelector('[data-palette]');
         const item = (key, block) => el('button', {
-            type: 'button', class: 'nc-palette-item', draggable: 'true',
+            type: 'button', class: 'nc-palette-item', draggable: 'true', title: block.help || BLOCK_HELP_SITE,
             ondragstart: (event) => event.dataTransfer.setData(PALETTE_TYPE, key),
             onclick: () => addBlock(key),
         }, [el('i', { class: 'bi ' + block.icon }), el('span', { text: block.label })]);
@@ -289,6 +292,9 @@
             actionButton('trash', 'Supprimer', () => blockAction('delete', index), !!info.required, 'btn-outline-danger'),
             actionButton('x-lg', 'Fermer : réglages du document', () => { state.selected = null; send({ type: 'select', index: null }); renderPanel(); }),
         ]));
+        if (info.help) {
+            panel.append(el('p', { class: 'small text-muted', text: info.help }));
+        }
         if (info.required) {
             panel.append(el('p', { class: 'small text-muted', text: 'Bloc indispensable à la page : il peut être déplacé et mis en forme, pas retiré.' }));
         }
@@ -317,6 +323,7 @@
             // Un groupe ouvert le reste quand le panneau se redessine (apres chaque reglage) ; le premier est ouvert d'abord
             const open = openGroups.has(group) || (position === 0 && !closedGroups.has(group));
             const details = el('details', { class: 'nc-group', open }, el('summary', { text: group }));
+            if (schema.groups[group]) details.append(el('p', { class: 'small text-muted mb-2', text: schema.groups[group] }));
             details.addEventListener('toggle', () => {
                 (details.open ? openGroups : closedGroups).add(group);
                 (details.open ? closedGroups : openGroups).delete(group);
@@ -389,7 +396,7 @@
         // Le style « primary » du document suit Parametres > E-mail ; un bloc « primary » suit la couleur principale du document
         const sitePrimary = field.group === 'Document' && field.key === 'primary';
         const siteColor = schema.kind === 'page' ? 'Accent du site (Paramètres > Apparence)' : 'Couleur des e-mails (Paramètres > E-mail)';
-        const choices = { primary: sitePrimary ? siteColor : 'Couleur principale du document', custom: 'Choisie' };
+        const choices = { primary: sitePrimary ? siteColor : 'Couleur principale du document', custom: 'Autre couleur (à choisir à côté)' };
         choices.muted = 'Texte discret' + (schema.kind === 'page' ? ' (suit le thème)' : '');
         if (field.options.allow_empty) choices[''] = schema.kind === 'page' ? 'Celle du thème (clair ou sombre)' : 'Aucune (celle du document)';
         if (field.options.auto) choices.auto = 'Automatique (lisible)';
@@ -617,6 +624,38 @@
             form.submit();
             form.remove();
         },
+        // Fichier du modele en cours (meme pas enregistre), avec ses images, a importer ailleurs. Telecharge par fetch :
+        // un formulaire declencherait l'alerte « modifications non enregistrees » de la page
+        export: () => {
+            const body = new FormData();
+            body.append('design', JSON.stringify(state.design));
+            fetch(config.urls.export, { method: 'POST', headers: { 'X-CSRF-TOKEN': csrf }, body })
+                .then(async (response) => {
+                    if (!response.ok) throw new Error(ERRORS[response.status] || 'Export impossible.');
+                    const name = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '')?.[1] || 'modele.json';
+                    const link = el('a', { href: URL.createObjectURL(await response.blob()), download: name, hidden: true });
+                    document.body.append(link);
+                    link.click();
+                    link.remove();
+                    URL.revokeObjectURL(link.href);
+                }).catch((error) => toast(error.message, 'danger'));
+        },
+        // Modele d'un fichier exporte : il remplace celui de l'editeur (annulable), a enregistrer ensuite
+        import: () => {
+            const input = el('input', { type: 'file', accept: '.json,application/json', hidden: true });
+            input.addEventListener('change', () => {
+                if (!input.files.length) return;
+                post(config.urls.import, { file: input.files[0] }).then((json) => {
+                    change((design) => { Object.keys(design).forEach((key) => delete design[key]); Object.assign(design, json.design); });
+                    state.selected = null;
+                    syncSubject();
+                    renderPanel();
+                    toast(json.message);
+                }).catch((error) => toast(error.message, 'danger')).finally(() => input.remove());
+            });
+            document.body.append(input);
+            input.click();
+        },
         'apply-all': () => {
             if (!confirm('Donner cette apparence (fond, police, couleurs) à tous les modèles du même genre ? Leur contenu et leur mise en page ne changent pas.')) return;
             post(config.urls.applyAll, { design: JSON.stringify(state.design) }).then((json) => toast(json.message)).catch((error) => toast(error.message, 'danger'));
@@ -688,6 +727,16 @@
     }
 
     document.getElementById('document-reset')?.addEventListener('submit', () => setDirty(false));
+
+    // Guide « Comment ça marche ? » : ouvert d'office a la premiere visite de l'editeur, sur cet appareil
+    try {
+        if (!localStorage.getItem('nc-editor-guide-seen')) {
+            document.getElementById('nc-guide')?.classList.add('show');
+            localStorage.setItem('nc-editor-guide-seen', '1');
+        }
+    } catch {
+        // Stockage du navigateur indisponible (navigation privee) : le guide reste a ouvrir par son bouton
+    }
 
     fitCanvas();
     renderPalette();

@@ -1,0 +1,7 @@
+image: profil-emails.png
+legende: Choix des e-mails (Mon profil > E-mails)
+marques:
+  - {n: 1, cadre: [348, 368, 584, 65], texte: "Section E-mails de Mon profil."}
+  - {n: 2, cadre: [368, 508, 345, 186], texte: "E-mails du site : confirmations, annulations, changement d'horaire."}
+  - {n: 3, cadre: [368, 698, 440, 50], texte: "E-mail ajouté par l'extension Rappels."}
+  - {n: 4, cadre: [368, 746, 440, 50], bulle: [850, 770], texte: "E-mail ajouté par l'extension Liste d'attente."}

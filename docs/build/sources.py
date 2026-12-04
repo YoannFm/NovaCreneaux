@@ -443,7 +443,7 @@ def schedule_table():
     for cls, freq in re.findall(r'Schedule::command\((\w+)::class\)->(\w+)\(\)', s):
         f = open(os.path.join(ROOT, 'app', 'Console', 'Commands', cls + '.php'), encoding='utf-8').read()
         name = re.search(r"\$signature\s*=\s*'([^\s']+)", f).group(1)
-        rows.append((code(name), {'daily': 'tous les jours', 'everyMinute': 'chaque minute'}.get(freq, freq)))
+        rows.append((code(name), {'daily': 'tous les jours', 'hourly': 'toutes les heures', 'everyMinute': 'chaque minute'}.get(freq, freq)))
     return table(['Tâche planifiée', 'Fréquence'], rows)
 
 
@@ -701,6 +701,15 @@ SUMMARY = {
     'v1.6.17': "Chacun choisit les e-mails facultatifs qu'il reçoit. Un changement d'horaire de créneau prévient les personnes inscrites ; une capacité trop basse est signalée sans rien annuler. Logo gardé hors du dossier public et servi à l'adresse /logo. Un code de l'application d'authentification ne sert qu'une fois.",
     'v1.6.18': "Adresses des pages normalisées avant le contrôle d'unicité, rôles vérifiés. Filtres invalides des listes ignorés avec un avertissement, sans redirection. Textes trop longs du journal raccourcis au lieu d'être perdus.",
     'v1.6.19': "Mot de passe demandé pour ajouter une méthode de double authentification, codes de récupération à usage unique. Limites de débit par personne : une classe entière peut se connecter depuis la même adresse IP. Le personnel ne voit que les comptes qu'il gère (listes, exports, notifications, tableau de bord). Sanctions conservées après la suppression du compte qui les a données. Heures lues de MySQL normalisées. Changements de sécurité, de barre de navigation et de couleurs inscrits au journal.",
+    'v1.7.0': "Catalogue d'extensions dans Admin > Extensions, installation en un clic après vérification de la signature. API 2 des extensions : réagir aux réservations et aux comptes, bloc du tableau de bord, réglages modifiables par les administrateurs, tâches quotidiennes ou horaires. Une extension en erreur n'arrête jamais le site.",
+    'v1.8.0': "API 3 des extensions : e-mails facultatifs, pages des comptes connectés avec un lien dans le menu du compte, pages publiques à adresse secrète. Choix par défaut des e-mails facultatifs dans Paramètres > E-mail. Réservations à venir annulées après la suppression d'un créneau ou d'une ressource ; pages du profil et des notifications corrigées sur téléphone.",
+    'v1.8.1': "Un e-mail d'extension destiné au personnel n'est proposé qu'aux comptes qui ont la permission correspondante.",
+    'v1.9.0': "Éditeur visuel des e-mails et des PDF (Paramètres > E-mails et PDF) : blocs à glisser, texte écrit dans le document, réglages fins, variables, blocs conditionnels, aperçu, e-mail d'essai, thèmes. API 4 des extensions : e-mails et PDF personnalisables de la même façon.",
+    'v1.9.1': "Corrections de l'éditeur des modèles (saisie pendant l'aperçu, session expirée, raccourcis clavier), thèmes limités à l'apparence, variables remplacées une seule fois, mémoire suffisante pour les longs PDF.",
+    'v1.9.2': "Pages personnalisables : connexion, inscription, mot de passe oublié, double authentification, accueil, Réserver, Mes réservations et Mon profil, avec leurs blocs du site, une mise en page en colonnes, des images et un fond en diaporama. API 5 des extensions. Renforcements de sécurité (mot de passe oublié, double authentification, connexion par l'établissement, webhooks). Thème recompilé à partir de composants sous licence MIT, licences des composants livrées, assistant d'installation sans ressource externe.",
+    'v1.9.3': "Sous-menus du menu latéral de l'administration retrouvés ; une archive de mise à jour refusée est effacée et peut être téléchargée de nouveau.",
+    'v1.9.4': "Installation d'une version plus ancienne d'une extension refusée. Tests du thème (classes sans style, comparaison visuelle des pages), nettoyage de fichiers inutilisés.",
+    'v1.9.5': "Recherche des mises à jour toutes les heures, annoncée aux administrateurs. Export et import d'un modèle (e-mail, PDF, page) avec ses images. Éditeur des modèles expliqué (guide, aide de chaque bloc et réglage). Tableaux en fiches et menu du compte replié sur téléphone. Boutons Support (Discord ou e-mail) et Documentation (PDF de la version installée). Nouveaux chapitres : premiers pas, données personnelles, extensions du catalogue.",
 }
 
 

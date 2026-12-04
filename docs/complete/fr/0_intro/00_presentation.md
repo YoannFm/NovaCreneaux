@@ -28,7 +28,8 @@ Ce premier chapitre, commun aux trois publics, présente le logiciel et son voca
 
 - réservation d'un créneau par jour, avec les places restantes affichées ;
 - « Mes réservations » : historique et annulation jusqu'à l'heure limite indiquée ;
-- e-mails de confirmation et d'annulation, notifications sur le site ;
+- e-mails de confirmation et d'annulation, choisis par chacun, et notifications sur le site ;
+- selon les extensions installées : liste d'attente sur les créneaux complets, rappel avant chaque séance, réservations dans son agenda ;
 - double authentification facultative : application, e-mail, SMS ou clé physique.
 
 **Pour le personnel**
@@ -39,15 +40,20 @@ Ce premier chapitre, commun aux trois publics, présente le logiciel et son voca
 - limites par rôle : réservations par jour et par semaine, délai d'annulation, jours à l'avance ;
 - comptes : création, import CSV, actions groupées, avertissements et suspensions ;
 - notifications, pages de contenu, barre de navigation, couleurs du site ;
-- journal d'activité détaillé (qui, quand, depuis quelle adresse, valeurs avant et après).
+- journal d'activité détaillé (qui, quand, depuis quelle adresse, valeurs avant et après) ;
+- selon les extensions installées : appel de chaque séance et bilan des absences, statistiques de fréquentation, écran d'affichage des places libres.
 
 **Pour l'administrateur**
 
-- personnalisation sans toucher au code : nom, logo, couleurs, vocabulaire, textes et signature des e-mails ;
+- personnalisation sans toucher au code : nom, logo, couleurs, vocabulaire ;
+- éditeur visuel des e-mails, des PDF et des pages (connexion, accueil, réservation, profil) : blocs à glisser, textes, images, fond en diaporama, rendu en clair et en sombre, sur ordinateur et sur téléphone ;
+- connexion avec le compte de l'établissement (OpenID Connect ou CAS) ;
+- export et import de la configuration, modèles prêts à importer ;
 - mises à jour depuis l'administration, par archive signée, avec retour en arrière possible ;
 - sauvegardes automatiques de la base de données ;
 - API REST documentée, jetons d'accès et webhooks vers d'autres services ;
-- extensions signées, installables depuis un catalogue.
+- extensions signées, installables et mises à jour depuis un catalogue ;
+- logiciel libre, sans télémétrie ; les pages ne chargent rien depuis un autre serveur (polices, scripts, styles sont livrés avec le site).
 
 ## Compatibilité
 

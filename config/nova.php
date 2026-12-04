@@ -2,7 +2,11 @@
 
 return [
     // Version installee. A modifier uniquement au moment d'une release : l'etiquette vX.Y.Z doit avoir la meme valeur.
-    'version' => '1.9.4',
+    'version' => '1.9.5',
+
+    // Bouton Support de l'administration : une fenetre propose le Discord ou un e-mail a l'auteur du logiciel.
+    'support_discord' => 'https://discord.gg/invite/HtjPAfqUXu',
+    'support_email' => 'yoannfm.pro@gmail.com',
 
     // Depot GitHub dont les releases servent de source aux mises a jour (Admin > Mise a jour).
     'repo' => 'YoannFm/NovaCreneaux',

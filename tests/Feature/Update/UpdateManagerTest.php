@@ -54,7 +54,7 @@ class UpdateManagerTest extends TestCase
         $this->assertSame('1.1.0', $status['release']['version']);
         $this->assertTrue($status['signing_configured']);
         $this->assertFalse($status['downloaded']);
-        $this->assertTrue($this->manager()->cachedHasUpdate());
+        $this->assertSame('1.1.0', $this->manager()->availableVersion());
     }
 
     public function test_the_same_or_an_older_release_is_not_an_update(): void
@@ -63,7 +63,7 @@ class UpdateManagerTest extends TestCase
         $this->fakeGithub($zip, $signature, '1.0.0');
 
         $this->assertFalse($this->manager()->status()['has_update']);
-        $this->assertFalse($this->manager()->cachedHasUpdate());
+        $this->assertNull($this->manager()->availableVersion());
     }
 
     public function test_updates_are_refused_without_a_signing_key(): void

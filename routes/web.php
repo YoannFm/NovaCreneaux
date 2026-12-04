@@ -207,6 +207,8 @@ Route::middleware(['auth','staff'])->prefix('admin')->name('admin.')->group(func
                 Route::post('/{document}/pdf', 'pdf')->middleware('throttle:20,1,document-pdf')->name('pdf');
                 Route::post('/{document}/test', 'test')->middleware('throttle:6,1,document-test')->name('test');
                 Route::post('/{document}/apply-style', 'applyStyle')->name('apply-style');
+                Route::post('/{document}/export', 'export')->middleware('throttle:20,1,document-transfer')->name('export');
+                Route::post('/{document}/import', 'import')->middleware('throttle:20,1,document-transfer')->name('import');
                 Route::post('/{document}/themes', 'storeTheme')->name('themes.store');
                 Route::delete('/{document}/themes/{theme}', 'destroyTheme')->name('themes.destroy');
             });

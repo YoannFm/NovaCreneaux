@@ -64,29 +64,61 @@
                     <button type="button" class="dropdown-item" data-command="apply-all">
                         <i class="bi bi-files me-2"></i>Donner cette apparence à {{ $allOfKind }}
                     </button>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" class="dropdown-item" data-command="export"><i class="bi bi-download me-2"></i>Exporter ce modèle</button>
+                    <button type="button" class="dropdown-item" data-command="import"><i class="bi bi-upload me-2"></i>Importer un modèle...</button>
                 </div>
             </div>
+            <button type="button" class="btn btn-sm btn-outline-info" data-bs-toggle="collapse" data-bs-target="#nc-guide" aria-expanded="false" aria-controls="nc-guide">
+                <i class="bi bi-question-circle me-1"></i>Comment ça marche ?
+            </button>
             <span class="small text-muted ms-auto" data-status></span>
             <button type="button" class="btn btn-sm btn-primary" data-command="save"><i class="bi bi-save me-1"></i>Enregistrer</button>
+        </div>
+    </div>
+
+    {{-- Guide : ouvert a la premiere visite (editor.js), puis par le bouton « Comment ça marche ? » --}}
+    <div class="collapse" id="nc-guide">
+        <div class="card mb-2">
+            <div class="card-body small">
+                <div class="row g-3">
+                    <div class="col-md-6 col-xl-3">
+                        <div class="fw-semibold mb-1"><span class="badge bg-primary me-1">1</span>Ajouter un bloc</div>
+                        {{ $kind === 'page' ? 'La page' : 'Le document' }} est une pile de blocs (titre, texte, bouton, image...). Dans « Ajouter un bloc », cliquez sur un bloc pour l'ajouter sous celui qui est choisi, ou glissez-le à l'endroit voulu. Survolez un bloc pour savoir à quoi il sert.
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="fw-semibold mb-1"><span class="badge bg-primary me-1">2</span>Écrire et choisir</div>
+                        Cliquez sur un texte du document pour l'écrire. Sélectionnez des mots, puis utilisez la barre au-dessus (gras, couleur, lien...). Cliquer sur un bloc le choisit : sa poignée le déplace, et ses réglages s'ouvrent à droite.
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="fw-semibold mb-1"><span class="badge bg-primary me-1">3</span>Régler</div>
+                        À droite : les réglages du bloc choisi, rangés par groupes qui s'ouvrent d'un clic. Sans bloc choisi, ce sont ceux de tout le document (couleurs, police, marges). « Insérer une variable » ajoute une information remplie {{ $kind === 'page' ? 'à l\'affichage' : 'à l\'envoi' }}, comme le nom de la personne.
+                    </div>
+                    <div class="col-md-6 col-xl-3">
+                        <div class="fw-semibold mb-1"><span class="badge bg-primary me-1">4</span>Vérifier et enregistrer</div>
+                        « Aperçu » montre le résultat avec des exemples{{ $kind === 'mail' ? ' ; « Plus » vous envoie un essai' : ($kind === 'pdf' ? ' ; « Plus » ouvre un PDF d\'exemple' : '') }}. Les flèches annulent ou rétablissent. Rien ne change avant « Enregistrer », et « Modèle d'origine » remet tout comme au départ.
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
     {{-- Mise en forme du texte : agit sur le texte selectionne dans le document --}}
     <div class="nc-format card mb-2">
         <div class="card-body py-1 d-flex flex-wrap align-items-center gap-1">
-            <button type="button" class="btn btn-sm btn-light" data-format="bold" title="Gras (Ctrl+B)" aria-label="Gras"><i class="bi bi-type-bold"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-format="italic" title="Italique (Ctrl+I)" aria-label="Italique"><i class="bi bi-type-italic"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-format="underline" title="Souligné (Ctrl+U)" aria-label="Souligné"><i class="bi bi-type-underline"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-format="strikeThrough" title="Barré" aria-label="Barré"><i class="bi bi-type-strikethrough"></i></button>
-            <label class="btn btn-sm btn-light mb-0 nc-format-color" title="Couleur du texte sélectionné">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-format="bold" title="Gras (Ctrl+B)" aria-label="Gras"><i class="bi bi-type-bold"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-format="italic" title="Italique (Ctrl+I)" aria-label="Italique"><i class="bi bi-type-italic"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-format="underline" title="Souligné (Ctrl+U)" aria-label="Souligné"><i class="bi bi-type-underline"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-format="strikeThrough" title="Barré" aria-label="Barré"><i class="bi bi-type-strikethrough"></i></button>
+            <label class="btn btn-sm btn-outline-secondary mb-0 nc-format-color" title="Couleur du texte sélectionné">
                 <i class="bi bi-palette"></i><input type="color" data-format-color value="#d63939" aria-label="Couleur du texte sélectionné">
             </label>
-            <button type="button" class="btn btn-sm btn-light" data-format="insertUnorderedList" title="Liste à puces" aria-label="Liste à puces"><i class="bi bi-list-ul"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-format="link" title="Lien" aria-label="Lien"><i class="bi bi-link-45deg"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-format="unlink" title="Retirer le lien" aria-label="Retirer le lien"><i class="bi bi-link"></i></button>
-            <button type="button" class="btn btn-sm btn-light" data-format="removeFormat" title="Effacer la mise en forme" aria-label="Effacer la mise en forme"><i class="bi bi-eraser"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-format="insertUnorderedList" title="Liste à puces" aria-label="Liste à puces"><i class="bi bi-list-ul"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-format="link" title="Lien" aria-label="Lien"><i class="bi bi-link-45deg"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-format="unlink" title="Retirer le lien" aria-label="Retirer le lien"><i class="bi bi-link"></i></button>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-format="removeFormat" title="Effacer la mise en forme" aria-label="Effacer la mise en forme"><i class="bi bi-eraser"></i></button>
             <div class="dropdown">
-                <button type="button" class="btn btn-sm btn-light dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-braces me-1"></i>Insérer une variable</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown"><i class="bi bi-braces me-1"></i>Insérer une variable</button>
                 <div class="dropdown-menu nc-variables" data-variables></div>
             </div>
             <span class="small text-muted ms-2 d-none d-md-inline">Cliquez sur un texte du document pour l'écrire ; sélectionnez des mots pour les mettre en forme.</span>

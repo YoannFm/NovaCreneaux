@@ -9,18 +9,21 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Console\Scheduling\Schedule;
 use Tests\Support\BuildsReleases;
+use Tests\Support\CreatesStaff;
 use Tests\TestCase;
 
 class UpdateAdminTest extends TestCase
 {
-    use BuildsReleases, RefreshDatabase;
+    use BuildsReleases, CreatesStaff, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->setUpRelease();
         Cache::forget('update_check');
+        Cache::forget('update_latest');
         // Toute l'application utilise le site factice (dossiers temporaires), jamais le vrai
         $this->app->bind(UpdateManager::class, fn () => $this->manager());
     }
@@ -140,6 +143,39 @@ class UpdateAdminTest extends TestCase
         $this->actingAs($admin)->get(route('admin.update.index'));
 
         $this->get(route('admin.dashboard'))->assertOk()->assertSee('Une nouvelle version est disponible');
+    }
+
+    public function test_the_hourly_check_announces_a_new_version_to_administrators_only(): void
+    {
+        $this->publish();
+        $this->artisan('updates:check')->expectsOutputToContain('1.1.0')->assertSuccessful();
+
+        // Sans ouvrir la page Mise a jour : le menu et le tableau de bord le savent deja
+        $this->actingAs($this->admin())->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('Une nouvelle version est disponible')
+            ->assertSee('La version <strong>1.1.0</strong> de NovaCreneaux est disponible.', false);
+        $this->actingAs($this->staff(['reservations.manage']))->get(route('admin.dashboard'))->assertOk()
+            ->assertDontSee('de NovaCreneaux est disponible');
+    }
+
+    public function test_a_failed_check_keeps_the_last_known_version(): void
+    {
+        $this->publish();
+        $this->artisan('updates:check')->assertSuccessful();
+
+        Http::swap(new HttpFactory());
+        Http::fake(['api.github.com/*' => Http::response([], 500)]);
+        $this->artisan('updates:check')->assertFailed();
+
+        $this->assertSame('1.1.0', app(UpdateManager::class)->availableVersion());
+    }
+
+    public function test_the_check_runs_every_hour(): void
+    {
+        $events = collect(app(Schedule::class)->events())->filter(fn ($event) => str_contains((string) $event->command, 'updates:check'));
+
+        $this->assertCount(1, $events);
+        $this->assertSame('0 * * * *', $events->first()->expression);
     }
 
     public function test_the_write_endpoints_are_rate_limited(): void

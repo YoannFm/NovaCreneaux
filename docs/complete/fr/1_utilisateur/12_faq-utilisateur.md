@@ -20,3 +20,12 @@ Utilisez un code de récupération (lien sous le champ du code). Sans code, dema
 
 **Le code de l'application est toujours refusé.**
 Les codes dépendent de l'heure : vérifiez que l'heure de votre téléphone est réglée automatiquement. Après 5 codes faux, attendez 5 minutes.
+
+**Il n'y a pas de menu « Liste d'attente » ou « Mon agenda ».**
+Ces fonctions sont des extensions que l'établissement installe ou non. Sans elles, seul le personnel peut libérer une place pour vous.
+
+**Mes réservations n'apparaissent pas dans mon agenda.**
+Les applications d'agenda relisent un agenda par adresse à leur rythme (de quelques minutes à quelques heures, selon l'application). Vérifiez que vous avez ajouté l'adresse comme abonnement, et qu'elle n'a pas été renouvelée depuis : après un renouvellement, seule la nouvelle adresse fonctionne.
+
+**Une page ne ressemble pas à celle de ce guide.**
+L'établissement peut personnaliser la présentation des pages (textes, images, couleurs, ordre). Les boutons et les règles de réservation ne changent pas.

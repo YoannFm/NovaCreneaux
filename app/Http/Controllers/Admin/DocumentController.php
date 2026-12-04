@@ -7,6 +7,8 @@ use App\Documents\DocumentDesigns;
 use App\Documents\DocumentPdf;
 use App\Documents\DocumentRenderer;
 use App\Documents\DocumentThemes;
+use App\Documents\DocumentTransfer;
+use App\Documents\DocumentTransferException;
 use App\Documents\DocumentType;
 use App\Documents\DocumentTypes;
 use App\Documents\EditorSchema;
@@ -14,6 +16,7 @@ use App\Documents\PageView;
 use App\Http\Controllers\Controller;
 use App\Mail\DocumentPreviewMail;
 use App\Models\DocumentTheme;
+use App\Services\ActivityLogger;
 use App\Services\PdfRenderer;
 use App\Support\RequestText;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +24,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Validator;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -58,6 +62,8 @@ class DocumentController extends Controller
                     'applyAll' => route('admin.documents.apply-style', $document),
                     'themes' => route('admin.documents.themes.store', $document),
                     'images' => route('admin.document-images.index'),
+                    'export' => route('admin.documents.export', $document),
+                    'import' => route('admin.documents.import', $document),
                 ],
             ],
         ]);
@@ -116,6 +122,38 @@ class DocumentController extends Controller
         }
 
         return response()->json(['message' => 'E-mail d\'essai envoyé à ' . $request->user()->email . '.']);
+    }
+
+    /** Telecharge le modele en cours (pas forcement enregistre) et ses images, pour l'importer ailleurs. */
+    public function export(Request $request, string $document, DocumentTransfer $transfer): Response
+    {
+        $type = $this->type($document);
+        $file = $transfer->export($type, $this->design($request, $type));
+        ActivityLogger::log('Modèle exporté', $type->label);
+
+        return response(json_encode($file, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 200, [
+            'Content-Type' => 'application/json; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="modele-' . str_replace('.', '-', $type->key) . '.json"',
+        ]);
+    }
+
+    /** Lit un fichier exporte et rend le modele a l'editeur : il n'est enregistre que par « Enregistrer ». */
+    public function import(Request $request, string $document, DocumentTransfer $transfer): JsonResponse
+    {
+        $type = $this->type($document);
+        // Reponse JSON pour l'editeur (le site ne repond en JSON a une erreur de validation que pour l'API)
+        $validator = Validator::make($request->all(), ['file' => 'required|file|max:' . DocumentTransfer::MAX_FILE_KILOBYTES], [], ['file' => 'fichier']);
+        if ($validator->fails()) {
+            return response()->json(['message' => $validator->errors()->first()], 422);
+        }
+        try {
+            $result = $transfer->import($type, (string) file_get_contents($request->file('file')->getRealPath()));
+        } catch (DocumentTransferException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        ActivityLogger::log('Modèle importé (à enregistrer)', $type->label);
+
+        return response()->json($result);
     }
 
     /** Donne le style du modele en cours a tous les documents du meme genre (e-mails ou PDF). */

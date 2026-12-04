@@ -58,7 +58,7 @@ Elle lance chaque minute les tâches de fond :
 
 [[schedule]]
 
-**Sans cron**, le site rattrape ces tâches à la visite suivante : une sauvegarde due part à la première visite après l'heure prévue, et les webhooks en attente partent après la réponse d'une requête. Ce mode de secours se désactive avec les variables `NOVA_BACKUPS_ON_REQUEST` et `NOVA_WEBHOOKS_ON_REQUEST` (chapitre [[n configuration-serveur]]). Avec cron, les horaires sont respectés à la minute près.
+**Sans cron**, le site rattrape ces tâches à la visite suivante : une sauvegarde due part à la première visite après l'heure prévue, et les webhooks en attente partent après la réponse d'une requête. Ce mode de secours se désactive avec les variables `NOVA_BACKUPS_ON_REQUEST` et `NOVA_WEBHOOKS_ON_REQUEST` (chapitre [[n configuration-serveur]]). Avec cron, les horaires sont respectés à la minute près. Les tâches des extensions (rappels, bilan des statistiques, nettoyages) n'ont pas ce mode de secours : **elles ne tournent qu'avec cron**.
 
 ## La clé APP_KEY
 
@@ -70,12 +70,4 @@ La valeur `APP_KEY` du fichier `.env` chiffre les sessions, les réglages secret
 
 ## Après l'installation
 
-Dans l'ordre conseillé :
-
-1. **Paramètres > E-mail** : configurez l'envoi, puis envoyez un e-mail de test (chapitre [[n parametres]]).
-2. **Paramètres > Général** : nom, logo, vocabulaire, fuseau horaire. Pour démarrer vite, importez un modèle (CDI, salle informatique...) dans **Paramètres > Configuration** (chapitre [[n parametres]]).
-3. **Ressources** : créez les ressources et leurs créneaux (chapitre [[n guide-personnel]]).
-4. **Paramètres > Réservations** : réglez les limites de chaque rôle (chapitre [[n regles]]).
-5. **Comptes** : importez les comptes ou ouvrez l'inscription (chapitre [[n guide-personnel]]).
-6. **Mise à jour > Sauvegardes** : vérifiez la sauvegarde automatique (chapitre [[n exploitation-site]]).
-7. **Paramètres > Sécurité** : imposez la double authentification aux administrateurs. Si le site est derrière un proxy, déclarez-le (chapitre [[n parametres]]).
+Le chapitre [[n premiers-pas]], « Premiers pas de l'administrateur », donne, dans l'ordre, tout ce qu'il reste à régler avant d'ouvrir le site.

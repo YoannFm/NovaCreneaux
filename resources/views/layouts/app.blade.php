@@ -183,6 +183,13 @@
         }
         #mobile-menu .mobile-user-link:hover { color: var(--text-primary); }
         #mobile-menu .mobile-user-link.danger { color: #ef4444; }
+        #mobile-menu .mobile-account-toggle {
+            display: flex; align-items: center; gap: .75rem; width: 100%;
+            padding: .75rem 0; background: none; border: none; text-align: left; cursor: pointer; color: var(--text-primary);
+        }
+        #mobile-menu .mobile-account-name { font-weight: 700; font-size: .95rem; text-transform: uppercase; letter-spacing: .5px; }
+        #mobile-menu .mobile-account-chevron { margin-left: auto; color: var(--text-muted); transition: transform .2s; }
+        #mobile-menu .mobile-account-toggle:not(.collapsed) .mobile-account-chevron { transform: rotate(180deg); }
 
         /* Navbar toggler hamburger */
         .hamburger-btn {
@@ -243,11 +250,14 @@
         @endforeach
     </nav>
     <hr>
-    <div style="display:flex;flex-direction:column;">
-        <div style="display:flex;align-items:center;gap:.75rem;padding:.75rem 0;">
-            <div class="user-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
-            <span style="font-weight:700;color:var(--text-primary);font-size:.95rem;text-transform:uppercase;letter-spacing:.5px;">{{ auth()->user()->name }}</span>
-        </div>
+    {{-- Bloc du compte : replie, le nom l'ouvre ; la pastille des notifications reste visible --}}
+    <button type="button" class="mobile-account-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#mobile-account" aria-expanded="false" aria-controls="mobile-account">
+        <div class="user-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
+        <span class="mobile-account-name">{{ auth()->user()->name }}</span>
+        @if($unread > 0)<span class="badge bg-danger">{{ $unread }}</span>@endif
+        <i class="bi bi-chevron-down mobile-account-chevron" aria-hidden="true"></i>
+    </button>
+    <div class="collapse" id="mobile-account">
         <a href="{{ route('notifications.index') }}" class="mobile-user-link"><i class="bi bi-bell"></i> Notifications @if($unread > 0)<span class="badge bg-danger">{{ $unread }}</span>@endif</a>
         <a href="{{ route('profile.edit') }}" class="mobile-user-link"><i class="bi bi-person-circle"></i> Mon profil</a>
         @include('layouts._account_plugin_links', ['mobile' => true])

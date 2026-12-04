@@ -1,5 +1,6 @@
 <?php
 
+use App\Console\Commands\CheckForUpdates;
 use App\Console\Commands\DeliverWebhooks;
 use App\Console\Commands\PurgeOldLogs;
 use App\Console\Commands\RunScheduledBackup;
@@ -16,3 +17,5 @@ Schedule::command(PurgeOldLogs::class)->daily();
 Schedule::command(RunScheduledBackup::class)->everyMinute()->withoutOverlapping();
 // Webhooks en attente et nouveaux essais
 Schedule::command(DeliverWebhooks::class)->everyMinute()->withoutOverlapping();
+// Nouvelle version publiee : pastille du menu Mise a jour et message du tableau de bord (rien n'est installe seul)
+Schedule::command(CheckForUpdates::class)->hourly()->withoutOverlapping();

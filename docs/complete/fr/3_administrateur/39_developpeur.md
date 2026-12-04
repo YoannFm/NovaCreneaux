@@ -59,6 +59,8 @@ Cette commande lance ensemble le serveur PHP, la file d'attente, l'affichage du 
 
 Pour tester une extension non signée en local, ajoutez `NOVA_PLUGINS_ALLOW_UNSIGNED=true` à `.env`.
 
+**Thème et fichiers compilés.** `npm run build` compile les fichiers du site (Vite, dans `public/build/`) puis le thème commun de l'administration et des pages (`npm run build:theme`, sources dans `resources/admin-theme`, fichiers `public/assets/vendor/admin.css` et `admin.js`). Le thème part des sources d'AdminKit, Bootstrap et SimpleBar (licence MIT), non modifiées ; les réglages propres au site sont dans `_variables.scss`, `_surfaces.scss` et `_sidebar.scss`. Les fichiers compilés sont versionnés : un serveur sans Node.js reçoit des fichiers prêts. Après une modification de `resources/css`, `resources/js` ou `resources/admin-theme`, recompilez et validez les fichiers produits.
+
 ## Tests automatisés
 
 Les tests utilisent PHPUnit, avec une base SQLite en mémoire et des e-mails capturés (`phpunit.xml`). Ils ne touchent ni à la base réelle ni au réseau.
@@ -77,11 +79,14 @@ Les dossiers couvrent : `Admin` (pages d'administration), `Api` (API et jetons),
 
 Les fichiers de `tests/Support` (`BuildsPlugins`, `BuildsReleases`, `CreatesStaff`) aident à fabriquer des extensions, des archives de version et des comptes du personnel pour les tests. `tests/Fixtures/plugins` contient des extensions d'exemple.
 
+**Test visuel du thème.** `tests/Visual` (Playwright) compare les pages principales, en clair et en sombre, sur ordinateur et sur téléphone, à des captures de référence prises sur sa machine. Prendre les références sur la version qui fonctionne (`npm run build`, puis `npm run test:visual:reference`), modifier, puis comparer (`npm run build`, puis `npm run test:visual`). Le rapport `tests/Visual/report/index.html` montre chaque différence. Le site y tourne sur une base SQLite neuve, avec l'heure figée : mode d'emploi dans `tests/Visual/README.md`. `tests/Unit/ThemeClassesTest` vérifie en plus, à chaque suite, que chaque classe écrite dans les gabarits a un style ou sert à un script.
+
 **Procédure avant toute publication**
 
 1. `composer test` : tous les tests passent.
 2. `composer audit` : aucune vulnérabilité connue dans les dépendances.
-3. Vérification manuelle des parcours principaux sur une copie du site : réserver, annuler, réserver pour un élève, exporter le planning, mettre à jour depuis la version précédente.
+3. Si la version touche au thème, aux styles ou aux gabarits : le test visuel.
+4. Vérification manuelle des parcours principaux sur une copie du site : réserver, annuler, réserver pour un élève, exporter le planning, mettre à jour depuis la version précédente.
 
 ## Intégration continue
 
@@ -89,8 +94,10 @@ Deux processus GitHub Actions sont définis dans `.github/workflows` :
 
 | Fichier | Déclenchement | Travail |
 |---|---|---|
-| `laravel.yml` | Envoi sur `main` et demande de fusion vers `main` | `composer audit`, puis toute la suite de tests sur SQLite. |
-| `release.yml` | Étiquette `v*` sur le dépôt public | Construction, signature et publication d'une version. |
+| `laravel.yml` | Envoi sur `main` et demande de fusion vers `main` | `composer audit`, puis toute la suite de tests sur SQLite, et une seconde fois sur MySQL 8.4. |
+| `release.yml` | Étiquette `v*` sur le dépôt public | Construction, signature et publication d'une version, avec la documentation en PDF. |
+
+MySQL est plus strict que SQLite (types comparés, ordre des clés d'une colonne JSON, noms de tables) : un test qui ne passe que sur SQLite est signalé par le second passage.
 
 ## Publier une version
 
@@ -102,7 +109,8 @@ Deux processus GitHub Actions sont définis dans `.github/workflows` :
    - construit l'archive avec `scripts/release/build.php`. Elle ne contient que les fichiers que l'outil de mise à jour accepte d'installer ;
    - la signe avec `scripts/release/sign.php` et la clé secrète `UPDATE_SIGNING_KEY` des secrets GitHub ;
    - vérifie la signature avec la clé publique de `config/nova.php` (`scripts/release/verify.php`), ce qui empêche de publier avec une mauvaise clé ;
-   - publie `novacreneaux-X.Y.Z.zip` et sa signature `.sig` sur la page Releases.
+   - reconstruit cette documentation (édition générique, voir plus bas) ;
+   - publie `novacreneaux-X.Y.Z.zip`, sa signature `.sig` et `NovaCreneaux-documentation.pdf` sur la page Releases. Le bouton **Documentation** de l'administration ouvre ce PDF, celui de la version installée. Le titre et le texte de la release sont ceux du commit de la version (`Version X.Y.Z : <titre>`, puis le texte), suivis d'un lien vers la comparaison avec la version précédente. Le site ne télécharge que l'archive et sa signature.
 
 **Clés de signature.** `php scripts/release/keys.php` crée une paire de clés ed25519, une seule fois. La clé publique va dans `config/nova.php`, la clé secrète dans les secrets GitHub, et nulle part ailleurs. Les extensions ont leur propre paire, distincte.
 
@@ -116,6 +124,10 @@ Deux processus GitHub Actions sont définis dans `.github/workflows` :
 | Nouveau service de webhook | Un fichier JSON dans `resources/webhook-presets` (identifiant, nom, catégorie, hôtes autorisés, méthode, corps avec variables). |
 | Nouvel événement de webhook | Constante dans `app/Support/WebhookEvent.php` et appel de `WebhookDispatcher::dispatch()`. |
 | Nouvelle commande | Classe dans `app/Console/Commands`, planification éventuelle dans `routes/console.php`. |
+| Nouvel e-mail ou PDF | Sa description dans `app/Documents/SiteDocuments.php` : variables, données, modèle d'origine, exemples de l'aperçu ; puis, pour un e-mail, une classe qui étend `App\Mail\DocumentMail`, et pour un PDF un appel à `App\Documents\DocumentPdf` (`download`). Il devient aussitôt personnalisable. |
+| Nouveau réglage ou bloc des modèles | Sa description dans `app/Documents/Blocks.php` ou `DocumentStyle.php` (libellé, type, valeur par défaut) ; la normalisation et le panneau de l'éditeur le prennent seuls, le rendu est dans `DocumentRenderer`. |
+| Rendre une page personnalisable | Ses morceaux deviennent des « blocs du site » (vues de `resources/views/pages/widgets`), sa vue se réduit à `@include('documents.page', ...)`, et sa description va dans `app/Documents/SitePageTypes.php`, avec un modèle d'origine qui reproduit l'ancienne page. |
+| Nouvelle bibliothèque tierce | Sa ligne dans `THIRD-PARTY-NOTICES.md` et dans le chapitre [[n licence]], et son texte de licence livré à côté d'elle. Aucune ressource chargée depuis un autre serveur. |
 
 ## Reconstruire cette documentation
 
@@ -127,7 +139,7 @@ docs/build/.venv/bin/pip install pymupdf pyyaml
 docs/build/.venv/bin/python docs/build/build_complete.py
 ```
 
-Il faut aussi `pandoc` et le navigateur Brave.
+Il faut aussi `pandoc` et un navigateur Chromium : Brave par défaut, ou un autre avec la variable `NOVA_DOC_BROWSER` (chemin de son exécutable). Les polices DejaVu de dompdf sont intégrées au PDF : il faut donc les dépendances PHP (`composer install`). À chaque release, le processus `release.yml` reconstruit l'édition générique avec Chrome et la joint à la release.
 
 Le script produit l'**édition générique**, décrite dans la liste `EDITIONS` de `build_complete.py` : chapitres de `docs/complete/fr/`, fichier `docs/pdf/NovaCreneaux - Documentation complete.pdf`.
 

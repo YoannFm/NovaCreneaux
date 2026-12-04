@@ -39,11 +39,11 @@ class UpdateManager {
         return $this->signature->isConfigured(config('nova.update_public_key'));
     }
 
-    /** Une version plus recente est connue, d'apres le dernier controle (sans requete reseau). */
-    public function cachedHasUpdate(): bool {
-        $release = $this->client->cached()['release'] ?? null;
+    /** Version plus recente connue d'apres le dernier controle (recherche horaire ou page Mise a jour), sans requete reseau. */
+    public function availableVersion(): ?string {
+        $version = $this->client->latestKnown()['version'] ?? null;
 
-        return $release !== null && version_compare($release['version'], $this->currentVersion(), '>');
+        return $version !== null && version_compare($version, $this->currentVersion(), '>') ? $version : null;
     }
 
     public function status(bool $force = false): array {

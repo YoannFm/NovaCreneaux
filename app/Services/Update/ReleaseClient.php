@@ -6,6 +6,8 @@ use Illuminate\Support\Facades\Http;
 /** Lit la derniere release publiee sur GitHub. Ne transmet rien d'autre que la requete elle-meme (aucune information sur le site). */
 class ReleaseClient {
     private const CACHE_KEY = 'update_check';
+    /** Derniere release lue avec succes, gardee jusqu'au controle suivant (menu et tableau de bord, sans requete). */
+    private const LATEST_KEY = 'update_latest';
 
     /**
      * @return array{release: ?array, error: ?string, checked_at: string}
@@ -22,15 +24,18 @@ class ReleaseClient {
         }
 
         $result = $this->fetch();
-        // Un echec est memorise moins longtemps qu'un succes
+        // Un echec est memorise moins longtemps qu'un succes, et ne fait pas oublier la derniere release connue
         Cache::put(self::CACHE_KEY, $result, $result['error'] ? now()->addMinutes(5) : now()->addMinutes(15));
+        if ($result['error'] === null) {
+            Cache::forever(self::LATEST_KEY, $result['release']);
+        }
 
         return $result;
     }
 
-    /** Lecture du cache seule, sans requete reseau (menu et tableau de bord). */
-    public function cached(): ?array {
-        return Cache::get(self::CACHE_KEY);
+    /** Derniere release connue, d'apres le dernier controle reussi (sans requete reseau). */
+    public function latestKnown(): ?array {
+        return Cache::get(self::LATEST_KEY);
     }
 
     private function fetch(): array {

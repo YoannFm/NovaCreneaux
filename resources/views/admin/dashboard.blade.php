@@ -7,6 +7,14 @@
 .card:hover { box-shadow: 0 4px 20px rgba(0,0,0,.15); transform: translateY(-2px); }
 </style>
 
+@if($newVersion)
+<div class="alert alert-info d-flex flex-wrap align-items-center gap-2" role="status">
+    <i class="bi bi-cloud-download"></i>
+    <span>La version <strong>{{ $newVersion }}</strong> de NovaCreneaux est disponible.</span>
+    <a href="{{ route('admin.update.index') }}" class="btn btn-sm btn-primary ms-auto">Voir la mise à jour</a>
+</div>
+@endif
+
 @if($cards !== [])
 <div class="row g-3 mb-4">
     @foreach($cards as $s)

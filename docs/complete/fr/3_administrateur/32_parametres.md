@@ -69,17 +69,21 @@ Exemple pour une messagerie Gmail : hôte `smtp.gmail.com`, port `587`, chiffrem
 
 *Paramètres > E-mails, PDF et pages.* Chaque e-mail du site (réservation confirmée, annulée, horaire modifié, mot de passe oublié, code de vérification...), chaque PDF (planning des réservations, et ceux des extensions actives) et chaque page du site (connexion, inscription, mot de passe oublié, double authentification, accueil, Réserver, Mes réservations, Mon profil, et l'écran d'affichage) a son modèle. Un modèle jamais modifié garde sa présentation d'origine.
 
-**Construire un document.** L'éditeur montre le document tel qu'il sera reçu ou imprimé :
+**Construire un document.** L'éditeur montre le document tel qu'il sera reçu ou imprimé. Le bouton **Comment ça marche ?** (ouvert d'office à la première visite) résume les étapes ; chaque bloc de la palette dit à quoi il sert au survol, et chaque groupe de réglages explique ce qu'il règle :
 
 - à gauche, les **blocs** à ajouter : titre, texte, bouton, bandeau de couleur, séparateur, espace, logo, deux colonnes, liste de détails, tableau de données, saut de page (PDF). Glissez-en un dans le document, ou cliquez pour l'ajouter sous le bloc choisi ;
 - au milieu, le **document** : cliquez sur un texte pour l'écrire, sélectionnez des mots pour les mettre en **gras**, *italique*, souligné, barré, en couleur ou en lien. La poignée d'un bloc (en haut à droite) le déplace ; les flèches, la copie et la croix le montent, le descendent, le dupliquent ou le suppriment ;
 - à droite, les **réglages** du bloc choisi (alignement, police, taille, couleurs, fond, bordure, côtés de la bordure, angles arrondis, marges, colonnes d'un tableau et leur ordre, lignes alternées...) ou, sans bloc choisi, ceux du document entier (fond, largeur, police, couleur principale ; format, orientation, marges et pied de page d'un PDF).
+
+[[fig editeur-email]]
 
 **Variables.** « Insérer une variable » place dans le texte, l'objet ou un champ une valeur remplie à l'envoi, écrite entre accolades, par exemple `{{ eleve }}` ou `{{ date }}`. Un lien peut aussi viser une variable (`{{ lien }}`). Un bloc peut n'être affiché que si une variable est renseignée (ou vide) : le motif d'une annulation n'apparaît que s'il y en a un.
 
 **Pages du site.** Une page garde ses parties qui fonctionnent (formulaire de connexion, créneaux, cartes du profil...) : ce sont des « blocs du site », que l'on déplace, règle et met en forme ; les indispensables ne peuvent pas être retirés. Autour, on ajoute textes, titres, images, boutons, colonnes. Chaque bloc a une largeur (toute la largeur, trois quarts, deux tiers, moitié, tiers, quart) : sur ordinateur, les blocs plus étroits se placent côte à côte ; sur téléphone, ils passent l'un sous l'autre. Les blocs cochés « dans la carte » sont réunis dans une carte. Les couleurs laissées vides suivent le thème clair ou sombre de chacun. Les boutons au-dessus du document montrent la page sur ordinateur ou sur téléphone, en clair ou en sombre.
 
 **Images et fond de page.** Les images s'envoient depuis les réglages (JPG, PNG, GIF ou WebP, 5 Mo au plus) et servent au bloc Image ou au fond d'une page : une image fixe (le contenu défile dessus), une image qui défile avec la page, ou plusieurs images en diaporama, avec un voile de couleur pour garder le texte lisible. Elles sont rangées dans `storage/app/document-images` : sauvegardez ce dossier avec le reste du site.
+
+**Exporter et importer un modèle.** Dans l'éditeur, menu **Plus** : « Exporter ce modèle » télécharge un fichier avec le modèle tel qu'il est à l'écran (même pas encore enregistré) et les images qu'il utilise. « Importer un modèle » charge un tel fichier dans l'éditeur, sur ce site ou sur un autre : les images sont ajoutées à la bibliothèque (une image déjà présente est reprise), et rien n'est enregistré avant **Enregistrer** ; la flèche d'annulation revient au modèle d'avant. Un modèle s'importe dans un document du même genre (un e-mail dans un e-mail, un PDF dans un PDF, une page dans une page) ; venant d'un autre document, ce qui lui est propre est retiré.
 
 **Une page personnalisée pose problème ?** Ajoutez `?origine` à son adresse (par exemple `/login?origine`) : la page d'origine s'affiche, le temps de corriger le modèle.
 

@@ -1,0 +1,8 @@
+image: liste-attente.png
+legende: Page Liste d'attente (menu du compte)
+marques:
+  - {n: 1, cadre: [186, 155, 908, 65], texte: "Créneaux sur lesquels on attend."}
+  - {n: 2, cadre: [605, 224, 96, 28], bulle: [653, 268], texte: "Rang dans la file d'attente."}
+  - {n: 3, cadre: [1009, 217, 69, 37], bulle: [1100, 236], texte: "Quitter la liste."}
+  - {n: 4, cadre: [186, 279, 908, 65], texte: "Créneaux complets des jours que l'on peut réserver."}
+  - {n: 5, cadre: [973, 341, 105, 37], bulle: [1100, 360], texte: "S'inscrire en liste d'attente."}

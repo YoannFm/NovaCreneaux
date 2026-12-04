@@ -37,4 +37,32 @@ class FooterAndLicenceTest extends TestCase
                 ->assertDontSee('wiki.novadev.ovh/', false);
         }
     }
+
+    public function test_the_support_window_offers_the_discord_and_an_email_with_the_site_and_version(): void
+    {
+        $admin = User::factory()->create(['role_id' => Role::where('name', 'admin')->value('id'), 'is_admin' => true]);
+        $url = \App\Support\SupportMail::url();
+
+        $this->assertStringStartsWith('mailto:' . config('nova.support_email') . '?subject=', $url);
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $fields);
+        $this->assertSame('Support NovaCreneaux ' . config('nova.version') . ' - NovaCreneaux', $fields['subject']);
+        $this->assertStringContainsString('Version : ' . config('nova.version') . "\n", $fields['body']);
+        $this->assertStringNotContainsString('+', $url, 'espaces en %20 : une messagerie afficherait les +');
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('data-bs-target="#supportModal"', false)
+            ->assertSee('id="supportModal"', false)
+            ->assertSee(config('nova.support_discord'), false)
+            ->assertSee(e($url), false);
+    }
+
+    public function test_the_documentation_button_opens_the_pdf_joined_to_the_release_of_the_installed_version(): void
+    {
+        $admin = User::factory()->create(['role_id' => Role::where('name', 'admin')->value('id'), 'is_admin' => true]);
+        $file = 'NovaCreneaux-documentation.pdf';
+
+        $this->actingAs($admin)->get(route('admin.dashboard'))->assertOk()
+            ->assertSee('https://github.com/' . config('nova.repo') . '/releases/download/v' . config('nova.version') . '/' . $file, false);
+        // Le workflow de publication joint ce fichier, sous ce nom, a chaque release
+        $this->assertStringContainsString("dist/{$file}", file_get_contents(base_path('.github/workflows/release.yml')));
+    }
 }

@@ -28,6 +28,7 @@ jobs:
       - name: Fichiers supprimes depuis la version precedente
         run: |
           previous=$(git describe --tags --abbrev=0 --match 'v*' "${GITHUB_REF_NAME}^" 2>/dev/null || true)
+          echo "PREVIOUS=$previous" >> "$GITHUB_ENV"
           if [ -n "$previous" ]; then
             git diff --name-only --diff-filter=D "$previous" "$GITHUB_REF_NAME" > deleted.txt
           else
@@ -41,9 +42,27 @@ jobs:
         run: php scripts/release/sign.php "dist/novacreneaux-$VERSION.zip"
       - name: Verifier la signature avec la cle publique du depot
         run: php scripts/release/verify.php "dist/novacreneaux-$VERSION.zip"
+      - name: Documentation en PDF
+        # Edition generale seulement (les editions locales ne sont pas dans ce depot). Polices : vendor/dompdf.
+        # Nom fixe : le bouton Documentation de l'administration ouvre releases/download/vX.Y.Z/NovaCreneaux-documentation.pdf
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q pandoc
+          python3 -m venv "$RUNNER_TEMP/docs" && "$RUNNER_TEMP/docs/bin/pip" install -q pymupdf pyyaml
+          NOVA_DOC_BROWSER="$(command -v google-chrome)" "$RUNNER_TEMP/docs/bin/python" docs/build/build_complete.py generique
+          cp "docs/pdf/NovaCreneaux - Documentation complete.pdf" dist/NovaCreneaux-documentation.pdf
+      - name: Titre et texte de la release
+        # Le commit de la version porte la note : "Version X.Y.Z : <titre>", puis le texte (scripts de publication)
+        run: |
+          title=$(git log -1 --format=%s "$GITHUB_REF_NAME" | sed -E 's/^Version [0-9.]+ : //')
+          echo "TITLE=$title" >> "$GITHUB_ENV"
+          git log -1 --format=%b "$GITHUB_REF_NAME" > notes.md
+          if [ -n "$PREVIOUS" ]; then
+            printf '\n\n**Changelog complet** : https://github.com/%s/compare/%s...%s\n' "$GITHUB_REPOSITORY" "$PREVIOUS" "$GITHUB_REF_NAME" >> notes.md
+          fi
       - name: Publier la release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" "dist/novacreneaux-$VERSION.zip" "dist/novacreneaux-$VERSION.zip.sig" \
-            --title "NovaCreneaux $VERSION" --generate-notes
+            dist/NovaCreneaux-documentation.pdf \
+            --title "$TITLE" --notes-file notes.md

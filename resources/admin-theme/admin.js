@@ -9,7 +9,30 @@ import './admin.scss';
 // Les pages appellent bootstrap.Modal, bootstrap.Tooltip... apres DOMContentLoaded
 window.bootstrap = bootstrap;
 
+/**
+ * Tableaux lisibles sur telephone (style dans _tables.scss) : chaque cellule recoit le titre de sa colonne.
+ * Tous les tableaux .table-responsive du site et des extensions, sans rien ecrire dans les gabarits.
+ */
+function stackTables() {
+    document.querySelectorAll('.table-responsive > .table').forEach((table) => {
+        const titles = [...table.querySelectorAll(':scope > thead > tr:last-child > th')].map((th) => th.textContent.trim());
+        if (!titles.length) {
+            return;
+        }
+        table.classList.add('nc-stack');
+        table.querySelectorAll(':scope > tbody > tr').forEach((row) => {
+            [...row.children].forEach((cell, index) => {
+                if (titles[index] && cell.colSpan === 1) {
+                    cell.dataset.label = titles[index];
+                }
+            });
+        });
+    });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    stackTables();
+
     // Infobulles des icones et boutons (listes des comptes, des roles...)
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((element) => new bootstrap.Tooltip(element));
 

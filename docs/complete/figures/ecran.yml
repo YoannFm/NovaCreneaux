@@ -1,0 +1,6 @@
+image: ecran.png
+legende: Écran d'affichage, à l'entrée (extension Écran d'affichage)
+marques:
+  - {n: 1, cadre: [1010, 14, 254, 90], bulle: [990, 30], texte: "Heure et date."}
+  - {n: 2, cadre: [26, 150, 598, 170], texte: "Créneaux du jour de chaque ressource, avec leurs places libres."}
+  - {n: 3, cadre: [495, 167, 119, 41], bulle: [470, 187], texte: "« Complet » quand il ne reste plus de place."}

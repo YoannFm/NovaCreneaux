@@ -4,7 +4,7 @@ Ce chapitre décrit l'administration, section par section. Un membre du personne
 
 ## Entrer dans l'administration
 
-Le lien « Panel administrateur » de l'accueil, ou l'adresse `/admin`, ouvre le tableau de bord. Il affiche des compteurs (comptes, ressources, créneaux, réservations du jour et total) et les dernières réservations. Chaque compteur ne s'affiche qu'avec la permission correspondante : Utilisateurs pour les comptes, Ressources et créneaux pour les ressources et les créneaux, Réservations pour les réservations et la liste des dernières réservations. Le menu de gauche ne montre que les sections permises. Un compte sans permission est renvoyé vers l'accueil.
+Le lien « Panel administrateur » de l'accueil, ou l'adresse `/admin`, ouvre le tableau de bord. Il affiche des compteurs (comptes, ressources, créneaux, réservations du jour et total) et les dernières réservations. Chaque compteur ne s'affiche qu'avec la permission correspondante : Utilisateurs pour les comptes, Ressources et créneaux pour les ressources et les créneaux, Réservations pour les réservations et la liste des dernières réservations. Les extensions installées peuvent ajouter leurs propres blocs (statistiques, par exemple), eux aussi visibles seulement avec leur permission. Le menu de gauche ne montre que les sections permises. Un compte sans permission est renvoyé vers l'accueil.
 
 [[fig tableau-de-bord]]
 
@@ -158,7 +158,7 @@ Chaque personne peut en plus choisir sa propre couleur principale dans son profi
 
 *Permission : Journal d'activité (lecture).*
 
-**Activité** (menu Système) enregistre les actions importantes : connexions et déconnexions, créations, modifications et suppressions (ressources, créneaux, comptes, rôles, réglages, barre de navigation, couleurs), réservations, sanctions, exports, changements de sécurité d'un compte (mot de passe, adresse e-mail, méthodes de double authentification), appels d'API refusés, webhooks abandonnés, mises à jour, sauvegardes, purges du journal.
+**Activité** (menu Système) enregistre les actions importantes : connexions et déconnexions, créations, modifications et suppressions (ressources, créneaux, comptes, rôles, réglages, barre de navigation, couleurs), réservations, sanctions, exports, modèles des e-mails, PDF et pages modifiés ou remis à l'origine, réglages des extensions, changements de sécurité d'un compte (mot de passe, adresse e-mail, méthodes de double authentification), appels d'API refusés, webhooks abandonnés, mises à jour, sauvegardes, purges du journal.
 
 Chaque ligne indique qui, quand, depuis quelle adresse IP, et pour une modification les valeurs **avant et après**. Les réglages secrets n'apparaissent jamais en clair : seul le fait qu'ils ont changé est noté.
 
@@ -167,3 +167,24 @@ Filtres : nom de la personne, période (du ... au ...), type d'action. 50 lignes
 [[fig journal]]
 
 Les lignes de plus de **90 jours** sont supprimées chaque jour par la tâche planifiée. L'administrateur peut aussi lancer cette purge depuis la page.
+
+## Sections ajoutées par les extensions
+
+Les extensions installées par l'administrateur (chapitre [[n extensions]]) peuvent ajouter une section au menu. Elle n'apparaît qu'avec sa permission, donnée par l'administrateur dans le rôle, comme celles du site.
+
+**Appel** (extension Présences, permission « Faire l'appel et voir les absences »).
+
+1. Choisissez le jour (aujourd'hui par défaut) : les créneaux de ce jour s'affichent avec leurs inscrits.
+2. Pour chaque inscrit, cochez **présent**, **absent** ou **absent justifié**, et ajoutez une remarque si besoin (motif d'une absence, retard). **Enregistrer l'appel** ; une ligne laissée « Non pointé » est effacée, remarque comprise.
+3. Sous l'appel, le **bilan des absences** de la période (30 jours par défaut) donne, pour chaque personne, ses séances pointées, ses absences et celles qui sont justifiées.
+4. **Exporter** le jour ou une période : PDF (une seule liste, un bloc par créneau, une page par créneau ou un jour par page), CSV pour un tableur, ou JSON.
+
+[[fig appel]]
+
+Si l'administrateur l'a activée, une sanction (avertissement ou suspension des réservations) est donnée automatiquement après un nombre d'absences non justifiées sur la période ; elle apparaît dans **Sanctions** comme les autres.
+
+**Statistiques** (extension Statistiques, permission « Voir les statistiques »). Fréquentation de la période choisie par ressource, jour, heure et classe, jour le plus chargé et annulations, sans aucun nom. **Export CSV** pour retravailler les chiffres. La permission « Recevoir le bilan par e-mail » propose en plus le bilan périodique dans **Mon profil > E-mails**.
+
+**Écran d'affichage** (extension Écran d'affichage, permission « Gérer l'écran d'affichage »). La page donne l'adresse de l'écran, à ouvrir en plein écran sur la télévision ou la borne de l'entrée : places libres de chaque créneau du jour, heure, texte défilant. L'écran se met à jour seul. L'adresse ne demande pas de connexion : elle contient une clé secrète, et **Renouveler** coupe l'ancienne adresse si elle a circulé.
+
+> **Exemple.** À 14 h, la surveillante ouvre **Appel**, choisit le créneau « 14:00 - 15:00 » de la salle de lecture, coche présents et absents, puis enregistre. En fin de mois, elle exporte le PDF « Un jour par page » du mois pour le classer.

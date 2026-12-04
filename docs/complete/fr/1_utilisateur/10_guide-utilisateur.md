@@ -1,6 +1,6 @@
 # Guide de l'utilisateur
 
-Ce chapitre s'adresse aux personnes qui réservent. Les noms des menus sont ceux de la configuration d'origine : l'établissement peut les avoir renommés.
+Ce chapitre s'adresse aux personnes qui réservent. Les noms des menus et la présentation des pages sont ceux de la configuration d'origine : l'établissement peut les avoir renommés, et peut avoir réorganisé les pages (textes, images, couleurs, ordre des parties). Les boutons et les règles restent les mêmes.
 
 ## Se connecter
 
@@ -80,12 +80,26 @@ La cloche de l'en-tête signale les notifications non lues : messages du personn
 **Mon profil** regroupe :
 
 - **Informations personnelles** : nom complet, adresse e-mail et classe. L'établissement peut verrouiller chacun de ces champs : un champ verrouillé reste affiché mais ne se modifie pas. Pour changer d'adresse e-mail, le mot de passe actuel est demandé ; l'ancienne adresse reçoit un e-mail qui signale le changement, et le changement est inscrit au journal d'activité.
-- **E-mails** : choisissez les e-mails que vous recevez. Quatre sont facultatifs : confirmation de vos réservations, confirmation de vos annulations, annulation par l'établissement (réservation retirée par le personnel, créneau supprimé, compte désactivé) et changement d'horaire. Tous sont cochés au départ. La notification de la cloche reste toujours affichée, et les e-mails de sécurité partent toujours.
+- **E-mails** : choisissez les e-mails que vous recevez. Quatre sont facultatifs : confirmation de vos réservations, confirmation de vos annulations, annulation par l'établissement (réservation retirée par le personnel, créneau supprimé, compte désactivé) et changement d'horaire. Les fonctions ajoutées par l'établissement peuvent en ajouter d'autres (rappel avant chaque séance, place libérée en liste d'attente). Tant que vous n'avez pas enregistré vos choix, l'établissement décide lesquels partent ; dès que vous les enregistrez, ce sont les vôtres qui comptent. La notification de la cloche reste toujours affichée, et les e-mails de sécurité (mot de passe, code de vérification, changement d'adresse) partent toujours.
 - **Mot de passe** : saisissez le mot de passe actuel, puis le nouveau deux fois. Après un changement de mot de passe, les autres sessions ouvertes sont fermées.
 - **Préférences de thème** : clair, sombre ou celui de l'appareil, et une couleur principale personnelle si vous le souhaitez. Le bouton soleil ou lune de l'en-tête change aussi le thème.
 - **Double authentification** : voir plus bas.
 - **Jetons d'API** : seulement si votre rôle a accès à l'API (chapitre [[n integrations]]).
 - **Zone de danger** : suppression du compte, si l'établissement l'autorise. Votre mot de passe est demandé, et la suppression est définitive. Vos réservations à venir sont libérées (le message en donne le nombre) et vos jetons d'API supprimés. Un e-mail la confirme. Un administrateur ne peut pas supprimer son propre compte.
+
+[[fig profil-emails]]
+
+## Fonctions ajoutées par l'établissement
+
+L'établissement peut installer des extensions. Celles qui vous concernent ajoutent un lien dans le menu de votre compte (à côté de « Mon profil ») ou un e-mail dans **Mon profil > E-mails**. Si un de ces liens n'apparaît pas, l'extension n'est pas installée sur votre site.
+
+- **Liste d'attente** : la page montre les créneaux complets des jours que vous pouvez réserver. Inscrivez-vous sur l'un d'eux : quand une place se libère, elle est réservée pour la première personne inscrite (ou celle-ci est prévenue par e-mail, selon le choix de l'établissement). Une réservation faite ainsi suit les règles habituelles (limites de votre rôle, suspension). Le nombre de créneaux sur lesquels attendre en même temps est limité ; vous pouvez quitter une liste à tout moment.
+
+[[fig liste-attente]]
+- **Mon agenda** : la page donne une adresse personnelle à ajouter dans l'agenda de votre téléphone, Google Agenda ou Outlook (« s'abonner à un agenda par son adresse »). Vos réservations y apparaissent, et disparaissent quand vous les annulez, à la mise à jour suivante de l'agenda. Cette adresse vaut un accès à votre planning : ne la donnez pas. Si elle a circulé, **Renouveler l'adresse** coupe l'ancienne ; il faut alors ajouter la nouvelle dans l'agenda.
+- **Rappels** : un e-mail vous rappelle chaque séance réservée, la veille ou le jour même, avec l'heure limite pour annuler. Vous pouvez le refuser dans **Mon profil > E-mails**.
+
+> **Exemple.** Le créneau de 13 h du CDI est complet. Léa ouvre **Liste d'attente** et s'inscrit sur ce créneau. À 11 h, un élève annule : la place est aussitôt réservée pour Léa, qui reçoit la confirmation de réservation habituelle et une notification « Place obtenue grâce à la liste d'attente ».
 
 ## Double authentification
 

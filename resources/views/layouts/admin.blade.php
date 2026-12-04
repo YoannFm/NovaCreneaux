@@ -86,12 +86,12 @@
 
             <div class="navbar-collapse collapse">
                 <div class="d-flex align-items-center gap-2 ms-2">
-                    <a href="https://discord.gg/invite/HtjPAfqUXu"
-                       class="btn btn-outline-primary btn-sm d-none d-sm-inline-flex align-items-center gap-1"
-                       target="_blank" rel="noopener noreferrer">
+                    <button type="button" data-bs-toggle="modal" data-bs-target="#supportModal"
+                       class="btn btn-outline-primary btn-sm d-none d-sm-inline-flex align-items-center gap-1">
                         <i class="bi bi-question-circle"></i> <span class="d-none d-md-inline">Support</span>
-                    </a>
-                    <a href="https://wiki.novadev.ovh"
+                    </button>
+                    {{-- PDF de la documentation de la version installee, joint a sa release par le workflow de publication --}}
+                    <a href="https://github.com/{{ config('nova.repo') }}/releases/download/v{{ config('nova.version') }}/NovaCreneaux-documentation.pdf"
                        class="btn btn-outline-info btn-sm d-none d-sm-inline-flex align-items-center gap-1"
                        target="_blank" rel="noopener noreferrer">
                         <i class="bi bi-book"></i> <span class="d-none d-md-inline">Documentation</span>
@@ -183,6 +183,8 @@
                 </div>
             </div>
         </footer>
+
+        @include('layouts._support_modal')
 
         {{-- Modal confirmation suppression --}}
         <div class="modal fade" id="confirmDeleteModal" tabindex="-1" role="dialog" aria-labelledby="confirmDeleteLabel" aria-hidden="true">

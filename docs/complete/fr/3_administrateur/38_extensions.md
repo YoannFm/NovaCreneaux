@@ -2,14 +2,20 @@
 
 Une extension ajoute une fonction au site (par exemple des statistiques) sans modifier son code. Ce chapitre s'adresse d'abord à l'administrateur. La dernière section décrit le format d'une extension pour les développeurs.
 
-## État en version [[version]]
+## Extensions du catalogue
 
-La gestion des extensions est en place : catalogue, installation, activation, désactivation, suppression et commande `plugin:manage`. En revanche, la **clé publique des extensions** de `config/nova.php` est **vide** dans cette version. Par conséquent :
+Le catalogue officiel propose les extensions suivantes. Chacune s'installe, se règle et se retire sans toucher au site. Une extension qui demande une version plus récente de NovaCreneaux ne s'active pas, et le message donne la version nécessaire : mettez d'abord le site à jour.
 
-- l'installation depuis le catalogue est refusée avec le message « La clé de signature des extensions n'est pas configurée : installation refusée. » ;
-- une extension copiée à la main est refusée, sauf en développement avec `NOVA_PLUGINS_ALLOW_UNSIGNED=true`.
+| Extension | Pour qui | Ce qu'elle ajoute |
+|---|---|---|
+| **Rappels** | Chaque compte | Un e-mail la veille ou le jour de chaque séance réservée, avec l'heure limite pour annuler. |
+| **Liste d'attente** | Chaque compte | Sur un créneau complet, une inscription en liste d'attente ; une place libérée est réservée pour la première personne, ou celle-ci est prévenue. Page « Liste d'attente » dans le menu du compte. |
+| **Agenda** | Chaque compte | Une adresse d'agenda personnelle (téléphone, Google Agenda, Outlook) où les réservations apparaissent et disparaissent seules. Page « Mon agenda » dans le menu du compte. |
+| **Présences** | Personnel (permission « Faire l'appel ») | L'appel de chaque séance sur une page : présent, absent ou absent justifié, avec une remarque, le bilan des absences et des exports PDF, CSV ou JSON. |
+| **Statistiques** | Personnel (permissions « Voir » et « Recevoir le bilan ») | Fréquentation par ressource, jour, heure et classe, annulations, export CSV, bloc du tableau de bord et bilan par e-mail. Aucun nom n'est affiché. |
+| **Écran d'affichage** | Personnel (permission « Gérer l'écran ») | Un écran plein écran pour l'entrée (télévision, borne) : places libres de chaque créneau du jour, heure, texte défilant, à une adresse secrète. |
 
-Les extensions deviendront installables quand une version publiée contiendra cette clé.
+Chacune est décrite en détail (mise en place, réglages, pages, données) au chapitre [[n catalogue-extensions]].
 
 ## Gérer les extensions
 
@@ -17,7 +23,15 @@ Les extensions deviendront installables quand une version publiée contiendra ce
 
 **Catalogue.** La page lit la liste des extensions publiées dans le dépôt GitHub du catalogue (`YoannFm/NovaCreneaux-plugins` par défaut). Cette liste est signée, et une liste dont la signature est fausse est refusée. Le bouton d'actualisation la relit.
 
-**Installer.** Le site télécharge l'archive, vérifie sa signature et son contenu (taille, nombre de fichiers, chemins interdits, liens symboliques refusés), puis la décompresse dans `plugins/<identifiant>/`. Une extension déjà installée est remplacée par la nouvelle version.
+[[fig extensions]]
+
+**Installer.** Le site télécharge l'archive, vérifie sa signature et son contenu (taille, nombre de fichiers, chemins interdits, liens symboliques refusés), puis la décompresse dans `plugins/<identifiant>/`. Seules les extensions du catalogue, signées, peuvent être activées.
+
+**Mettre à jour.** Quand le catalogue propose une version plus récente d'une extension installée, un bouton **Mettre à jour** apparaît. L'ancienne version est gardée dans `storage/app/plugins-backup` (les deux dernières). Une extension active met à jour ses tables aussitôt, après une sauvegarde de la base. Une version **plus ancienne** que celle installée est toujours refusée (un ancien catalogue ne peut pas réinstaller une version corrigée depuis) ; réinstaller la même version reste possible.
+
+**Réglages.** **Extensions > Réglages** (administrateurs, extension active) affiche le formulaire des réglages de l'extension. Un champ vide reprend la valeur par défaut. Chaque modification est inscrite au journal d'activité (« Réglages d'extension modifiés », avec l'avant et l'après).
+
+**Permissions et menu.** Une extension peut déclarer ses permissions : elles apparaissent dans le formulaire des rôles (**Rôles**), sous le nom de l'extension, et se donnent au personnel comme celles du site. Son entrée de menu n'est visible que pour qui a la permission. Une extension destinée à chaque compte ajoute plutôt un lien dans le menu du compte (à côté de « Mon profil ») et ses e-mails facultatifs dans **Mon profil > E-mails**.
 
 **Activer.** Le site vérifie que l'extension est compatible : version de l'API des extensions acceptée (de 1 à [[plugin_api]] pour ce site : une extension écrite pour une API plus ancienne fonctionne toujours) et version minimale de NovaCreneaux. Si l'extension crée des tables, **le site sauvegarde d'abord la base**. Si cette sauvegarde échoue, rien n'est modifié. Les permissions et les entrées de menu de l'extension apparaissent alors dans l'administration.
 

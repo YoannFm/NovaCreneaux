@@ -85,7 +85,7 @@ class AdminNavigation
                 $this->link('Webhooks', 'bi-broadcast', 'admin.webhooks.index', self::ADMIN_ONLY, 'admin.webhooks.*'),
                 $this->link('Extensions', 'bi-puzzle', 'admin.plugins.index', self::ADMIN_ONLY, 'admin.plugins.*'),
                 $this->link('Mise à jour', 'bi-cloud-download', 'admin.update.index', self::ADMIN_ONLY, 'admin.update.*') + [
-                    'badge' => fn () => $this->updates->cachedHasUpdate() ? 'Une nouvelle version est disponible' : null,
+                    'badge' => fn () => $this->updates->availableVersion() ? 'Une nouvelle version est disponible' : null,
                 ],
             ]],
         ];

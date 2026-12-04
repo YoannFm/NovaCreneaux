@@ -112,7 +112,7 @@ class ReleaseClientTest extends TestCase
         $client->check();
         $client->check();
         Http::assertSentCount(1);
-        $this->assertSame('1.2.0', $client->cached()['release']['version']);
+        $this->assertSame('1.2.0', $client->latestKnown()['version']);
 
         $client->check(true);
         Http::assertSentCount(2);

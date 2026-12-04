@@ -1,0 +1,8 @@
+image: extensions.png
+legende: Extensions installées (menu Extensions)
+marques:
+  - {n: 1, cadre: [303, 211, 181, 37], texte: "Relire le catalogue des extensions publiées."}
+  - {n: 2, cadre: [820, 360, 156, 50], texte: "Permissions que l'extension ajoute aux rôles."}
+  - {n: 3, cadre: [976, 390, 52, 31], bulle: [1002, 372], texte: "État : active ou inactive."}
+  - {n: 4, cadre: [1040, 388, 97, 35], bulle: [1088, 370], texte: "Réglages de l'extension."}
+  - {n: 5, cadre: [1133, 388, 90, 35], bulle: [1240, 370], texte: "Désactiver : ses données et ses réglages sont gardés."}

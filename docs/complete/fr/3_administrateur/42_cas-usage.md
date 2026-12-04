@@ -51,6 +51,10 @@
 
 *Objectif : un écran à l'entrée du CDI affiche les places restantes de la journée.*
 
+**Avec l'extension Écran d'affichage** (le plus simple) : installez-la depuis **Extensions**, donnez la permission « Gérer l'écran d'affichage » au rôle des documentalistes, puis ouvrez **Écran d'affichage** et copiez l'adresse de l'écran dans le navigateur de la borne, en plein écran. Les places se mettent à jour seules ; la présentation (titre, couleurs, image de fond, texte défilant) se règle dans **Paramètres > E-mails, PDF et pages**.
+
+**Avec l'API**, pour un affichage fait maison :
+
 1. Créez un compte de service, par exemple `borne@lycee.fr`, avec un rôle sans permission.
 2. Créez un jeton en lecture seule :
 
