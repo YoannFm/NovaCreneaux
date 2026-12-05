@@ -87,7 +87,7 @@ Exemple pour une messagerie Gmail : hôte `smtp.gmail.com`, port `587`, chiffrem
 
 **Une page personnalisée pose problème ?** Ajoutez `?origine` à son adresse (par exemple `/login?origine`) : la page d'origine s'affiche, le temps de corriger le modèle.
 
-**Aperçu, essai, thèmes.** « Aperçu » remplit le document avec des exemples. « Plus » envoie un e-mail d'essai à votre adresse, ou ouvre le PDF d'exemple. « Thèmes » applique un style prêt (classique, épuré, moderne arrondi, contraste, lettre) ou un style enregistré ; « Donner ce style à tous les e-mails » l'applique d'un coup à tous les modèles du même genre, sans toucher à leur contenu. Rien n'est enregistré avant **Enregistrer** ; « Modèle d'origine » annule toutes les modifications d'un modèle.
+**Aperçu, essai, thèmes.** « Aperçu » remplit le document avec des exemples ; ce n'est qu'un visuel : ses boutons et ses liens ne font rien (le « Se connecter » d'une page de connexion ne connecte pas). « Plus » envoie un e-mail d'essai à votre adresse, ou ouvre le PDF d'exemple. « Thèmes » applique un style prêt (classique, épuré, moderne arrondi, contraste, lettre) ou un style enregistré ; « Donner ce style à tous les e-mails » l'applique d'un coup à tous les modèles du même genre, sans toucher à leur contenu. Rien n'est enregistré avant **Enregistrer** ; « Modèle d'origine » annule toutes les modifications d'un modèle.
 
 ## Maintenance
 

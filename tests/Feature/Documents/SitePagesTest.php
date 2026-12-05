@@ -77,6 +77,18 @@ class SitePagesTest extends TestCase
         $this->assertNull(\App\Models\DocumentDesign::find('page.login'), 'rien n\'est enregistre');
     }
 
+    public function test_the_editor_preview_is_only_a_picture_in_both_modes(): void
+    {
+        $this->actingAs($this->admin());
+        $design = json_encode(app(DocumentTypes::class)->find('page.login')->defaultDesign());
+
+        foreach (['edit', 'final'] as $mode) {
+            $html = $this->postJson(route('admin.documents.preview', 'page.login'), ['design' => $design, 'mode' => $mode])->assertOk()->json('html');
+            $this->assertMatchesRegularExpression('#assets/documents/preview\.js"></script></body>#', $html, "liens et formulaires neutralises ({$mode})");
+        }
+        $this->get(route('admin.documents.edit', 'page.login'))->assertSee('data-canvas sandbox="allow-scripts allow-same-origin"', false);
+    }
+
     public function test_every_site_page_opens_in_the_editor_with_its_required_blocks(): void
     {
         $this->actingAs($this->admin());

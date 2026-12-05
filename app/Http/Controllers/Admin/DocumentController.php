@@ -75,12 +75,20 @@ class DocumentController extends Controller
         $type = $this->type($document);
         $design = $this->design($request, $type);
         $mode = RequestText::get($request, 'mode') === DocumentRenderer::FINAL ? DocumentRenderer::FINAL : DocumentRenderer::EDIT;
-        if ($type->page !== null) {
-            // Page du site : la vraie page, dans son gabarit, avec le modele en cours
-            return response()->json(['html' => $pages->preview($type, $design, $mode)]);
-        }
+        $html = $type->page !== null
+            ? $pages->preview($type, $design, $mode) // page du site : la vraie page, dans son gabarit, avec le modele en cours
+            : $this->renderer->render($type, $design, $type->sample(), $mode);
 
-        return response()->json(['html' => $this->renderer->render($type, $design, $type->sample(), $mode)]);
+        return response()->json(['html' => $this->inert($html)]);
+    }
+
+    /** Le rendu de l'editeur n'est qu'un visuel : preview.js y neutralise liens et formulaires. */
+    private function inert(string $html): string
+    {
+        $script = '<script src="' . e(asset('assets/documents/preview.js')) . '"></script>';
+        $end = strripos($html, '</body>');
+
+        return $end === false ? $html . $script : substr_replace($html, $script, $end, 0);
     }
 
     public function update(Request $request, string $document): JsonResponse

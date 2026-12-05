@@ -35,13 +35,7 @@
         if (notify) send({ type: 'select', index });
     }
 
-    // Pendant la construction, rien ne quitte la page : liens (menu d'une page du site compris) et formulaires
-    document.addEventListener('click', (event) => {
-        if (editable && event.target.closest('a')) event.preventDefault();
-    }, true);
-    document.addEventListener('submit', (event) => {
-        if (editable) event.preventDefault();
-    }, true);
+    // Liens et formulaires sont neutralises par preview.js, charge avec chaque rendu de l'editeur
 
     documentRoot.addEventListener('click', (event) => {
         if (!editable) return;

@@ -134,7 +134,7 @@
             </div>
         </div>
         <div class="col-lg-6 col-md-9 order-1 order-md-2">
-            <div class="nc-canvas"><iframe title="Document en construction" data-canvas></iframe></div>
+            <div class="nc-canvas"><iframe title="Document en construction" data-canvas sandbox="allow-scripts allow-same-origin"></iframe></div>
         </div>
         <div class="col-lg-4 order-3">
             <div class="card nc-panel"><div class="card-body" data-panel></div></div>

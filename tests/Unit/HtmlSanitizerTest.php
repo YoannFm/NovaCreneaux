@@ -85,6 +85,13 @@ class HtmlSanitizerTest extends TestCase
         $this->assertSame('<p style="color: red; text-align: right">x</p>', $clean);
     }
 
+    public function test_display_only_accepts_inline_block(): void
+    {
+        $clean = HtmlSanitizer::clean('<p><span style="display: inline-block; width: 26px">1</span><span style="display: none">2</span><span style="display: block">3</span></p>');
+
+        $this->assertSame('<p><span style="display: inline-block; width: 26px">1</span><span>2</span><span>3</span></p>', $clean);
+    }
+
     public function test_empty_and_null_inputs_give_an_empty_string(): void
     {
         $this->assertSame('', HtmlSanitizer::clean(null));
