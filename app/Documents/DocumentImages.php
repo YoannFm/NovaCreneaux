@@ -9,11 +9,17 @@ use Illuminate\Http\UploadedFile;
  * storage (config nova.documents.images_directory) sous un nom aleatoire img_<16 hex>.<extension>, et servis par la
  * route document.image : une adresse qui ne se devine pas, utilisable dans un e-mail ou une page publique. Seul un nom
  * au format attendu est lu : aucun chemin venu d'un modele n'est suivi.
+ *
+ * L'adresse est le nom sans son extension (`/images/img_<16 hex>`) : un serveur web qui sert lui-meme les adresses en
+ * .png ou .jpg (fichiers statiques) repondait 404 sans passer par le site. Le nom complet reste accepte (adresses des
+ * e-mails envoyes avant 1.10.3).
  */
 final class DocumentImages
 {
     public const EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
     public const NAME = '/^img_[a-f0-9]{16}\.(jpg|jpeg|png|gif|webp)$/';
+    /** Adresse d'une image dans une route : son nom, avec ou sans extension */
+    public const ADDRESS = 'img_[a-f0-9]{16}(\.(jpg|jpeg|png|gif|webp))?';
     public const MAX_KILOBYTES = 5120;
     public const MAX_IMAGES = 200;
     private const MIME = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'gif' => 'image/gif', 'webp' => 'image/webp'];
@@ -44,7 +50,26 @@ final class DocumentImages
 
     public function url(string $name): ?string
     {
-        return $this->path($name) === null ? null : route('document.image', $name);
+        return $this->path($name) === null ? null : route('document.image', self::address($name));
+    }
+
+    /** Adresse d'une image : son nom sans extension. */
+    public static function address(string $name): string
+    {
+        return pathinfo($name, PATHINFO_FILENAME);
+    }
+
+    /** Nom de l'image d'une adresse (avec ou sans extension), ou null si elle n'existe pas. */
+    public function find(string $address): ?string
+    {
+        $names = str_contains($address, '.') ? [$address] : array_map(fn (string $extension) => "{$address}.{$extension}", self::EXTENSIONS);
+        foreach ($names as $name) {
+            if ($this->path($name) !== null) {
+                return $name;
+            }
+        }
+
+        return null;
     }
 
     /** Image integree (data:), pour un PDF : dompdf ne lit aucune ressource distante. */

@@ -490,7 +490,7 @@
                     type: 'button', class: 'nc-image-delete', title: 'Supprimer cette image du site', 'aria-label': 'Supprimer cette image du site',
                     onclick: () => {
                         if (!confirm('Supprimer cette image ? Elle disparaîtra de tous les modèles qui l\'utilisent.')) return;
-                        post(config.urls.images + '/' + image.name, {}, 'DELETE').then((json) => {
+                        post(config.urls.images + '/' + image.address, {}, 'DELETE').then((json) => {
                             library = json.images;
                             if (chosen.includes(image.name)) {
                                 chosen.splice(chosen.indexOf(image.name), 1);

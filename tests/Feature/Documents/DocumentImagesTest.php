@@ -26,16 +26,24 @@ class DocumentImagesTest extends TestCase
     {
         $name = $this->upload();
         $this->assertMatchesRegularExpression(DocumentImages::NAME, $name);
-        $this->assertSame([$name], array_column($this->getJson(route('admin.document-images.index'))->json('images'), 'name'));
-        $this->get(route('document.image', $name))->assertOk()->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
+        // Adresse sans extension (un serveur web sert lui-meme les .png) ; le nom complet des anciennes adresses reste servi
+        $address = DocumentImages::address($name);
+        $images = $this->getJson(route('admin.document-images.index'))->json('images');
+        $this->assertSame([[$name, $address]], array_map(fn (array $image) => [$image['name'], $image['address']], $images));
+        $this->assertSame(url("/images/{$address}"), app(DocumentImages::class)->url($name));
+        $this->get(route('document.image', $address))->assertOk()->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('Cache-Control', 'immutable, max-age=31536000, public');
+        $this->get(route('document.image', $name))->assertOk();
+        $this->get(route('document.image', 'img_0000000000000000'))->assertNotFound();
 
         $this->post(route('admin.document-images.store'), ['image' => UploadedFile::fake()->create('script.php', 10, 'application/x-php')])
             ->assertStatus(422)->assertJsonPath('message', 'Le champ image doit être une image.');
         $this->actingAs($this->staff(['pages']))->post(route('admin.document-images.store'), ['image' => UploadedFile::fake()->image('x.png')])->assertRedirect();
         $this->assertCount(1, app(DocumentImages::class)->all(), 'le personnel delegue n\'envoie rien');
 
-        $this->actingAs($this->admin())->deleteJson(route('admin.document-images.destroy', $name))->assertOk();
-        $this->get(route('document.image', $name))->assertNotFound();
+        $this->actingAs($this->admin())->deleteJson(route('admin.document-images.destroy', $address))->assertOk();
+        $this->get(route('document.image', $address))->assertNotFound();
+        $this->deleteJson(route('admin.document-images.destroy', $address))->assertNotFound();
         $this->assertDatabaseHas('activity_logs', ['action' => 'Image de modèle supprimée']);
     }
 
@@ -49,7 +57,7 @@ class DocumentImagesTest extends TestCase
         app(DocumentDesigns::class)->save($type, $design);
         auth()->logout();
 
-        $this->get(route('login'))->assertSee('class="nc-page-background"', false)->assertSee(route('document.image', $first), false)
+        $this->get(route('login'))->assertSee('class="nc-page-background"', false)->assertSee(app(DocumentImages::class)->url($first), false)
             ->assertSee('position:fixed;inset:0;', false)->assertDontSee('nc-slide', false);
 
         $design['style'] = ['page_bg_images' => [$first, $second], 'page_bg_mode' => 'slideshow', 'page_bg_interval' => 5] + $design['style'];
@@ -66,7 +74,7 @@ class DocumentImagesTest extends TestCase
         $design['blocks'][] = ['type' => 'image', 'props' => ['image' => $name, 'width' => 200, 'alt' => 'Photo du {{ site }}', 'link' => 'javascript:alert(1)']];
         app(DocumentDesigns::class)->save($type, $design);
 
-        (new TestMail())->assertSeeInHtml('src="' . route('document.image', $name) . '"', false)->assertSeeInHtml('alt="Photo du NovaCreneaux"', false)
+        (new TestMail())->assertSeeInHtml('src="' . app(DocumentImages::class)->url($name) . '"', false)->assertSeeInHtml('alt="Photo du NovaCreneaux"', false)
             ->assertDontSeeInHtml('javascript:', false);
 
         $pdf = app(DocumentTypes::class)->find('pdf.reservations_list');

@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 @php $pageTitle = 'Modèle : ' . $type->label; @endphp
 @push('header-styles')
-    <link rel="stylesheet" href="{{ asset('assets/documents/editor.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/documents/editor.css') }}?v={{ config('nova.version') }}">
 @endpush
 @section('content')
 @php
@@ -146,5 +146,5 @@
 <script type="application/json" id="document-editor-config">@json($config)</script>
 @endsection
 @push('footer-scripts')
-    <script src="{{ asset('assets/documents/editor.js') }}"></script>
+    <script src="{{ asset('assets/documents/editor.js') }}?v={{ config('nova.version') }}"></script>
 @endpush

@@ -41,17 +41,18 @@ class DocumentImageController extends Controller
         return response()->json(['name' => $name, 'images' => $this->list()]);
     }
 
-    public function destroy(string $name): JsonResponse
+    public function destroy(string $address): JsonResponse
     {
-        abort_unless($this->images->delete($name), 404);
+        $name = $this->images->find($address);
+        abort_unless($name !== null && $this->images->delete($name), 404);
         ActivityLogger::log('Image de modèle supprimée', $name);
 
         return response()->json(['images' => $this->list()]);
     }
 
-    /** @return list<array{name: string, url: string}> */
+    /** @return list<array{name: string, url: string, address: string}> */
     private function list(): array
     {
-        return array_map(fn (string $name) => ['name' => $name, 'url' => $this->images->url($name)], $this->images->all());
+        return array_map(fn (string $name) => ['name' => $name, 'url' => $this->images->url($name), 'address' => DocumentImages::address($name)], $this->images->all());
     }
 }

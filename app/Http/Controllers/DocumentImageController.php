@@ -8,11 +8,11 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 /** Sert une image des modeles (fond de page, bloc Image). Le nom ne change jamais pour un fichier : cache d'un an. */
 class DocumentImageController extends Controller
 {
-    public function __invoke(string $name, DocumentImages $images): BinaryFileResponse
+    public function __invoke(string $address, DocumentImages $images): BinaryFileResponse
     {
-        $path = $images->path($name);
-        abort_if($path === null, 404);
+        $name = $images->find($address);
+        abort_if($name === null, 404);
 
-        return response()->file($path, ['Cache-Control' => 'public, max-age=31536000, immutable', 'X-Content-Type-Options' => 'nosniff']);
+        return response()->file($images->path($name), ['Cache-Control' => 'public, max-age=31536000, immutable', 'X-Content-Type-Options' => 'nosniff']);
     }
 }
