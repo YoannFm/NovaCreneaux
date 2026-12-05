@@ -419,14 +419,16 @@ class PluginHooksTest extends TestCase
         $student = $this->student();
 
         $this->assertSame([], $tips->for($student, \App\Plugins\PluginTips::HOME), 'condition fausse : aucune reservation');
+        $this->assertSame(['hooks.passages'], array_column($tips->for($student, \App\Plugins\PluginTips::HOME, ['hooks.passages']), 'id'), 'condition ignoree');
+        $this->assertSame([], $tips->for($this->staff([Permission::RESOURCES], 'sans'), \App\Plugins\PluginTips::ADMIN, ['hooks.bloc']), 'la permission compte toujours');
         $this->book($student);
         $this->assertSame([['id' => 'hooks.passages', 'html' => 'Retrouvez <a href="' . route('plugin.hooks.mine') . '">vos passages</a> à tout moment.']],
             $tips->for($student, \App\Plugins\PluginTips::HOME));
         $this->assertSame([], $tips->for($student, \App\Plugins\PluginTips::ADMIN), 'un eleve n a pas les astuces du personnel');
         $this->assertSame([], $tips->for($this->staff([Permission::RESOURCES], 'sans'), \App\Plugins\PluginTips::ADMIN));
         $this->assertSame(['hooks.bloc'], array_column($tips->for($this->staff(['hooks.voir'], 'avec'), \App\Plugins\PluginTips::ADMIN), 'id'));
-        $this->assertSame([['id' => 'hooks.passages', 'plugin' => 'hooks', 'place' => 'home', 'text' => 'Retrouvez [vos passages] à tout moment.'],
-            ['id' => 'hooks.bloc', 'plugin' => 'hooks', 'place' => 'admin', 'text' => 'Le bloc « Exemple » du tableau de bord compte les réservations.']], $tips->all());
+        $this->assertSame([['id' => 'hooks.passages', 'plugin' => 'hooks', 'place' => 'home', 'text' => 'Retrouvez [vos passages] à tout moment.', 'conditional' => true],
+            ['id' => 'hooks.bloc', 'plugin' => 'hooks', 'place' => 'admin', 'text' => 'Le bloc « Exemple » du tableau de bord compte les réservations.', 'conditional' => false]], $tips->all());
     }
 
     public function test_a_failing_tip_is_left_out(): void

@@ -35,15 +35,21 @@ class PluginTips
             'permission' => $permission, 'when' => $when];
     }
 
-    /** @return list<array{id: string, plugin: string, place: string, text: string}> toutes les astuces declarees (page de reglage) */
+    /**
+     * @return list<array{id: string, plugin: string, place: string, text: string, conditional: bool}> toutes les astuces
+     *         declarees (page de reglage) ; `conditional` : l'astuce a une condition d'affichage (1.10.2)
+     */
     public function all(): array
     {
-        return array_map(fn (string $id, array $tip) => ['id' => $id, 'plugin' => $tip['plugin'], 'place' => $tip['place'], 'text' => $tip['text']],
-            array_keys($this->tips), $this->tips);
+        return array_map(fn (string $id, array $tip) => ['id' => $id, 'plugin' => $tip['plugin'], 'place' => $tip['place'], 'text' => $tip['text'],
+            'conditional' => $tip['when'] !== null], array_keys($this->tips), $this->tips);
     }
 
-    /** @return list<array{id: string, html: string}> astuces de cet endroit pour ce compte, HTML echappe pret a afficher */
-    public function for(User $user, string $place): array
+    /**
+     * @param  list<string>  $always  astuces montrees meme quand leur condition est fausse (1.10.2) ; la permission compte toujours
+     * @return list<array{id: string, html: string}> astuces de cet endroit pour ce compte, HTML echappe pret a afficher
+     */
+    public function for(User $user, string $place, array $always = []): array
     {
         if ($place === self::ADMIN && ! $user->hasAdminAccess()) {
             return [];
@@ -53,7 +59,7 @@ class PluginTips
             if ($tip['place'] !== $place || ! PluginPermission::allows($user, $tip['permission'])) {
                 continue;
             }
-            $html = PluginGuard::run($tip['plugin'], "astuce « {$id} »", fn () => ($tip['when'] === null || ($tip['when'])($user))
+            $html = PluginGuard::run($tip['plugin'], "astuce « {$id} »", fn () => ($tip['when'] === null || in_array($id, $always, true) || ($tip['when'])($user))
                 ? self::html($tip['text'], $tip['route'] === null ? null : route($tip['route'])) : null);
             if ($html !== null) {
                 $shown[] = ['id' => $id, 'html' => $html];
