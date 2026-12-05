@@ -167,7 +167,9 @@ class PluginHooksTest extends TestCase
         Cache::put(HooksProvider::COUNTER, 3);
 
         $this->actingAs($this->admin())->get(route('admin.dashboard'))->assertOk()
-            ->assertSee('Exemple')->assertSee('Réservations comptées : <strong>3</strong> / 10', false);
+            ->assertSee('Exemple')->assertSee('Réservations comptées : <strong>3</strong> / 10', false)
+            // Au-dessus des dernieres reservations, longue liste qui les repoussait en bas de page
+            ->assertSeeInOrder(['Réservations comptées', 'Dernières réservations']);
         $this->actingAs($this->staff(['hooks.voir'], 'avec'))->get(route('admin.dashboard'))->assertOk()->assertSee('Réservations comptées');
         $this->actingAs($this->staff([Permission::RESOURCES], 'sans'))->get(route('admin.dashboard'))->assertOk()->assertDontSee('Réservations comptées');
 

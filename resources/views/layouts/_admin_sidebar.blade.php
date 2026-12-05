@@ -26,7 +26,7 @@
                     <a class="sidebar-link" href="{{ $item['url'] }}">
                         <i class="bi {{ $item['icon'] }}"></i> <span>{{ $item['label'] }}</span>
                         @if($item['badge'])
-                            <span class="badge bg-warning text-dark ms-1" title="{{ $item['badge'] }}">!</span>
+                            <span class="badge bg-danger ms-1" title="{{ $item['badge'] }}">!</span>
                         @endif
                     </a>
                 </li>

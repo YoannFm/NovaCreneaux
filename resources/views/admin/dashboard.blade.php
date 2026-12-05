@@ -45,6 +45,23 @@
 </div>
 @endif
 
+@if($widgets !== [])
+{{-- Blocs des extensions au-dessus des dernieres reservations : la liste, longue, ne les repousse pas en bas de page --}}
+<div class="row g-3 {{ $recent !== null ? 'mb-4' : '' }}">
+    @foreach($widgets as $widget)
+    <div class="col-12 col-xl-6">
+        <div class="card h-100">
+            <div class="card-header">
+                <h5 class="card-title mb-0"><i class="bi {{ $widget['icon'] }} me-2"></i>{{ $widget['title'] }}</h5>
+            </div>
+            {{-- Rendu par la vue Blade de l'extension, qui echappe elle-meme ce qu'elle affiche --}}
+            <div class="card-body">{!! $widget['html'] !!}</div>
+        </div>
+    </div>
+    @endforeach
+</div>
+@endif
+
 @if($recent !== null)
 <div class="card">
     <div class="card-header">
@@ -85,22 +102,6 @@
             </table>
         </div>
     </div>
-</div>
-@endif
-
-@if($widgets !== [])
-<div class="row g-3 {{ $recent !== null ? 'mt-1' : '' }}">
-    @foreach($widgets as $widget)
-    <div class="col-12 col-xl-6">
-        <div class="card h-100">
-            <div class="card-header">
-                <h5 class="card-title mb-0"><i class="bi {{ $widget['icon'] }} me-2"></i>{{ $widget['title'] }}</h5>
-            </div>
-            {{-- Rendu par la vue Blade de l'extension, qui echappe elle-meme ce qu'elle affiche --}}
-            <div class="card-body">{!! $widget['html'] !!}</div>
-        </div>
-    </div>
-    @endforeach
 </div>
 @endif
 
