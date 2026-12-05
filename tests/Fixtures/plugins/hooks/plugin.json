@@ -1,10 +1,10 @@
 {
   "id": "hooks",
-  "name": "Exemple de l'API 5",
-  "description": "Extension d'exemple : événements, bloc du tableau de bord, réglages, tâche planifiée, e-mail facultatif, pages des comptes et page publique, e-mail, PDF et page personnalisables.",
+  "name": "Exemple de l'API 6",
+  "description": "Extension d'exemple : événements, bloc du tableau de bord, réglages, tâche planifiée, e-mail facultatif, pages des comptes et page publique, e-mail, PDF et page personnalisables, blocs de l'accueil et du profil, astuces.",
   "version": "1.0.0",
-  "api": 5,
-  "requires_nova": "1.9.2",
+  "api": 6,
+  "requires_nova": "1.10.0",
   "authors": [
     "NovaCreneaux"
   ],

@@ -19,7 +19,8 @@ use Illuminate\Support\ServiceProvider;
  * - API 2 : ecoute des evenements du site, blocs du tableau de bord, taches planifiees, lecture de ses reglages ;
  * - API 3 : pages des comptes connectes et pages publiques (`/ext/{id}/...`) ;
  * - API 4 : e-mails et PDF personnalisables dans Admin > Modeles (document()) ;
- * - API 5 : pages personnalisables de la meme facon (page()).
+ * - API 5 : pages personnalisables de la meme facon (page()) ;
+ * - API 6 : blocs de l'accueil et du profil des comptes connectes, astuces « Le saviez-vous ? » (tip()).
  * Le code de l'extension appele par le site (ecouteur, bloc, tache) passe par PluginGuard : une erreur est inscrite dans
  * les logs et n'arrete jamais l'operation du site. Les migrations de database/migrations sont lancees par le site a
  * l'activation et a l'installation d'une mise a jour de l'extension, jamais par la mise a jour du site.
@@ -27,7 +28,7 @@ use Illuminate\Support\ServiceProvider;
 abstract class PluginProvider extends ServiceProvider
 {
     private const TASK_NAME = '/^[a-z][a-z0-9-]{0,39}$/';
-    private const DOCUMENT_NAME = '/^[a-z][a-z0-9_]{0,39}$/';
+    private const LOWER_NAME = '/^[a-z][a-z0-9_]{0,39}$/';
 
     protected Plugin $plugin;
 
@@ -95,16 +96,56 @@ abstract class PluginProvider extends ServiceProvider
 
     /**
      * Bloc du tableau de bord de l'administration : la vue est affichee dans une carte titree, seulement pour qui a la
-     * permission (cle declaree dans plugin.json, ou Manifest::ADMIN_ONLY).
+     * permission (cle declaree dans plugin.json, Manifest::ADMIN_ONLY, ou null pour tout le personnel depuis l'API 6).
+     * Une vue qui ne rend rien ne laisse pas de carte.
      *
      * @param  ?callable(\App\Models\User): array  $data  variables de la vue, calculees a l'affichage
      */
-    protected function dashboardWidget(string $title, string $view, string $permission, ?callable $data = null, string $icon = 'bi-puzzle'): void
+    protected function dashboardWidget(string $title, string $view, ?string $permission, ?callable $data = null, string $icon = 'bi-puzzle'): void
     {
-        if (! preg_match('/^bi-[a-z0-9-]+$/', $icon)) {
-            throw new \LogicException("Icône « {$icon} » invalide (bi-...).");
+        $this->widget(PluginWidgets::DASHBOARD, $title, $view, $permission === null ? null : $this->permissionKey($permission), $data, $icon);
+    }
+
+    /**
+     * Bloc de la page d'accueil des comptes connectes (API 6), dans une carte titree, pour chacun. Il s'affiche a
+     * l'emplacement « Blocs des extensions » de la page (Parametres > E-mails, PDF et pages). Vue vide : pas de carte.
+     *
+     * @param  ?callable(\App\Models\User): array  $data  variables de la vue, calculees a l'affichage
+     */
+    protected function homeWidget(string $title, string $view, ?callable $data = null, string $icon = 'bi-puzzle'): void
+    {
+        $this->widget(PluginWidgets::HOME, $title, $view, null, $data, $icon);
+    }
+
+    /**
+     * Carte de la page Mon profil (API 6), pour chacun : reglages personnels de l'extension. Son formulaire envoie
+     * vers une route de userRoutes(). Vue vide : pas de carte.
+     *
+     * @param  ?callable(\App\Models\User): array  $data  variables de la vue, calculees a l'affichage
+     */
+    protected function profileWidget(string $title, string $view, ?callable $data = null, string $icon = 'bi-puzzle'): void
+    {
+        $this->widget(PluginWidgets::PROFILE, $title, $view, null, $data, $icon);
+    }
+
+    /**
+     * Astuce « Le saviez-vous ? » (API 6), montree par l'extension d'affichage des astuces si elle est installee
+     * (voir App\Plugins\PluginTips). Texte simple ; la partie entre crochets devient le lien vers la route.
+     *
+     * @param  string  $place  PluginTips::HOME (accueil) ou PluginTips::ADMIN (tableau de bord du personnel)
+     * @param  ?string  $permission  cle de App\Support\Permission, d'une extension (`id.cle`), Manifest::ADMIN_ONLY ou null
+     * @param  ?\Closure(\App\Models\User): bool  $when  condition d'affichage (fausse : astuce deja suivie, sans objet)
+     */
+    protected function tip(string $key, string $text, string $place = PluginTips::HOME, ?string $route = null, ?string $permission = null,
+        ?\Closure $when = null): void
+    {
+        $text = trim($text);
+        if (! preg_match(self::LOWER_NAME, $key) || ! in_array($place, PluginTips::PLACES, true) || $text === ''
+            || mb_strlen($text) > PluginTips::TEXT_MAX) {
+            throw new \LogicException("Astuce « {$key} » invalide : nom en minuscules (a-z, 0-9, _), endroit home ou admin, texte de 1 à "
+                . PluginTips::TEXT_MAX . ' caractères.');
         }
-        $this->app->make(PluginWidgets::class)->add($this->plugin->id, $title, $icon, $view, $this->permissionKey($permission), $data);
+        $this->app->make(PluginTips::class)->add($this->plugin->id, $key, $place, $text, $route, $permission, $when);
     }
 
     /**
@@ -121,7 +162,7 @@ abstract class PluginProvider extends ServiceProvider
     protected function document(string $name, string $kind, string $label, string $description, array $variables, array|\Closure $datasets,
         \Closure $defaultDesign, \Closure $sample): void
     {
-        if (! preg_match(self::DOCUMENT_NAME, $name) || ! in_array($kind, [DocumentType::MAIL, DocumentType::PDF], true)) {
+        if (! preg_match(self::LOWER_NAME, $name) || ! in_array($kind, [DocumentType::MAIL, DocumentType::PDF], true)) {
             throw new \LogicException("Document « {$name} » ({$kind}) invalide : nom en minuscules (a-z, 0-9, _), genre mail ou pdf.");
         }
         $id = $this->plugin->id;
@@ -147,7 +188,7 @@ abstract class PluginProvider extends ServiceProvider
     protected function page(string $name, string $label, string $description, string $view, array $widgets, \Closure $defaultDesign,
         array $variables = [], ?\Closure $preview = null, ?\Closure $values = null): void
     {
-        if (! preg_match(self::DOCUMENT_NAME, $name)) {
+        if (! preg_match(self::LOWER_NAME, $name)) {
             throw new \LogicException("Page « {$name} » invalide : nom en minuscules (a-z, 0-9, _).");
         }
         $id = $this->plugin->id;
@@ -177,6 +218,14 @@ abstract class PluginProvider extends ServiceProvider
     protected function setting(string $key): mixed
     {
         return $this->app->make(PluginSettings::class)->get($this->plugin->id, $key);
+    }
+
+    private function widget(string $place, string $title, string $view, ?string $permission, ?callable $data, string $icon): void
+    {
+        if (! preg_match('/^bi-[a-z0-9-]+$/', $icon)) {
+            throw new \LogicException("Icône « {$icon} » invalide (bi-...).");
+        }
+        $this->app->make(PluginWidgets::class)->add($this->plugin->id, $place, $title, $icon, $view, $permission, $data);
     }
 
     /** @param  list<string>  $middleware */

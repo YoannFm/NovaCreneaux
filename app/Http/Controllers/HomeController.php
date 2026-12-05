@@ -3,13 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Models\Resource;
+use App\Plugins\PluginWidgets;
 use App\Models\Slot;
 use App\Services\AvailabilityService;
 use App\Services\ReservationService;
 
 class HomeController extends Controller
 {
-    public function __construct(private ReservationService $reservations, private AvailabilityService $availability) {}
+    public function __construct(private ReservationService $reservations, private AvailabilityService $availability, private PluginWidgets $pluginWidgets) {}
 
     public function index()
     {
@@ -37,6 +38,6 @@ class HomeController extends Controller
             'totalUpcoming',
             'bookableResources',
             'today',
-        ));
+        ) + ['pluginWidgets' => $this->pluginWidgets->renderFor($user, PluginWidgets::HOME)]);
     }
 }

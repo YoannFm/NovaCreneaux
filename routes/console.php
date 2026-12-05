@@ -5,7 +5,6 @@ use App\Console\Commands\DeliverWebhooks;
 use App\Console\Commands\PurgeOldLogs;
 use App\Console\Commands\RunScheduledBackup;
 use App\Services\Scheduler\SchedulerHeartbeat;
-use App\Services\SiteCensus;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -23,5 +22,3 @@ Schedule::command(DeliverWebhooks::class)->everyMinute()->withoutOverlapping();
 Schedule::command(CheckForUpdates::class)->hourly()->withoutOverlapping();
 // Preuve que le cron tourne : sans elle, Admin > Mise a jour et le tableau de bord previennent l'administrateur
 Schedule::call(fn (SchedulerHeartbeat $heartbeat) => $heartbeat->beat())->everyMinute()->name('scheduler-heartbeat');
-// Recensement (Parametres > Securite) : adresse et version du site, une fois par jour, rien si le reglage est coupe
-Schedule::call(fn (SiteCensus $census) => $census->sendIfDue())->hourly()->name('site-census');

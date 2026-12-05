@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Plugins\PluginManager;
+use App\Plugins\PluginTips;
 use App\Plugins\PluginWidgets;
 use Illuminate\Support\ServiceProvider;
 
@@ -13,6 +14,7 @@ class PluginsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(PluginManager::class);
         $this->app->singleton(PluginWidgets::class);
+        $this->app->singleton(PluginTips::class);
         $this->app->make(PluginManager::class)->load($this->app);
     }
 }

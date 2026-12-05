@@ -75,9 +75,11 @@ final class SitePageTypes
                 'quick_links' => ['label' => 'Accès rapides', 'icon' => 'bi-lightning-charge', 'view' => 'pages.widgets.site.home-quick-links'],
                 'resources' => ['label' => 'Où réserver aujourd\'hui', 'icon' => 'bi-collection', 'view' => 'pages.widgets.site.home-resources'],
                 'upcoming' => ['label' => 'Mes prochaines réservations', 'icon' => 'bi-clock', 'view' => 'pages.widgets.site.home-upcoming'],
+                'plugins' => ['label' => 'Blocs des extensions', 'icon' => 'bi-puzzle', 'view' => 'pages.widgets.site.plugin-widgets', 'required' => true],
             ], fn () => self::siteDesign([
                 self::widgetBlock('hero', ['margin_bottom' => 0]), // le bandeau a deja sa marge
                 self::widgetBlock('stats', ['margin_bottom' => 24]),
+                self::widgetBlock('plugins', ['margin_bottom' => 24]),
                 self::widgetBlock('quick_links', ['span' => '8', 'margin_bottom' => 24]),
                 self::widgetBlock('upcoming', ['span' => '4', 'margin_bottom' => 24]),
                 self::widgetBlock('resources', ['span' => '8', 'margin_bottom' => 24]),
@@ -107,9 +109,10 @@ final class SitePageTypes
                 'api' => ['label' => 'Jetons d\'API', 'icon' => 'bi-plug', 'view' => 'pages.widgets.site.profile-api', 'required' => true],
                 'mfa' => ['label' => 'Double authentification', 'icon' => 'bi-shield-lock', 'view' => 'pages.widgets.site.profile-mfa', 'required' => true],
                 'delete' => ['label' => 'Suppression du compte', 'icon' => 'bi-trash', 'view' => 'pages.widgets.site.profile-delete', 'required' => true],
+                'plugins' => ['label' => 'Blocs des extensions', 'icon' => 'bi-puzzle', 'view' => 'pages.widgets.site.plugin-widgets', 'required' => true],
             ], fn () => self::siteDesign([
                 F::block('heading', ['html' => 'Mon profil', 'font_size' => 26, 'margin_bottom' => 24]),
-                ...array_map(fn (string $widget) => self::widgetBlock($widget, ['margin_bottom' => 24]), ['info', 'password', 'mails', 'theme', 'api', 'mfa', 'delete']),
+                ...array_map(fn (string $widget) => self::widgetBlock($widget, ['margin_bottom' => 24]), ['info', 'password', 'mails', 'theme', 'api', 'mfa', 'plugins', 'delete']),
             ], 576), preview: self::controllerData([ProfileController::class, 'edit'])),
         ];
     }

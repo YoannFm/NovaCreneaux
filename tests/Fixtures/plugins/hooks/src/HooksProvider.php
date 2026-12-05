@@ -7,6 +7,8 @@ use App\Documents\DocumentType;
 use App\Documents\MailFrame;
 use App\Events\ReservationCreated;
 use App\Plugins\PluginProvider;
+use App\Plugins\PluginTips;
+use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 
 class HooksProvider extends PluginProvider
@@ -52,6 +54,13 @@ class HooksProvider extends PluginProvider
             MailFrame::block('heading', ['html' => 'Mes passages']),
             MailFrame::block('widget', ['widget' => 'count']),
         ]], preview: fn () => ['count' => 3]);
+
+        // API 6 : blocs de l'accueil et du profil, astuces (montrees par une extension d'affichage)
+        $this->homeWidget('Passages comptés', 'hooks::home', fn (User $user) => ['count' => $user->reservations()->count()], 'bi-person-walking');
+        $this->profileWidget('Exemple', 'hooks::profile');
+        $this->tip('passages', 'Retrouvez [vos passages] à tout moment.', route: 'plugin.hooks.mine',
+            when: fn (User $user) => $user->reservations()->exists());
+        $this->tip('bloc', 'Le bloc « Exemple » du tableau de bord compte les réservations.', PluginTips::ADMIN, permission: 'hooks.voir');
 
         $this->daily('bilan', fn () => Cache::put(self::LAST_RUN, now()->toIso8601String()), '06:30');
     }

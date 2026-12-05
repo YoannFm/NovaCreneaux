@@ -26,8 +26,9 @@ class PluginManager
      * MIN_API_VERSION monte seulement quand une version retire ou change un point d'accroche (les extensions plus
      * anciennes sont alors refusees). 2 : evenements, blocs du tableau de bord, reglages, taches planifiees.
      * 3 : e-mails facultatifs (Profil > E-mails), pages des comptes connectes et pages publiques, menu du compte.
+     * 4 : e-mails et PDF personnalisables. 5 : pages personnalisables. 6 : blocs de l'accueil et du profil, astuces.
      */
-    public const API_VERSION = 5;
+    public const API_VERSION = 6;
     public const MIN_API_VERSION = 1;
     public const SIGNATURE_FILE = '.nova-signed';
 

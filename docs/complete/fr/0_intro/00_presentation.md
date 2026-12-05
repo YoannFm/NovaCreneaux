@@ -53,7 +53,7 @@ Ce premier chapitre, commun aux trois publics, présente le logiciel et son voca
 - sauvegardes automatiques de la base de données ;
 - API REST documentée, jetons d'accès et webhooks vers d'autres services ;
 - extensions signées, installables et mises à jour depuis un catalogue ;
-- logiciel libre ; le site n'envoie qu'un recensement quotidien à l'auteur (adresse, nom et version du site, version de PHP), qui se coupe dans **Paramètres > Sécurité** ; les pages ne chargent rien depuis un autre serveur (polices, scripts, styles sont livrés avec le site).
+- logiciel libre, sans télémétrie ; les pages ne chargent rien depuis un autre serveur (polices, scripts, styles sont livrés avec le site).
 
 ## Compatibilité
 
