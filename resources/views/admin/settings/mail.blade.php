@@ -111,6 +111,17 @@
             </div>
 
             <div class="mb-4 pb-4 border-bottom">
+                <h6 class="fw-semibold mb-3">Alertes aux administrateurs</h6>
+                <input type="hidden" name="notify_admin_alerts" value="0">
+                <div class="form-check form-switch">
+                    <input type="checkbox" class="form-check-input" id="notify_admin_alerts" name="notify_admin_alerts" value="1"
+                           @checked(old('notify_admin_alerts', $s['notify_admin_alerts'] ?? '1') == '1')>
+                    <label class="form-check-label" for="notify_admin_alerts">Prévenir les administrateurs par e-mail en cas de panne</label>
+                </div>
+                <div class="form-text">Sauvegarde automatique de la base en échec, tâche planifiée du serveur arrêtée depuis plus d'une heure. Un seul e-mail par panne, à chaque administrateur actif.</div>
+            </div>
+
+            <div class="mb-4 pb-4 border-bottom">
                 <h6 class="fw-semibold mb-1">E-mails facultatifs : choix par défaut</h6>
                 <div class="form-text mb-3">Ce qui est envoyé à une personne tant qu'elle n'a pas fait ses propres choix dans Mon profil &gt; E-mails. Une fois ses choix enregistrés, ce sont les siens qui comptent.</div>
                 @foreach($optionalMails as $kind => [$label, $hint])

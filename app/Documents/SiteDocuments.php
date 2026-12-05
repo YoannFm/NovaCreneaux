@@ -87,6 +87,14 @@ final class SiteDocuments
                         'margin_x' => -1, 'margin_bottom' => 20]),
                     F::note('<p>Si vous n\'êtes pas à l\'origine de cette demande, ignorez ce message : votre compte reste sécurisé.</p>'),
                 ])),
+            self::mail('mail.admin_alert', 'Alerte aux administrateurs', 'Panne que personne ne verrait sans ouvrir l\'administration : sauvegarde automatique en échec, tâche planifiée arrêtée.',
+                ['probleme' => ['Ce qui ne va pas', 'La sauvegarde automatique a échoué'], 'detail' => ['Détail et marche à suivre', 'Espace disque insuffisant.'],
+                    'lien' => ['Lien vers Admin > Mise à jour', 'https://exemple.fr/admin/update']], [],
+                fn () => F::design('[{{ site }}] {{ probleme }}', 'Alerte', [
+                    F::block('text', ['html' => '<p><strong>{{ probleme }}</strong></p><p>{{ detail }}</p>', 'margin_bottom' => 0]),
+                    F::block('button', ['label' => 'Ouvrir Admin > Mise à jour', 'url' => '{{ lien }}', 'padding_top' => 14, 'padding_bottom' => 14]),
+                    F::note('<p>Un seul e-mail par panne : vous serez prévenu de nouveau seulement si elle revient après avoir été réglée. Ces alertes se coupent dans Paramètres &gt; E-mail.</p>'),
+                ])),
             self::mail('mail.test', 'E-mail de test', 'Bouton « Envoyer un e-mail de test » de Paramètres > E-mail.', [], [],
                 fn () => F::design('[{{ site }}] E-mail de test', 'E-mail de test', [
                     F::block('text', ['html' => '<p>Cet e-mail confirme que votre configuration de messagerie fonctionne correctement.</p>']),

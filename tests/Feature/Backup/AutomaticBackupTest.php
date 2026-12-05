@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Backup;
 
+use App\Services\AdminAlerts;
 use App\Services\Backup\AutomaticBackup;
 use App\Services\Backup\BackupManager;
 use App\Services\Backup\BackupSettings;
@@ -37,7 +38,7 @@ class AutomaticBackupTest extends TestCase
 
     private function auto(?DatabaseDumper $dumper = null): AutomaticBackup
     {
-        return new AutomaticBackup($this->backups($dumper), app(BackupSettings::class));
+        return new AutomaticBackup($this->backups($dumper), app(BackupSettings::class), app(AdminAlerts::class));
     }
 
     private function failingDumper(): DatabaseDumper

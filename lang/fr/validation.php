@@ -239,6 +239,7 @@ return [
         'mail_use_site_color' => 'couleur du site',
         'max_reservations_per_day' => 'réservations par jour',
         'notify_account_deletion' => 'prévenir de la suppression du compte',
+        'notify_admin_alerts' => 'prévenir les administrateurs en cas de panne',
         'oidc_client_id' => 'identifiant du client',
         'oidc_client_secret' => 'secret du client',
         'oidc_issuer' => 'émetteur',

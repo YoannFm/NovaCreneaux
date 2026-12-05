@@ -33,3 +33,5 @@ Thumbs.db
 /tests/Visual/results
 /tests/Visual/report
 /storage/framework/visual
+# Comptes rendus de la commande /meeting
+/meeting-*.md

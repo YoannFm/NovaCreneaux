@@ -1,15 +1,19 @@
 <?php
 namespace App\Services\Backup;
 
+use App\Services\AdminAlerts;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
-/** Decide si une sauvegarde automatique est due et la lance (planificateur Laravel ou, a defaut, premiere visite apres l'heure prevue). */
+/**
+ * Decide si une sauvegarde automatique est due et la lance (planificateur Laravel ou, a defaut, premiere visite apres l'heure prevue).
+ * Un echec previent les administrateurs par e-mail (une fois, jusqu'a la prochaine reussite).
+ */
 class AutomaticBackup {
     /** Delai avant de reessayer apres un echec. */
     private const RETRY_AFTER_MINUTES = 60;
 
-    public function __construct(private BackupManager $backups, private BackupSettings $settings) {}
+    public function __construct(private BackupManager $backups, private BackupSettings $settings, private AdminAlerts $alerts) {}
 
     public function isDue(?CarbonInterface $now = null): bool {
         $now = CarbonImmutable::instance($now ?? now());
@@ -47,11 +51,15 @@ class AutomaticBackup {
                 $backup = $this->backups->create(BackupManager::AUTOMATIC);
                 $this->backups->pruneAutomatic($this->settings->schedule()->keep);
                 $this->settings->recordSuccess($now);
+                $this->alerts->resolve(AdminAlerts::BACKUP_FAILED);
 
                 return $backup;
             } catch (\Throwable $e) {
                 report($e);
-                $this->settings->recordFailure($e instanceof BackupException ? $e->getMessage() : 'La sauvegarde automatique a échoué, voir le journal du serveur.');
+                $message = $e instanceof BackupException ? $e->getMessage() : 'La sauvegarde automatique a échoué, voir le journal du serveur.';
+                $this->settings->recordFailure($message);
+                $this->alerts->raise(AdminAlerts::BACKUP_FAILED, 'La sauvegarde automatique de la base a échoué',
+                    $message . ' Une nouvelle tentative a lieu toutes les heures ; une sauvegarde manuelle est possible dans Admin > Mise à jour.');
             }
         } catch (\Throwable $e) {
             // Base indisponible : rien a enregistrer, la prochaine requete ou minute reessaiera

@@ -271,6 +271,7 @@ class SettingController extends Controller
             'mail_smtp_username'   => 'nullable|string|max:255',
             'mail_smtp_password'   => 'nullable|string|max:255',
             'notify_account_deletion' => 'nullable|in:0,1',
+            'notify_admin_alerts'  => 'nullable|in:0,1',
             'mail_use_site_color'  => 'nullable|in:0,1',
             'mail_color'           => ['exclude_unless:mail_use_site_color,0', 'required', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'mail_signature'       => 'nullable|string|max:500',

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Schema;
 use Tests\Support\BuildsReleases;
 use Tests\TestCase;
 
-/** Migrations verifiees a la finalisation, et retour arriere avec ou sans la base. */
+/** Migrations verifiees a la finalisation, et retour arriere avec ou sans la base (bouton et commande update:rollback). */
 class UpdateRollbackTest extends TestCase
 {
     use BuildsReleases, RefreshDatabase;
@@ -151,5 +151,58 @@ class UpdateRollbackTest extends TestCase
             ->assertJsonPath('message', 'Fichiers et base de données de la version précédente restaurés.');
 
         $this->assertFalse(Resource::where('name', 'Ajoutée après la mise à jour')->exists());
+    }
+
+    public function test_the_command_rolls_back_without_the_update_screen(): void
+    {
+        $this->updates->install();
+        $this->updates->finalize();
+        Resource::create(['name' => 'Ajoutée après la mise à jour', 'is_active' => true]);
+        $this->app->instance(UpdateManager::class, $this->updates);
+
+        $this->artisan('update:rollback', ['--force' => true])
+            ->expectsOutputToContain('Le site est revenu à la version 1.0.0 (fichiers seulement).')
+            ->assertSuccessful();
+
+        $this->assertSame('ancien', file_get_contents("{$this->siteDir}/app/Old.php"));
+        $this->assertTrue(Resource::where('name', 'Ajoutée après la mise à jour')->exists());
+    }
+
+    public function test_the_command_can_restore_the_database_too(): void
+    {
+        $this->updates->install();
+        $this->updates->finalize();
+        Resource::create(['name' => 'Ajoutée après la mise à jour', 'is_active' => true]);
+        $this->app->instance(UpdateManager::class, $this->updates);
+
+        $this->artisan('update:rollback', ['--base' => true, '--force' => true])
+            ->expectsOutputToContain('tout ce qui a été saisi depuis sera perdu')
+            ->expectsOutputToContain('base de données comprise')
+            ->assertSuccessful();
+
+        $this->assertFalse(Resource::where('name', 'Ajoutée après la mise à jour')->exists());
+    }
+
+    public function test_the_command_asks_before_changing_anything(): void
+    {
+        $this->updates->install();
+        $this->updates->finalize();
+        $this->app->instance(UpdateManager::class, $this->updates);
+
+        $this->artisan('update:rollback')
+            ->expectsConfirmation('Revenir à la version précédente ?', 'no')
+            ->expectsOutputToContain('Rien n\'a été modifié.')
+            ->assertFailed();
+
+        $this->assertSame('nouveau', file_get_contents("{$this->siteDir}/app/Old.php"));
+    }
+
+    public function test_the_command_fails_clearly_without_a_previous_version(): void
+    {
+        $this->app->instance(UpdateManager::class, $this->updates);
+
+        $this->artisan('update:rollback', ['--force' => true])
+            ->expectsOutputToContain('Aucune sauvegarde de fichiers')
+            ->assertFailed();
     }
 }

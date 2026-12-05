@@ -62,6 +62,8 @@ Elle lance chaque minute les tâches de fond :
 
 **Sans cron**, le site rattrape ces tâches à la visite suivante : une sauvegarde due part à la première visite après l'heure prévue, et les webhooks en attente partent après la réponse d'une requête. Ce mode de secours se désactive avec les variables `NOVA_BACKUPS_ON_REQUEST` et `NOVA_WEBHOOKS_ON_REQUEST` (chapitre [[n configuration-serveur]]). Avec cron, les horaires sont respectés à la minute près. Les tâches des extensions (rappels, bilan des statistiques, nettoyages) n'ont pas ce mode de secours : **elles ne tournent qu'avec cron**.
 
+Si la tâche s'arrête après avoir tourné (serveur déplacé, cron effacé), chaque administrateur actif reçoit un e-mail au bout d'une heure, à la visite suivante d'une page (réglage dans **Paramètres > E-mail**).
+
 ## La clé APP_KEY
 
 La valeur `APP_KEY` du fichier `.env` chiffre les sessions, les réglages secrets (mot de passe SMTP, jetons SMS) et les secrets des webhooks.

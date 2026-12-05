@@ -22,7 +22,7 @@ class SchedulerController extends Controller
         }
 
         if (! $added) {
-            return back()->with('warning', 'La tâche planifiée est déjà inscrite dans le cron, mais elle ne tourne pas : vérifiez que le service cron du serveur est démarré.');
+            return back()->with('warning', 'La tâche planifiée est déjà inscrite dans le cron. Rechargez la page dans une minute : si l\'avertissement est toujours là, vérifiez que le service cron du serveur est démarré.');
         }
         ActivityLogger::log('Tâche planifiée mise en place', $cron->line());
 
