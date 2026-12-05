@@ -16,10 +16,11 @@ NovaCreneaux est distribué sous licence MIT (fichier `LICENSE`). Il livre aussi
 | @juggle/resize-observer | 3.4.0 | Juggle Ltd | Apache-2.0 | `public/assets/vendor/admin.js` (dépendance de SimpleBar) | `public/assets/vendor/licenses/juggle-resize-observer.txt` |
 | Alpine.js | 3.15.12 | Caleb Porzio and contributors | MIT | `public/build/assets/app-*.js` | `public/assets/vendor/licenses/alpinejs.txt` |
 | Bootstrap Icons (feuille de style et police) | 1.13.1 | The Bootstrap Authors | MIT | `public/vendor/bootstrap-icons` | `public/vendor/bootstrap-icons/LICENSE` |
-| TinyMCE | 8.11.0 | Ephox Corporation DBA Tiny Technologies, Inc. | GPL-2.0 ou ultérieure | `public/vendor/tinymce` (éditeur de texte de l'administration, utilisé sans modification) | `public/vendor/tinymce/license.md` |
-| DOMPurify (inclus dans TinyMCE) | 3.4.17 | Cure53 and other contributors | Apache-2.0 ou MPL-2.0 | `public/vendor/tinymce/tinymce.min.js` | en-tête de `tinymce.min.js` |
+| TinyMCE | 8.11.1 | Ephox Corporation DBA Tiny Technologies, Inc. | GPL-2.0 ou ultérieure | `public/vendor/tinymce` (éditeur de texte de l'administration, utilisé sans modification) | `public/vendor/tinymce/license.md` |
+| DOMPurify (inclus dans TinyMCE) | 3.5.0 | Cure53 and other contributors | Apache-2.0 ou MPL-2.0 | `public/vendor/tinymce/tinymce.min.js` | en-tête de `tinymce.min.js` |
 | SortableJS | 1.15.6 | All contributors to Sortable | MIT | `public/vendor/sortablejs` | `public/vendor/sortablejs/LICENSE` |
-| Swagger UI | 5.34.0 | SmartBear Software Inc. | Apache-2.0 | `public/vendor/swagger-ui` (documentation de l'API) | `public/vendor/swagger-ui/LICENSE` et `NOTICE` |
+| Swagger UI | 5.36.0 | SmartBear Software Inc. | Apache-2.0 | `public/vendor/swagger-ui` (documentation de l'API) | `public/vendor/swagger-ui/LICENSE` et `NOTICE` |
+| DOMPurify (inclus dans Swagger UI) | 3.4.17 | Cure53 and other contributors | Apache-2.0 ou MPL-2.0 | `public/vendor/swagger-ui/swagger-ui-bundle.js` | `public/vendor/swagger-ui/swagger-ui-bundle.js.LICENSE.txt` |
 
 Les sources de TinyMCE sont publiées par leur auteur : https://github.com/tinymce/tinymce. Le site les livre telles quelles, sans modification, à côté du reste du logiciel : elles restent sous leur propre licence.
 
@@ -51,29 +52,31 @@ Installées par Composer (`composer.lock`). Chaque paquet garde son fichier de l
 | `egulias/email-validator` | 4.0.5 | MIT |
 | `fruitcake/php-cors` | v1.4.0 | MIT |
 | `graham-campbell/result-type` | v1.2.0 | MIT |
-| `guzzlehttp/guzzle` | 8.6.0 | MIT |
+| `guzzlehttp/guzzle` | 8.6.2 | MIT |
 | `guzzlehttp/promises` | 3.2.0 | MIT |
 | `guzzlehttp/psr7` | 3.6.0 | MIT |
 | `guzzlehttp/uri-template` | v2.0.1 | MIT |
-| `laravel/framework` | v13.43.0 | MIT |
-| `laravel/prompts` | v0.3.27 | MIT |
+| `laravel/framework` | v13.45.0 | MIT |
+| `laravel/prompts` | v0.3.28 | MIT |
 | `laravel/sanctum` | v4.3.3 | MIT |
 | `laravel/serializable-closure` | v2.2.0 | MIT |
 | `laravel/tinker` | v3.0.2 | MIT |
-| `league/commonmark` | 2.10.7 | BSD-3-Clause |
+| `league/commonmark` | 2.10.11 | BSD-3-Clause |
 | `league/config` | v1.2.0 | BSD-3-Clause |
 | `league/flysystem` | 3.36.0 | MIT |
 | `league/flysystem-local` | 3.35.3 | MIT |
 | `league/mime-type-detection` | 1.17.0 | MIT |
-| `league/uri` | 7.10.0 | MIT |
-| `league/uri-interfaces` | 7.10.0 | MIT |
+| `league/uri` | 7.10.1 | MIT |
+| `league/uri-interfaces` | 7.10.1 | MIT |
 | `masterminds/html5` | 2.12.0 | MIT |
 | `monolog/monolog` | 3.13.0 | MIT |
-| `nesbot/carbon` | 3.15.1 | MIT |
+| `nesbot/carbon` | 3.15.2 | MIT |
 | `nette/schema` | v1.4.0 | BSD-3-Clause ou GPL-2.0-only ou GPL-3.0-only |
 | `nette/utils` | v4.1.6 | BSD-3-Clause ou GPL-2.0-only ou GPL-3.0-only |
 | `nikic/php-parser` | v5.7.0 | BSD-3-Clause |
 | `nunomaduro/termwind` | v2.4.1 | MIT |
+| `paragonie/pqcrypto_compat` | v0.3.4 | ISC |
+| `paragonie/sodium_compat` | v2.6.1 | ISC |
 | `phpoption/phpoption` | 1.10.0 | Apache-2.0 |
 | `psr/clock` | 1.0.0 | MIT |
 | `psr/container` | 2.0.2 | MIT |
@@ -88,16 +91,16 @@ Installées par Composer (`composer.lock`). Chaque paquet garde son fichier de l
 | `ramsey/uuid` | 4.10.0 | MIT |
 | `sabberworm/php-css-parser` | v9.5.0 | MIT |
 | `symfony/clock` | v7.4.21 | MIT |
-| `symfony/console` | v7.4.23 | MIT |
+| `symfony/console` | v7.4.24 | MIT |
 | `symfony/css-selector` | v7.4.22 | MIT |
 | `symfony/deprecation-contracts` | v3.8.1 | MIT |
 | `symfony/error-handler` | v7.4.22 | MIT |
 | `symfony/event-dispatcher` | v7.4.17 | MIT |
 | `symfony/event-dispatcher-contracts` | v3.8.1 | MIT |
-| `symfony/finder` | v7.4.23 | MIT |
+| `symfony/finder` | v7.4.25 | MIT |
 | `symfony/html-sanitizer` | v7.4.24 | MIT |
-| `symfony/http-foundation` | v7.4.24 | MIT |
-| `symfony/http-kernel` | v7.4.24 | MIT |
+| `symfony/http-foundation` | v7.4.25 | MIT |
+| `symfony/http-kernel` | v7.4.25 | MIT |
 | `symfony/mailer` | v7.4.24 | MIT |
 | `symfony/mime` | v7.4.24 | MIT |
 | `symfony/polyfill-ctype` | v1.37.0 | MIT |
@@ -113,11 +116,11 @@ Installées par Composer (`composer.lock`). Chaque paquet garde son fichier de l
 | `symfony/polyfill-php86` | v1.43.0 | MIT |
 | `symfony/polyfill-time` | v1.42.0 | MIT |
 | `symfony/polyfill-uuid` | v1.43.0 | MIT |
-| `symfony/process` | v7.4.22 | MIT |
+| `symfony/process` | v7.4.24 | MIT |
 | `symfony/routing` | v7.4.24 | MIT |
 | `symfony/service-contracts` | v3.8.1 | MIT |
-| `symfony/string` | v7.4.22 | MIT |
-| `symfony/translation` | v7.4.23 | MIT |
+| `symfony/string` | v7.4.25 | MIT |
+| `symfony/translation` | v7.4.24 | MIT |
 | `symfony/translation-contracts` | v3.8.1 | MIT |
 | `symfony/uid` | v7.4.21 | MIT |
 | `symfony/var-dumper` | v7.4.24 | MIT |

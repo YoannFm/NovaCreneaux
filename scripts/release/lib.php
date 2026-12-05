@@ -4,6 +4,7 @@
  * Utilises par .github/workflows/release.yml et par les tests. Ce dossier n'est pas livre dans l'archive.
  */
 
+// Sans vendor : le workflow du catalogue des extensions utilise ces fonctions sans installer les dependances du site
 require_once __DIR__ . '/../../app/Services/Update/PathPolicy.php';
 
 use App\Services\Update\PathPolicy;

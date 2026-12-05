@@ -11,7 +11,7 @@ class ReleaseClient {
 
     /**
      * @return array{release: ?array, error: ?string, checked_at: string}
-     * release : version, tag, changelog, published_at, zip {name, url, size}, signature {name, url}
+     * release : version, tag, changelog, published_at, zip {name, url, size}, signature {name, url}, signature_mldsa {name, url} ou null
      */
     public function check(bool $force = false): array {
         if ($force) {
@@ -86,6 +86,8 @@ class ReleaseClient {
         if (!$zip || !$signature) {
             throw new UpdateException("La release {$tag} ne contient pas l'archive signée attendue (novacreneaux-{$version}.zip et .zip.sig).");
         }
+        // Seconde signature (MlDsaSignature) : UpdateManager ne l'exige que si sa cle publique est configuree
+        $postQuantum = $find("novacreneaux-{$version}.zip" . MlDsaSignature::EXTENSION);
 
         return [
             'version' => $version,
@@ -94,6 +96,7 @@ class ReleaseClient {
             'published_at' => $data['published_at'] ?? null,
             'zip' => ['name' => $zip['name'], 'url' => $zip['browser_download_url'], 'size' => (int) ($zip['size'] ?? 0)],
             'signature' => ['name' => $signature['name'], 'url' => $signature['browser_download_url']],
+            'signature_mldsa' => $postQuantum ? ['name' => $postQuantum['name'], 'url' => $postQuantum['browser_download_url']] : null,
         ];
     }
 }

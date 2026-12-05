@@ -1,0 +1,183 @@
+{
+    "description": "Bibliotheques livrees avec le site en dehors des paquets PHP (ceux-ci sont dans composer.lock). La version de chacune est prouvee par package-lock.json (bibliotheque compilee dans le site) ou par un texte du fichier livre ({version} = la version) : tests/Unit/ThirdPartyInventoryTest. Inventaire complet et failles connues : php scripts/audit-composants.php (aussi le workflow audit.yml, a chaque envoi et chaque lundi). Une faille acceptee porte sa raison (accepted).",
+    "components": [
+        {
+            "id": "adminkit",
+            "name": "AdminKit (sources SCSS du theme)",
+            "version": "3.5.0",
+            "npm": "@adminkit/core",
+            "location": "resources/admin-theme/adminkit, compile dans public/assets/vendor/admin.css",
+            "note": "Feuilles de style seulement (aucun code execute dans le navigateur). Les sources recopiees ne portent pas leur numero de version : il est note a la copie."
+        },
+        {
+            "id": "bootstrap",
+            "name": "Bootstrap",
+            "version": "5.3.8",
+            "npm": "bootstrap",
+            "location": "public/assets/vendor/admin.js et admin.css (compile)",
+            "proof": {
+                "lock": "node_modules/bootstrap"
+            }
+        },
+        {
+            "id": "popper",
+            "name": "Popper",
+            "version": "2.11.8",
+            "npm": "@popperjs/core",
+            "location": "public/assets/vendor/admin.js (compile)",
+            "proof": {
+                "lock": "node_modules/@popperjs/core"
+            }
+        },
+        {
+            "id": "simplebar",
+            "name": "SimpleBar",
+            "version": "5.3.9",
+            "npm": "simplebar",
+            "location": "public/assets/vendor/admin.js (compile)",
+            "proof": {
+                "lock": "node_modules/simplebar"
+            }
+        },
+        {
+            "id": "core-js",
+            "name": "core-js (dependance de SimpleBar)",
+            "version": "3.51.0",
+            "npm": "core-js",
+            "location": "public/assets/vendor/admin.js (compile)",
+            "proof": {
+                "lock": "node_modules/core-js"
+            }
+        },
+        {
+            "id": "lodash-debounce",
+            "name": "lodash.debounce (dependance de SimpleBar)",
+            "version": "4.0.8",
+            "npm": "lodash.debounce",
+            "location": "public/assets/vendor/admin.js (compile)",
+            "proof": {
+                "lock": "node_modules/lodash.debounce"
+            }
+        },
+        {
+            "id": "lodash-memoize",
+            "name": "lodash.memoize (dependance de SimpleBar)",
+            "version": "4.1.2",
+            "npm": "lodash.memoize",
+            "location": "public/assets/vendor/admin.js (compile)",
+            "proof": {
+                "lock": "node_modules/lodash.memoize"
+            }
+        },
+        {
+            "id": "lodash-throttle",
+            "name": "lodash.throttle (dependance de SimpleBar)",
+            "version": "4.1.1",
+            "npm": "lodash.throttle",
+            "location": "public/assets/vendor/admin.js (compile)",
+            "proof": {
+                "lock": "node_modules/lodash.throttle"
+            }
+        },
+        {
+            "id": "can-use-dom",
+            "name": "can-use-dom (dependance de SimpleBar)",
+            "version": "0.1.0",
+            "npm": "can-use-dom",
+            "location": "public/assets/vendor/admin.js (compile)",
+            "proof": {
+                "lock": "node_modules/can-use-dom"
+            }
+        },
+        {
+            "id": "resize-observer",
+            "name": "@juggle/resize-observer (dependance de SimpleBar)",
+            "version": "3.4.0",
+            "npm": "@juggle/resize-observer",
+            "location": "public/assets/vendor/admin.js (compile)",
+            "proof": {
+                "lock": "node_modules/@juggle/resize-observer"
+            }
+        },
+        {
+            "id": "alpinejs",
+            "name": "Alpine.js",
+            "version": "3.15.12",
+            "npm": "alpinejs",
+            "location": "public/build/assets/app-*.js (compile)",
+            "proof": {
+                "lock": "node_modules/alpinejs"
+            }
+        },
+        {
+            "id": "bootstrap-icons",
+            "name": "Bootstrap Icons (feuille de style et police)",
+            "version": "1.13.1",
+            "npm": "bootstrap-icons",
+            "location": "public/vendor/bootstrap-icons/bootstrap-icons.min.css",
+            "proof": {
+                "file": "public/vendor/bootstrap-icons/bootstrap-icons.min.css",
+                "text": "Bootstrap Icons v{version}"
+            }
+        },
+        {
+            "id": "tinymce",
+            "name": "TinyMCE (editeur de texte de l'administration)",
+            "version": "8.11.1",
+            "npm": "tinymce",
+            "location": "public/vendor/tinymce/tinymce.min.js",
+            "proof": {
+                "file": "public/vendor/tinymce/tinymce.min.js",
+                "text": "TinyMCE version {version}"
+            }
+        },
+        {
+            "id": "dompurify-tinymce",
+            "name": "DOMPurify (inclus dans TinyMCE)",
+            "version": "3.5.0",
+            "npm": "dompurify",
+            "location": "public/vendor/tinymce/tinymce.min.js",
+            "proof": {
+                "file": "public/vendor/tinymce/tinymce.min.js",
+                "text": "DOMPurify {version}"
+            }
+        },
+        {
+            "id": "sortablejs",
+            "name": "SortableJS (editeur des modeles, ordre des roles)",
+            "version": "1.15.6",
+            "npm": "sortablejs",
+            "location": "public/vendor/sortablejs/Sortable.min.js",
+            "proof": {
+                "file": "public/vendor/sortablejs/Sortable.min.js",
+                "text": "Sortable {version}"
+            }
+        },
+        {
+            "id": "swagger-ui",
+            "name": "Swagger UI (documentation de l'API)",
+            "version": "5.36.0",
+            "npm": "swagger-ui-dist",
+            "location": "public/vendor/swagger-ui/VERSION.txt",
+            "proof": {
+                "file": "public/vendor/swagger-ui/VERSION.txt",
+                "text": "swagger-ui-dist {version}"
+            }
+        },
+        {
+            "id": "dompurify-swagger-ui",
+            "name": "DOMPurify (inclus dans Swagger UI)",
+            "version": "3.4.17",
+            "npm": "dompurify",
+            "location": "public/vendor/swagger-ui/swagger-ui-bundle.js.LICENSE.txt",
+            "proof": {
+                "file": "public/vendor/swagger-ui/swagger-ui-bundle.js.LICENSE.txt",
+                "text": "DOMPurify {version}"
+            },
+            "accepted": {
+                "GHSA-qm7q-q8h9-jg8q": "Ne joue qu'avec l'option SAFE_FOR_TEMPLATES de DOMPurify, que Swagger UI n'active pas ; la page n'affiche que la description de l'API du site. Aucune version de Swagger UI ne la corrige encore (5.36.0 livre DOMPurify 3.4.17).",
+                "GHSA-hrxw-jjj6-2g2j": "Meme cause : option SAFE_FOR_TEMPLATES, non activee par Swagger UI."
+            }
+        }
+    ]
+}

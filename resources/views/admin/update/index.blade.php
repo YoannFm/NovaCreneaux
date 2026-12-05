@@ -85,7 +85,8 @@
             <div class="alert alert-danger">
                 <i class="bi bi-shield-exclamation me-1"></i>
                 <strong>Mises à jour désactivées.</strong> La clé publique de signature n'est pas configurée
-                (<code>update_public_key</code> dans <code>config/nova.php</code>) ou l'extension PHP <code>sodium</code> est absente.
+                (<code>update_public_key</code> dans <code>config/nova.php</code>), la clé <code>update_public_key_mldsa</code>
+                est mal recopiée, ou l'extension PHP <code>sodium</code> est absente.
                 Sans elle, le site ne peut pas vérifier qu'une archive vient bien de vous.
             </div>
         @endunless

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Update;
 
+use App\Services\Update\MlDsaSignature;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\Process\Process;
 use Tests\Support\BuildsReleases;
@@ -77,8 +78,10 @@ class ReleaseEndToEndTest extends TestCase
     public function test_the_release_scripts_run_in_a_plain_php_process_with_the_real_config_file(): void
     {
         // Reproduit le workflow : build, sign et verify en PHP seul (sans Laravel), avec les vrais scripts,
-        // le vrai PathPolicy et le vrai config/nova.php (qui utilise env() et storage_path()).
+        // le vrai PathPolicy et le vrai config/nova.php (qui utilise env() et storage_path()), cles ML-DSA comprises.
+        // Les dependances (bibliotheque ML-DSA) viennent du vendor du site, comme apres composer install dans le workflow.
         $real = require base_path('config/nova.php');
+        $postQuantum = MlDsaSignature::keypair();
         $project = "{$this->workDir}/project";
         foreach (['scripts/release', 'app/Services/Update', 'config'] as $dir) {
             mkdir("{$project}/{$dir}", 0755, true);
@@ -87,20 +90,43 @@ class ReleaseEndToEndTest extends TestCase
             copy($script, "{$project}/scripts/release/" . basename($script));
         }
         copy(base_path('app/Services/Update/PathPolicy.php'), "{$project}/app/Services/Update/PathPolicy.php");
+        mkdir("{$project}/vendor");
+        file_put_contents("{$project}/vendor/autoload.php", '<?php return require ' . var_export(base_path('vendor/autoload.php'), true) . ';');
         file_put_contents("{$project}/composer.json", '{"require": {"php": "^8.3"}}');
-        file_put_contents("{$project}/config/nova.php", str_replace($real['update_public_key'], $this->publicKey, file_get_contents(base_path('config/nova.php'))));
+        file_put_contents("{$project}/config/nova.php", strtr(file_get_contents(base_path('config/nova.php')), [
+            "'update_public_key' => '{$real['update_public_key']}'" => "'update_public_key' => '{$this->publicKey}'",
+            "'update_public_key_mldsa' => '{$real['update_public_key_mldsa']}'" => "'update_public_key_mldsa' => '{$postQuantum['public']}'",
+        ]));
         $zip = "dist/novacreneaux-{$real['version']}.zip";
 
         $build = $this->runInProject($project, ['scripts/release/build.php', "--version={$real['version']}", '--output=dist']);
         $unsigned = $this->runInProject($project, ['scripts/release/verify.php', $zip]);
-        $sign = $this->runInProject($project, ['scripts/release/sign.php', $zip], ['UPDATE_SIGNING_KEY' => $this->secretKey]);
+        $withoutPostQuantum = $this->runInProject($project, ['scripts/release/sign.php', $zip], ['UPDATE_SIGNING_KEY' => $this->secretKey]);
+        $sign = $this->runInProject($project, ['scripts/release/sign.php', $zip], ['UPDATE_SIGNING_KEY' => $this->secretKey, 'UPDATE_SIGNING_KEY_MLDSA' => $postQuantum['secret']]);
         $verify = $this->runInProject($project, ['scripts/release/verify.php', $zip]);
 
         $this->assertSame(0, $build->getExitCode(), $build->getErrorOutput() . $build->getOutput());
         $this->assertNotSame(0, $unsigned->getExitCode(), 'Une archive non signee ne doit pas etre validee.');
+        $this->assertNotSame(0, $withoutPostQuantum->getExitCode(), 'Cle ML-DSA dans la config : son secret est obligatoire.');
+        $this->assertStringContainsString('UPDATE_SIGNING_KEY_MLDSA', $withoutPostQuantum->getErrorOutput());
         $this->assertSame(0, $sign->getExitCode(), $sign->getErrorOutput() . $sign->getOutput());
         $this->assertSame(0, $verify->getExitCode(), $verify->getErrorOutput() . $verify->getOutput());
-        $this->assertStringContainsString('Signature valide', $verify->getOutput());
+        $this->assertStringContainsString('Signatures ed25519 et ML-DSA valides', $verify->getOutput());
+        $this->assertTrue(MlDsaSignature::verify("{$project}/{$zip}", file_get_contents("{$project}/{$zip}.mldsa.sig"), $postQuantum['public']));
+    }
+
+    public function test_the_extension_catalog_scripts_run_without_the_dependencies_of_the_site(): void
+    {
+        // Le workflow du catalogue des extensions lance scripts/plugins/*.php du site sans composer install
+        $project = "{$this->workDir}/without-vendor";
+        foreach (['scripts/release/lib.php', 'scripts/plugins/lib.php', 'app/Services/Update/PathPolicy.php', 'app/Plugins/Manifest.php'] as $file) {
+            @mkdir(dirname("{$project}/{$file}"), 0755, true);
+            copy(base_path($file), "{$project}/{$file}");
+        }
+
+        $process = $this->runInProject($project, ['-r', 'require "scripts/plugins/lib.php"; echo function_exists("release_sign") ? "ok" : "absent";']);
+
+        $this->assertSame('ok', $process->getOutput(), $process->getErrorOutput());
     }
 
     private function runInProject(string $project, array $arguments, array $environment = []): Process

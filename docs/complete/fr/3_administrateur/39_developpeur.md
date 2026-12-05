@@ -84,7 +84,7 @@ Les fichiers de `tests/Support` (`BuildsPlugins`, `BuildsReleases`, `CreatesStaf
 **Procédure avant toute publication**
 
 1. `composer test` : tous les tests passent.
-2. `composer audit` : aucune vulnérabilité connue dans les dépendances.
+2. `php scripts/audit-composants.php` : aucune faille connue dans les paquets PHP ni dans les bibliothèques du navigateur (`--liste` affiche tout l'inventaire). Une bibliothèque ajoutée ou mise à jour a sa ligne dans `third-party.json` et dans `THIRD-PARTY-NOTICES.md` (un test le vérifie).
 3. Si la version touche au thème, aux styles ou aux gabarits : le test visuel.
 4. Vérification manuelle des parcours principaux sur une copie du site : réserver, annuler, réserver pour un élève, exporter le planning, mettre à jour depuis la version précédente.
 
@@ -94,7 +94,8 @@ Deux processus GitHub Actions sont définis dans `.github/workflows` :
 
 | Fichier | Déclenchement | Travail |
 |---|---|---|
-| `laravel.yml` | Envoi sur `main` et demande de fusion vers `main` | `composer audit`, puis toute la suite de tests sur SQLite, et une seconde fois sur MySQL 8.4. |
+| `laravel.yml` | Envoi sur `main` et demande de fusion vers `main` | Toute la suite de tests sur SQLite, et une seconde fois sur MySQL 8.4. |
+| `audit.yml` | Envoi sur `main`, demande de fusion, et chaque lundi | Failles connues des paquets PHP (`composer.lock`) et des bibliothèques du navigateur (`third-party.json`) : `php scripts/audit-composants.php`. |
 | `release.yml` | Étiquette `v*` sur le dépôt public | Construction, signature et publication d'une version, avec la documentation en PDF. |
 
 MySQL est plus strict que SQLite (types comparés, ordre des clés d'une colonne JSON, noms de tables) : un test qui ne passe que sur SQLite est signalé par le second passage.
@@ -107,12 +108,14 @@ MySQL est plus strict que SQLite (types comparés, ordre des clés d'une colonne
    - installe les dépendances de production ;
    - liste les fichiers supprimés depuis l'étiquette précédente, pour que la mise à jour les retire aussi des sites ;
    - construit l'archive avec `scripts/release/build.php`. Elle ne contient que les fichiers que l'outil de mise à jour accepte d'installer ;
-   - la signe avec `scripts/release/sign.php` et la clé secrète `UPDATE_SIGNING_KEY` des secrets GitHub ;
-   - vérifie la signature avec la clé publique de `config/nova.php` (`scripts/release/verify.php`), ce qui empêche de publier avec une mauvaise clé ;
+   - la signe avec `scripts/release/sign.php` et la clé secrète `UPDATE_SIGNING_KEY` des secrets GitHub (ed25519), plus la clé `UPDATE_SIGNING_KEY_MLDSA` (ML-DSA) dès que `config/nova.php` a une clé `update_public_key_mldsa` ;
+   - vérifie les signatures avec les clés publiques de `config/nova.php` (`scripts/release/verify.php`), ce qui empêche de publier avec une mauvaise clé ;
    - reconstruit cette documentation (édition générique, voir plus bas) ;
-   - publie `novacreneaux-X.Y.Z.zip`, sa signature `.sig` et `NovaCreneaux-documentation.pdf` sur la page Releases. Le bouton **Documentation** de l'administration ouvre ce PDF, celui de la version installée. Le titre et le texte de la release sont ceux du commit de la version (`Version X.Y.Z : <titre>`, puis le texte), suivis d'un lien vers la comparaison avec la version précédente. Le site ne télécharge que l'archive et sa signature.
+   - publie `novacreneaux-X.Y.Z.zip`, sa signature `.sig` (et `.mldsa.sig`) et `NovaCreneaux-documentation.pdf` sur la page Releases. Le bouton **Documentation** de l'administration ouvre ce PDF, celui de la version installée. Le titre et le texte de la release sont ceux du commit de la version (`Version X.Y.Z : <titre>`, puis le texte), suivis d'un lien vers la comparaison avec la version précédente. Le site ne télécharge que l'archive et ses signatures.
 
 **Clés de signature.** `php scripts/release/keys.php` crée une paire de clés ed25519, une seule fois. La clé publique va dans `config/nova.php`, la clé secrète dans les secrets GitHub, et nulle part ailleurs. Les extensions ont leur propre paire, distincte.
+
+**Seconde signature (ML-DSA).** Les archives du site portent aussi une signature ML-DSA-65 (norme FIPS 204), qui résisterait à un ordinateur quantique capable de casser ed25519. `php scripts/release/keys.php --mldsa` crée sa paire : clé publique dans `config/nova.php` (`update_public_key_mldsa`), clé secrète dans le secret GitHub `UPDATE_SIGNING_KEY_MLDSA`. Un site qui a cette clé n'installe une archive que si ses **deux** signatures sont valides : la bibliothèque ML-DSA, récente, ne remplace pas ed25519, elle s'y ajoute. Clé vide : signature ed25519 seule, comme avant. La signature porte sur l'empreinte SHA-512 de l'archive, avec un contexte propre aux mises à jour (`App\Services\Update\MlDsaSignature`).
 
 ## Ajouter une fonction : points d'entrée
 

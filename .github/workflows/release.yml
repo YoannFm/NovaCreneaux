@@ -37,10 +37,12 @@ jobs:
       - name: Construire l'archive
         run: php scripts/release/build.php --version="$VERSION" --output=dist --deleted-file=deleted.txt
       - name: Signer l'archive
+        # ed25519, plus ML-DSA des que config/nova.php a la cle 'update_public_key_mldsa' (secret alors obligatoire)
         env:
           UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          UPDATE_SIGNING_KEY_MLDSA: ${{ secrets.UPDATE_SIGNING_KEY_MLDSA }}
         run: php scripts/release/sign.php "dist/novacreneaux-$VERSION.zip"
-      - name: Verifier la signature avec la cle publique du depot
+      - name: Verifier les signatures avec les cles publiques du depot
         run: php scripts/release/verify.php "dist/novacreneaux-$VERSION.zip"
       - name: Documentation en PDF
         # Edition generale seulement (les editions locales ne sont pas dans ce depot). Polices : vendor/dompdf.
@@ -63,6 +65,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "dist/novacreneaux-$VERSION.zip" "dist/novacreneaux-$VERSION.zip.sig" \
-            dist/NovaCreneaux-documentation.pdf \
-            --title "$TITLE" --notes-file notes.md
+          files=("dist/novacreneaux-$VERSION.zip" "dist/novacreneaux-$VERSION.zip.sig" dist/NovaCreneaux-documentation.pdf)
+          if [ -f "dist/novacreneaux-$VERSION.zip.mldsa.sig" ]; then files+=("dist/novacreneaux-$VERSION.zip.mldsa.sig"); fi
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "$TITLE" --notes-file notes.md

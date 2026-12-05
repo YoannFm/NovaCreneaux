@@ -12,6 +12,7 @@
         "laravel/framework": "^13.8",
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^3.0",
+        "paragonie/pqcrypto_compat": "^0.3.4",
         "symfony/html-sanitizer": "^7.4"
     },
     "require-dev": {

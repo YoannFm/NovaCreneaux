@@ -4,6 +4,7 @@ namespace Tests\Feature\Update;
 
 use App\Models\ActivityLog;
 use App\Models\Setting;
+use App\Services\Update\MlDsaSignature;
 use App\Services\Update\UpdateException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -117,6 +118,81 @@ class UpdateManagerTest extends TestCase
         $this->expectException(UpdateException::class);
         $this->expectExceptionMessage('signature de l\'archive est invalide');
         $this->manager()->download();
+    }
+
+    // ---- seconde signature (ML-DSA) ---------------------------------------------------------------
+
+    /** Release 1.1.0 avec les deux signatures ; $postQuantumSecret : autre cle ML-DSA, false : sans seconde signature. */
+    private function publishDoublySigned(string|false|null $postQuantumSecret = null): void
+    {
+        [$zip, $signature] = $this->buildZip(['app/Old.php' => 'nouveau']);
+        $postQuantum = $postQuantumSecret === false ? null : $this->postQuantumSignature($zip, $postQuantumSecret);
+        $this->fakeGithub($zip, $signature, postQuantumSignature: $postQuantum);
+    }
+
+    public function test_both_signatures_are_required_once_the_post_quantum_key_is_configured(): void
+    {
+        $this->requirePostQuantumSignature();
+        $this->publishDoublySigned();
+
+        $manager = $this->manager();
+        $this->assertSame('1.1.0', $manager->download()['version']);
+        $this->assertFileExists("{$this->storageDir}/updates/novacreneaux-1.1.0.zip.mldsa.sig");
+        $this->assertTrue($manager->status()['downloaded']);
+
+        $manager->install();
+        $manager->finalize();
+
+        $this->assertSame('nouveau', file_get_contents("{$this->siteDir}/app/Old.php"));
+        $this->assertFileDoesNotExist("{$this->storageDir}/updates/novacreneaux-1.1.0.zip.mldsa.sig");
+    }
+
+    public function test_a_release_without_the_post_quantum_signature_is_refused(): void
+    {
+        $this->requirePostQuantumSignature();
+        $this->publishDoublySigned(false);
+
+        $this->expectException(UpdateException::class);
+        $this->expectExceptionMessage('ne contient pas la signature ML-DSA');
+        $this->manager()->download();
+    }
+
+    public function test_a_post_quantum_signature_made_with_another_key_is_refused_and_deleted(): void
+    {
+        $this->requirePostQuantumSignature();
+        $this->publishDoublySigned(MlDsaSignature::keypair()['secret']);
+
+        try {
+            $this->manager()->download();
+            $this->fail('Archive acceptee');
+        } catch (UpdateException $e) {
+            $this->assertStringContainsString('signature ML-DSA de l\'archive est invalide', $e->getMessage());
+        }
+
+        foreach (['', '.sig', '.mldsa.sig'] as $suffix) {
+            $this->assertFileDoesNotExist("{$this->storageDir}/updates/novacreneaux-1.1.0.zip{$suffix}");
+        }
+    }
+
+    public function test_a_malformed_post_quantum_key_disables_updates(): void
+    {
+        config(['nova.update_public_key_mldsa' => 'cle mal collee']);
+        $this->publishDoublySigned(false);
+
+        $this->assertFalse($this->manager()->status()['signing_configured']);
+        $this->expectException(UpdateException::class);
+        $this->expectExceptionMessage('clé de signature');
+        $this->manager()->download();
+    }
+
+    public function test_without_a_post_quantum_key_its_signature_is_not_needed(): void
+    {
+        // Sites jusqu'a l'ajout de la cle : la release peut avoir la seconde signature, ils l'ignorent
+        config(['nova.update_public_key_mldsa' => '']);
+        $this->publishDoublySigned(MlDsaSignature::keypair()['secret']);
+
+        $this->assertSame('1.1.0', $this->manager()->download()['version']);
+        $this->assertFileDoesNotExist("{$this->storageDir}/updates/novacreneaux-1.1.0.zip.mldsa.sig");
     }
 
     public function test_an_incomplete_download_is_refused(): void

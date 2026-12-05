@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Http;
 class UpdateManager {
     private const MAX_ZIP_BYTES = 200 * 1024 * 1024;
     private const KEPT_BACKUPS = 2;
+    private const MAX_SIGNATURE_CHARS = 8192;
 
     public function __construct(
         private ReleaseClient $client,
@@ -35,8 +36,10 @@ class UpdateManager {
         return config('nova.version');
     }
 
+    /** Cle ed25519 valide, et cle ML-DSA valide si elle est renseignee (une cle mal collee bloque les mises a jour). */
     public function signingConfigured(): bool {
-        return $this->signature->isConfigured(config('nova.update_public_key'));
+        return $this->signature->isConfigured(config('nova.update_public_key'))
+            && (!$this->requiresPostQuantum() || MlDsaSignature::isPublicKey($this->postQuantumKey()));
     }
 
     /** Version plus recente connue d'apres le dernier controle (recherche horaire ou page Mise a jour), sans requete reseau. */
@@ -57,7 +60,7 @@ class UpdateManager {
             'has_update' => $hasUpdate,
             'error' => $check['error'],
             'checked_at' => $check['checked_at'],
-            'downloaded' => $hasUpdate && is_file($this->zipPath($release['version'])) && is_file($this->zipPath($release['version']) . '.sig'),
+            'downloaded' => $hasUpdate && $this->isDownloaded($this->zipPath($release['version'])),
             'pending' => $this->pending(),
             'backup' => $this->latestBackup(),
             'database_backup' => $this->rollbackDatabaseBackup(),
@@ -149,8 +152,7 @@ class UpdateManager {
 
         $this->restoreMaintenance($pending);
         @unlink($this->pendingPath());
-        @unlink($this->zipPath($pending['to']));
-        @unlink($this->zipPath($pending['to']) . '.sig');
+        $this->forgetArchive($this->zipPath($pending['to']));
         Cache::forget('update_check');
         ActivityLogger::log('Mise à jour installée', "v{$pending['from']} vers v{$pending['to']}");
 
@@ -252,12 +254,16 @@ class UpdateManager {
         if ($release['zip']['size'] <= 0 || $release['zip']['size'] > self::MAX_ZIP_BYTES) {
             throw new UpdateException("Taille d'archive refusée.");
         }
+        if ($this->requiresPostQuantum() && $release['signature_mldsa'] === null) {
+            throw new UpdateException("La release ne contient pas la signature ML-DSA de l'archive (novacreneaux-{$release['version']}.zip" . MlDsaSignature::EXTENSION . ') : mise à jour refusée.');
+        }
         @mkdir(dirname($zip), 0755, true);
 
         $part = $zip . '.part';
         try {
             Http::connectTimeout(5)->timeout(180)->withOptions(['sink' => $part])->get($release['zip']['url'])->throw();
-            $signature = Http::connectTimeout(5)->timeout(20)->get($release['signature']['url'])->throw()->body();
+            $signature = $this->fetchSignature($release['signature']['url']);
+            $postQuantum = $this->requiresPostQuantum() ? $this->fetchSignature($release['signature_mldsa']['url']) : null;
         } catch (\Throwable $e) {
             @unlink($part);
             throw new UpdateException('Téléchargement impossible : ' . $e->getMessage());
@@ -268,12 +274,36 @@ class UpdateManager {
             throw new UpdateException("L'archive téléchargée est incomplète.");
         }
         rename($part, $zip);
-        file_put_contents($zip . '.sig', mb_substr($signature, 0, 1024));
+        file_put_contents($zip . '.sig', $signature);
+        if ($postQuantum !== null) {
+            file_put_contents($zip . MlDsaSignature::EXTENSION, $postQuantum);
+        }
+    }
+
+    /** Fichier de signature (base64, quelques Ko) : tronque, il ne peut pas remplir le disque. */
+    private function fetchSignature(string $url): string {
+        return mb_substr(Http::connectTimeout(5)->timeout(20)->get($url)->throw()->body(), 0, self::MAX_SIGNATURE_CHARS);
+    }
+
+    private function isDownloaded(string $zip): bool {
+        return is_file($zip) && is_file($zip . '.sig') && (!$this->requiresPostQuantum() || is_file($zip . MlDsaSignature::EXTENSION));
+    }
+
+    /** Une cle ML-DSA renseignee dans config/nova.php rend sa signature obligatoire, en plus de la signature ed25519. */
+    private function requiresPostQuantum(): bool {
+        return $this->postQuantumKey() !== '';
+    }
+
+    private function postQuantumKey(): string {
+        return trim((string) config('nova.update_public_key_mldsa'));
     }
 
     /** Verifie la signature, puis que l'archive annonce bien la version attendue, plus recente, compatible avec ce PHP. */
     private function verifiedManifest(string $zip, string $expectedVersion): array {
         $this->signature->verify($zip, (string) @file_get_contents($zip . '.sig'), config('nova.update_public_key'));
+        if ($this->requiresPostQuantum()) {
+            $this->signature->verifyPostQuantum($zip, (string) @file_get_contents($zip . MlDsaSignature::EXTENSION), $this->postQuantumKey());
+        }
         $manifest = $this->installer->manifest($zip);
 
         if (($manifest['version'] ?? null) !== $expectedVersion) {
@@ -399,10 +429,11 @@ class UpdateManager {
         }
     }
 
-    /** Archive refusee : on l'efface avec sa signature, la page propose alors de la telecharger de nouveau. */
+    /** Archive installee ou refusee : on l'efface avec ses signatures (refusee, la page propose de la telecharger de nouveau). */
     private function forgetArchive(string $zip): void {
         @unlink($zip);
         @unlink($zip . '.sig');
+        @unlink($zip . MlDsaSignature::EXTENSION);
     }
 
     private function zipPath(string $version): string {

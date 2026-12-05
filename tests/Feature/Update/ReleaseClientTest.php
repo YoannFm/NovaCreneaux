@@ -43,8 +43,20 @@ class ReleaseClientTest extends TestCase
         $this->assertSame('Corrections et nouveautes', $result['release']['changelog']);
         $this->assertSame(1234, $result['release']['zip']['size']);
         $this->assertSame(self::BASE . 'novacreneaux-1.2.0.zip.sig', $result['release']['signature']['url']);
+        $this->assertNull($result['release']['signature_mldsa'], 'Release signee en ed25519 seulement');
         Http::assertSent(fn ($request) => $request->url() === 'https://api.github.com/repos/Owner/Repo/releases/latest'
             && $request->header('User-Agent')[0] === 'NovaCreneaux-updater');
+    }
+
+    public function test_the_post_quantum_signature_is_read_only_from_the_files_of_the_release(): void
+    {
+        $asset = ['name' => 'novacreneaux-1.2.0.zip.mldsa.sig', 'size' => 4412];
+        Http::fake(['api.github.com/*' => Http::sequence()
+            ->push($this->api(['assets' => [2 => $asset + ['browser_download_url' => self::BASE . 'novacreneaux-1.2.0.zip.mldsa.sig']]]))
+            ->push($this->api(['assets' => [2 => $asset + ['browser_download_url' => 'https://exemple.fr/novacreneaux-1.2.0.zip.mldsa.sig']]]))]);
+
+        $this->assertSame(self::BASE . 'novacreneaux-1.2.0.zip.mldsa.sig', app(ReleaseClient::class)->check(true)['release']['signature_mldsa']['url']);
+        $this->assertNull(app(ReleaseClient::class)->check(true)['release']['signature_mldsa']);
     }
 
     public function test_nothing_but_the_request_is_sent_to_github(): void

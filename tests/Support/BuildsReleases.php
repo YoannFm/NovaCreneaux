@@ -7,6 +7,7 @@ use App\Services\Backup\DatabaseDumper;
 use App\Services\Backup\DatabaseRestorer;
 use App\Services\SettingService;
 use App\Services\Update\FileInstaller;
+use App\Services\Update\MlDsaSignature;
 use App\Services\Update\ReleaseClient;
 use App\Services\Update\SignatureVerifier;
 use App\Services\Update\UpdateManager;
@@ -22,6 +23,7 @@ trait BuildsReleases
     protected string $storageDir;
     protected string $publicKey;
     protected string $secretKey;
+    protected string $postQuantumSecretKey;
 
     protected function setUpRelease(): void
     {
@@ -40,7 +42,21 @@ trait BuildsReleases
         $pair = sodium_crypto_sign_keypair();
         $this->publicKey = base64_encode(sodium_crypto_sign_publickey($pair));
         $this->secretKey = base64_encode(sodium_crypto_sign_secretkey($pair));
-        config(['nova.version' => '1.0.0', 'nova.repo' => 'Owner/Repo', 'nova.update_public_key' => $this->publicKey]);
+        // Signature ed25519 seule par defaut ; requirePostQuantumSignature() exige aussi la seconde
+        config(['nova.version' => '1.0.0', 'nova.repo' => 'Owner/Repo', 'nova.update_public_key' => $this->publicKey, 'nova.update_public_key_mldsa' => '']);
+    }
+
+    /** Exige la seconde signature (ML-DSA), comme un site dont config/nova.php a la cle 'update_public_key_mldsa'. */
+    protected function requirePostQuantumSignature(): void
+    {
+        $pair = MlDsaSignature::keypair();
+        $this->postQuantumSecretKey = $pair['secret'];
+        config(['nova.update_public_key_mldsa' => $pair['public']]);
+    }
+
+    protected function postQuantumSignature(string $zip, ?string $secretKey = null): string
+    {
+        return MlDsaSignature::sign($zip, $secretKey ?? $this->postQuantumSecretKey);
     }
 
     protected function tearDownRelease(): void
@@ -88,8 +104,11 @@ trait BuildsReleases
         return [$path, $signature];
     }
 
-    /** Fait repondre GitHub avec une release dont l'archive est $zip. $apiOverrides modifie la reponse de l'API. */
-    protected function fakeGithub(string $zip, string $signature, string $version = '1.1.0', array $apiOverrides = [], ?string $downloadedBody = null): void
+    /**
+     * Fait repondre GitHub avec une release dont l'archive est $zip. $apiOverrides modifie la reponse de l'API.
+     * $postQuantumSignature : ajoute la seconde signature (fichier .zip.mldsa.sig) a la release.
+     */
+    protected function fakeGithub(string $zip, string $signature, string $version = '1.1.0', array $apiOverrides = [], ?string $downloadedBody = null, ?string $postQuantumSignature = null): void
     {
         $base = "https://github.com/Owner/Repo/releases/download/v{$version}/";
         $api = array_replace_recursive([
@@ -101,11 +120,16 @@ trait BuildsReleases
                 ['name' => "novacreneaux-{$version}.zip.sig", 'size' => strlen($signature), 'browser_download_url' => $base . "novacreneaux-{$version}.zip.sig"],
             ],
         ], $apiOverrides);
+        $postQuantumUrl = "{$base}novacreneaux-{$version}.zip" . MlDsaSignature::EXTENSION;
+        if ($postQuantumSignature !== null) {
+            $api['assets'][] = ['name' => basename($postQuantumUrl), 'size' => strlen($postQuantumSignature), 'browser_download_url' => $postQuantumUrl];
+        }
 
-        Http::fake([
+        Http::fake(array_filter([
             'api.github.com/*' => Http::response($api, 200),
             "{$base}novacreneaux-{$version}.zip" => Http::response($downloadedBody ?? file_get_contents($zip), 200),
             "{$base}novacreneaux-{$version}.zip.sig" => Http::response($signature, 200),
-        ]);
+            $postQuantumUrl => $postQuantumSignature !== null ? Http::response($postQuantumSignature, 200) : null,
+        ]));
     }
 }
