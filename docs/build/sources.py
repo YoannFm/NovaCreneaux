@@ -45,7 +45,7 @@ SECTIONS = {
     'auth': ('Paramètres > Authentification', ['registration_open', 'registration_terms', 'allowed_email_domain', 'allow_name_change',
                                                'allow_email_change', 'allow_classe_change',
                                                'allow_account_deletion', 'password_min_length']),
-    'security': ('Paramètres > Sécurité', ['force_email_verification', 'require_2fa_admin', 'trusted_proxies', 'sms_driver', 'sms_ntfy_url',
+    'security': ('Paramètres > Sécurité', ['force_email_verification', 'require_2fa_admin', 'site_census', 'trusted_proxies', 'sms_driver', 'sms_ntfy_url',
                                           'sms_ntfy_token', 'sms_android_url', 'sms_android_login', 'sms_android_pass', 'sms_free_mobile_user',
                                           'sms_free_mobile_key', 'sms_webhook_url', 'sms_webhook_method', 'sms_webhook_body']),
     'mail': ('Paramètres > E-mail', ['mail_driver', 'mail_from_address', 'mail_smtp_host', 'mail_smtp_port', 'mail_smtp_encryption',
@@ -84,6 +84,7 @@ ROLES = {
     'password_min_length': 'Longueur minimale des nouveaux mots de passe (8 à 64). Les mots de passe existants restent valables.',
     'force_email_verification': "Renvoie vers la page de vérification les comptes dont l'adresse n'est pas confirmée.",
     'require_2fa_admin': "Oblige tout compte qui a accès à l'administration (administrateurs et personnel) à activer la double authentification avant d'y entrer.",
+    'site_census': "1 (défaut) : une fois par jour, le site envoie à l'auteur du logiciel son adresse, son nom, sa version et celle de PHP (recensement des sites installés). Rien sur les comptes, les réservations ni les visiteurs. 0 : rien n'est envoyé.",
     'trusted_proxies': "Adresses ou réseaux des proxys de confiance (ex. 127.0.0.1, 10.0.0.0/8). Nécessaire derrière un proxy pour journaliser la vraie adresse des visiteurs.",
     'sms_driver': 'Fournisseur des codes SMS : disabled, ntfy, android_gw, free_mobile ou webhook.',
     'sms_ntfy_url': 'ntfy : adresse du serveur.',
@@ -310,6 +311,7 @@ def nova_config_table():
             (code('plugins.public_key'), 'renseignée' if re.search(r"'public_key' => '[^']+'", s) else '*vide*', 'Clé publique des extensions. Vide : installation d\'extensions refusée.'),
             (code('plugins.path'), code('plugins/'), 'Dossier des extensions installées.'),
             (code('plugins.state'), code('storage/app/plugins.json'), 'Extensions actives ou en échec (hors base de données).'),
+            (code('census_url'), 'renseignée' if re.search(r"'census_url' => '[^']+'", s) else '*vide*', "Adresse qui reçoit le recensement quotidien des sites (adresse, nom, version). Vide : rien n'est envoyé."),
             (code('backups.directory'), code('storage/app/database-backups'), 'Dossier des sauvegardes de la base, jamais servi par le serveur web.')]
     return table(['Clé de config/nova.php', 'Valeur en %s' % version(), 'Rôle'], rows)
 

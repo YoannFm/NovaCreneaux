@@ -17,6 +17,11 @@
                         'label' => 'Double authentification obligatoire pour les administrateurs',
                         'desc'  => 'Les comptes admin devront configurer la 2FA pour accéder au panneau.',
                     ],
+                    'site_census' => [
+                        'label'   => "Envoyer l'adresse et la version du site à l'auteur du logiciel",
+                        'desc'    => "Une fois par jour : adresse, nom et version du site, version de PHP. Rien sur les comptes, les réservations ni les visiteurs. Sert seulement à savoir où le logiciel est installé et quelles versions sont en service.",
+                        'default' => '1',
+                    ],
                 ];
             @endphp
 
@@ -30,7 +35,7 @@
                         <input class="form-check-input" type="checkbox"
                                id="{{ $key }}" name="{{ $key }}" value="1"
                                style="width:2.5rem;height:1.25rem;cursor:pointer;"
-                               {{ (($s[$key] ?? '0') === '1') ? 'checked' : '' }}>
+                               {{ (($s[$key] ?? $opt['default'] ?? '0') === '1') ? 'checked' : '' }}>
                         <label class="form-check-label visually-hidden" for="{{ $key }}">{{ $opt['label'] }}</label>
                     </div>
                 </div>

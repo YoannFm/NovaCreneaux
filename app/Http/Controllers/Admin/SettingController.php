@@ -196,7 +196,7 @@ class SettingController extends Controller
         $before = $this->settings->snapshot();
         // Toggles
         if (!$request->has('_sms_save')) {
-            $keys = ['force_email_verification', 'require_2fa_admin'];
+            $keys = ['force_email_verification', 'require_2fa_admin', 'site_census'];
             foreach ($keys as $key) {
                 $this->settings->set($key, $request->boolean($key) ? '1' : '0');
             }
