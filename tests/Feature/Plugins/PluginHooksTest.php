@@ -85,11 +85,12 @@ class PluginHooksTest extends TestCase
         $this->app->register($provider, force: true);
     }
 
+    /** Reservation de demain : une seance d'aujourd'hui serait deja terminee si la suite tourne apres 23 h 30. */
     private function book(?\App\Models\User $user = null): void
     {
         $slot = Resource::create(['name' => 'CDI', 'is_active' => true, 'open_time' => '00:00', 'close_time' => '23:59', 'closed_days' => []])
             ->slots()->create(['name' => 'Soir', 'start_time' => '23:00', 'end_time' => '23:30', 'max_capacity' => 5, 'is_active' => true]);
-        $result = app(ReservationService::class)->createByStaff($user ?? $this->student(), $slot->id, today()->toDateString());
+        $result = app(ReservationService::class)->createByStaff($user ?? $this->student(), $slot->id, today()->addDay()->toDateString());
         $this->assertTrue($result['ok'], json_encode($result));
     }
 
