@@ -38,6 +38,7 @@ abstract class TestCase extends BaseTestCase
             'nova.install_lock' => $this->temporaryPath("nc-installed-{$id}.lock"),
             'nova.logo_directory' => $this->temporaryPath("nc-logo-{$id}"),
             'nova.backups.directory' => $this->temporaryPath("nc-backups-{$id}"),
+            'nova.scheduler_heartbeat' => $this->temporaryPath("nc-scheduler-heartbeat-{$id}"),
             'nova.documents.images_directory' => $this->temporaryPath("nc-document-images-{$id}"),
         ]);
     }

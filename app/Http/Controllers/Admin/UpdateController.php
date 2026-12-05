@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\Backup\BackupOverview;
+use App\Services\Scheduler\SchedulerCron;
 use App\Services\Update\UpdateException;
 use App\Services\Update\UpdateManager;
 use Illuminate\Http\JsonResponse;
@@ -13,9 +14,9 @@ class UpdateController extends Controller
 {
     public function __construct(private UpdateManager $updates, private BackupOverview $backups) {}
 
-    public function index()
+    public function index(SchedulerCron $cron)
     {
-        return view('admin.update.index', ['status' => $this->updates->status(), 'backup' => $this->backups->get()]);
+        return view('admin.update.index', ['status' => $this->updates->status(), 'backup' => $this->backups->get(), 'scheduler' => $cron->warning()]);
     }
 
     /** Force une nouvelle lecture des releases GitHub. */

@@ -280,6 +280,7 @@ Route::middleware(['auth','staff'])->prefix('admin')->name('admin.')->group(func
                 Route::post('/restore', [UpdateController::class, 'restore'])->name('restore');
             });
         });
+        Route::post('/scheduler', [\App\Http\Controllers\Admin\SchedulerController::class, 'install'])->middleware('throttle:6,1,scheduler')->name('scheduler.install');
         Route::prefix('backups')->name('backups.')->group(function () {
             $backupController = \App\Http\Controllers\Admin\BackupController::class;
             Route::post('/', [$backupController, 'store'])->name('store');

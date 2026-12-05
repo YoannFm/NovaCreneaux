@@ -2,7 +2,7 @@
 
 return [
     // Version installee. A modifier uniquement au moment d'une release : l'etiquette vX.Y.Z doit avoir la meme valeur.
-    'version' => '1.9.7',
+    'version' => '1.9.8',
 
     // Bouton Support de l'administration : une fenetre propose le Discord ou un e-mail a l'auteur du logiciel.
     'support_discord' => 'https://discord.gg/invite/HtjPAfqUXu',
@@ -41,6 +41,10 @@ return [
     // Verrou d'installation (App\Services\InstallationState) : ne jamais le supprimer, il garde /install ferme.
     // Les tests le remplacent par un fichier temporaire pour ne jamais toucher a celui du site.
     'install_lock' => storage_path('app/installed.lock'),
+
+    // Derniere minute ou la tache planifiee du serveur (cron, `php artisan schedule:run`) a tourne
+    // (App\Services\Scheduler\SchedulerHeartbeat) : sans elle, Admin > Mise a jour et le tableau de bord previennent.
+    'scheduler_heartbeat' => storage_path('app/scheduler-heartbeat'),
 
     // Logo du site (Parametres > General) : garde hors de public/, servi par le site lui-meme (route site.logo)
     'logo_directory' => storage_path('app/logo'),

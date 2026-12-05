@@ -4,7 +4,7 @@ L'assistant d'installation est terminé et vous êtes connecté avec le compte a
 
 ## 1. Le serveur
 
-- [ ] **Tâche cron** en place (chapitre [[n installation]]). Sans elle, les sauvegardes et les webhooks attendent la visite suivante, et les tâches des extensions (rappels, bilans) ne partent jamais.
+- [ ] **Tâche cron** en place (chapitre [[n installation]]) : si le tableau de bord affiche « La tâche planifiée du serveur ne tourne pas », cliquez sur **Mettre en place**. Sans elle, les sauvegardes et les webhooks attendent la visite suivante, et les tâches des extensions (rappels, bilans) ne partent jamais.
 - [ ] **`APP_KEY`** : copiez le fichier `.env` dans un endroit sûr. Sans cette clé, les réglages secrets et les clés de double authentification deviennent illisibles.
 - [ ] **Adresse du site** : `APP_URL` du `.env` est l'adresse réelle, en `https://`. Les liens des e-mails l'utilisent.
 

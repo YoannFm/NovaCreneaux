@@ -6,6 +6,7 @@ use App\Models\Resource;
 use App\Models\Slot;
 use App\Models\User;
 use App\Plugins\PluginWidgets;
+use App\Services\Scheduler\SchedulerCron;
 use App\Services\Update\UpdateManager;
 use App\Support\Permission;
 use Illuminate\Http\Request;
@@ -16,7 +17,7 @@ class DashboardController extends Controller {
      * Les blocs des extensions suivent la meme regle (permission de chaque bloc). Une nouvelle version publiee
      * (recherche horaire) n'est annoncee qu'aux administrateurs, seuls a pouvoir l'installer.
      */
-    public function index(Request $request, PluginWidgets $pluginWidgets, UpdateManager $updates) {
+    public function index(Request $request, PluginWidgets $pluginWidgets, UpdateManager $updates, SchedulerCron $cron) {
         $user = $request->user();
         $cards = [];
         if ($user->hasPermission(Permission::USERS)) {
@@ -34,6 +35,7 @@ class DashboardController extends Controller {
         }
         $widgets = $pluginWidgets->renderFor($user);
         $newVersion = $user->isAdmin() ? $updates->availableVersion() : null;
-        return view('admin.dashboard', compact('cards', 'recent', 'widgets', 'newVersion'));
+        $scheduler = $user->isAdmin() ? $cron->warning() : null;
+        return view('admin.dashboard', compact('cards', 'recent', 'widgets', 'newVersion', 'scheduler'));
     }
 }

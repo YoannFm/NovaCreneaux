@@ -4,6 +4,7 @@ use App\Console\Commands\CheckForUpdates;
 use App\Console\Commands\DeliverWebhooks;
 use App\Console\Commands\PurgeOldLogs;
 use App\Console\Commands\RunScheduledBackup;
+use App\Services\Scheduler\SchedulerHeartbeat;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -19,3 +20,5 @@ Schedule::command(RunScheduledBackup::class)->everyMinute()->withoutOverlapping(
 Schedule::command(DeliverWebhooks::class)->everyMinute()->withoutOverlapping();
 // Nouvelle version publiee : pastille du menu Mise a jour et message du tableau de bord (rien n'est installe seul)
 Schedule::command(CheckForUpdates::class)->hourly()->withoutOverlapping();
+// Preuve que le cron tourne : sans elle, Admin > Mise a jour et le tableau de bord previennent l'administrateur
+Schedule::call(fn (SchedulerHeartbeat $heartbeat) => $heartbeat->beat())->everyMinute()->name('scheduler-heartbeat');

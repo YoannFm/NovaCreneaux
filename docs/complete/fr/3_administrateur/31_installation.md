@@ -48,7 +48,9 @@ Si un contrôle échoue, corrigez le serveur et rechargez la page.
 
 ## Tâche planifiée (cron)
 
-Ajoutez cette ligne à la table cron de l'utilisateur du serveur web :
+**Le plus simple :** tant que la tâche ne tourne pas, le tableau de bord et la page **Mise à jour** l'affichent dans un encadré orange. Le bouton **Mettre en place** l'ajoute au cron du compte qui fait tourner le site, sans rien taper sur le serveur (les tâches déjà présentes sont gardées) ; l'encadré disparaît à son premier passage, dans la minute. Si l'hébergement l'interdit, le message le dit : ajoutez alors à la main la ligne que donne l'encadré (« Le faire à la main »).
+
+À la main, ajoutez cette ligne à la table cron de l'utilisateur du serveur web :
 
 ```
 * * * * * cd /chemin/vers/novacreneaux && php artisan schedule:run >> /dev/null 2>&1

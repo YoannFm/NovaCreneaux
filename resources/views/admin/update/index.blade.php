@@ -81,6 +81,10 @@
             </form>
         </div>
 
+        @if($scheduler)
+            @include('admin.update._scheduler_warning')
+        @endif
+
         @unless($status['signing_configured'])
             <div class="alert alert-danger">
                 <i class="bi bi-shield-exclamation me-1"></i>
