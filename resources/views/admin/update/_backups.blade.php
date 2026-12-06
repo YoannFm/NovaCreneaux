@@ -97,7 +97,7 @@
 
         <h6 class="mb-2">
             Sauvegardes enregistrées
-            <span class="text-muted fw-normal">({{ count($backup['backups']) }}, {{ \Illuminate\Support\Number::fileSize($backup['totalSize'], 1) }})</span>
+            <span class="text-muted fw-normal">({{ count($backup['backups']) }}, {{ \App\Support\FileSize::format($backup['totalSize']) }})</span>
         </h6>
 
         @if(count($backup['backups']) === 0)
@@ -116,7 +116,7 @@
                                 <td>
                                     {{ ['auto' => 'Automatique', 'update' => 'Avant mise à jour'][$item['trigger']] ?? 'Manuelle' }}
                                 </td>
-                                <td>{{ \Illuminate\Support\Number::fileSize($item['size'], 1) }}</td>
+                                <td>{{ \App\Support\FileSize::format($item['size']) }}</td>
                                 <td class="text-end text-nowrap">
                                     <button type="button" class="btn btn-outline-secondary btn-sm" data-backup-action="download"
                                             data-backup-url="{{ route('admin.backups.download', $item['name']) }}" data-backup-label="{{ $label }}">
