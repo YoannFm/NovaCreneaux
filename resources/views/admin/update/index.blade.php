@@ -9,7 +9,7 @@
     .update-changelog { max-height: 24rem; overflow: auto; }
     .update-changelog h1, .update-changelog h2, .update-changelog h3 { font-size: 1rem; font-weight: 600; }
     .update-changelog > :last-child { margin-bottom: 0; }
-    .update-new-version { color: var(--accent-text); }
+    .update-version { color: var(--accent-text); }
     .update-new-badge { background: var(--accent); color: var(--on-solid); }
     /* Les onglets tiennent sur la carte qui les suit */
     .update-tab-card { border-top-left-radius: 0; border-top-right-radius: 0; }
@@ -127,7 +127,7 @@
             <div>
                 <div class="text-muted small">Version installée : v{{ $status['current'] }}</div>
                 <div class="d-flex align-items-center flex-wrap gap-2">
-                    <span class="display-6 fw-bold update-new-version">v{{ $release['version'] }}</span>
+                    <span class="display-6 fw-bold update-version">v{{ $release['version'] }}</span>
                     <span class="badge update-new-badge">Nouvelle version</span>
                 </div>
                 @if($release['published_at'])
@@ -137,12 +137,13 @@
         @else
             <div>
                 <div class="text-muted small">Version installée</div>
-                <div class="display-6 fw-bold">v{{ $status['current'] }}</div>
+                <div class="display-6 fw-bold update-version">v{{ $status['current'] }}</div>
                 @if(!$status['pending'] && !$status['error'])
-                    <div class="small text-muted">
-                        <i class="bi bi-check-circle me-1"></i>Vous utilisez la dernière version.
-                        @unless($release) Aucune version n'a encore été publiée sur GitHub. @endunless
-                    </div>
+                    @if($release)
+                        <div class="small text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>Vous utilisez la dernière version.</div>
+                    @else
+                        <div class="small text-muted">Aucune version n'a encore été publiée sur GitHub.</div>
+                    @endif
                 @endif
             </div>
         @endif

@@ -57,10 +57,20 @@ class UpdateAdminTest extends TestCase
 
     public function test_the_page_shows_the_current_version_when_up_to_date(): void
     {
+        $this->publish();
+        config(['nova.version' => '1.1.0']);
+
+        $this->actingAs($this->admin())->get(route('admin.update.index'))->assertOk()
+            ->assertSee('update-version">v1.1.0', false)->assertSee('text-success fw-semibold"><i class="bi bi-check-circle-fill me-1"></i>Vous utilisez la dernière version.', false)
+            ->assertDontSee('Nouvelle version');
+    }
+
+    public function test_the_page_says_when_nothing_is_published_yet(): void
+    {
         Http::fake(['api.github.com/*' => Http::response([], 404)]);
 
         $this->actingAs($this->admin())->get(route('admin.update.index'))->assertOk()
-            ->assertSee('v1.0.0')->assertSee('dernière version')->assertSee("Aucune version n'a encore été publiée", false);
+            ->assertSee('v1.0.0')->assertSee("Aucune version n'a encore été publiée", false)->assertDontSee('dernière version');
     }
 
     public function test_the_notes_of_the_installed_version_are_read_once_and_escaped(): void
