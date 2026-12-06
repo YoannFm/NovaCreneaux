@@ -15,7 +15,7 @@ class BackupOnRequestErrorTest extends TestCase
 {
     public function test_a_repeated_failure_is_reported_once_per_hour(): void
     {
-        config(['nova.backups.on_request' => true]);
+        config(['nova.backups.on_request' => true, 'app.installed' => true]);
         Exceptions::fake();
         $this->mock(AutomaticBackup::class)->shouldReceive('runIfDue')->andThrow(new \RuntimeException('Connection refused'));
         $run = function () {
@@ -29,5 +29,16 @@ class BackupOnRequestErrorTest extends TestCase
         $run();
 
         Exceptions::assertReportedCount(2);
+    }
+
+    public function test_nothing_runs_before_the_site_is_installed(): void
+    {
+        config(['nova.backups.on_request' => true, 'app.installed' => false]);
+        Exceptions::fake();
+        $this->mock(AutomaticBackup::class)->shouldNotReceive('runIfDue');
+
+        (new RunDueBackupOnRequest())->terminate(Request::create('/'), new Response());
+
+        Exceptions::assertNothingReported();
     }
 }

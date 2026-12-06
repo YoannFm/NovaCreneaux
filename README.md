@@ -63,6 +63,10 @@ Page de présentation : [`docs/index.html`](docs/index.html).
 
 ## Installation
 
+**Le plus simple : l'installateur en un fichier.** Créez un dossier vide pour le site, avec un sous-dossier `public/` sur lequel pointe la racine du site. Déposez-y `novacreneaux-installer.php`, joint à chaque [version](https://github.com/YoannFm/NovaCreneaux/releases/latest), et ouvrez-le dans le navigateur (`https://votre-site/novacreneaux-installer.php`). Il vérifie le serveur, télécharge la dernière version, contrôle sa signature, prépare `.env` et sa clé, se supprime, puis ouvre l'assistant d'installation. Passez ensuite à l'étape 6.
+
+**À la main :**
+
 1. Téléchargez l'archive `novacreneaux-X.Y.Z.zip` de la [dernière version](https://github.com/YoannFm/NovaCreneaux/releases/latest) et décompressez-la sur le serveur.
 2. Faites pointer la racine du site sur le dossier `public/`.
 3. Créez le fichier de configuration et la clé de l'application :

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\Backup\AutomaticBackup;
+use App\Services\InstallationState;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -22,7 +23,11 @@ class RunDueBackupOnRequest
     public function terminate(Request $request, Response $response): void
     {
         try {
-            if ($request->is('install*') || !config('nova.backups.on_request') || !Cache::add('backup_due_check', 1, 60)) {
+            if ($request->is('install*') || !config('nova.backups.on_request')) {
+                return;
+            }
+            // Site pas encore installe (base pas encore configuree) : rien a sauvegarder, et rien a ecrire dans les logs
+            if (!app(InstallationState::class)->isInstalled() || !Cache::add('backup_due_check', 1, 60)) {
                 return;
             }
 

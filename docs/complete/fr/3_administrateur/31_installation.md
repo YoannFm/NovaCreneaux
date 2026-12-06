@@ -12,7 +12,18 @@ Il vous faut :
 - de préférence, un accès à la tâche planifiée du serveur (cron) ;
 - une adresse e-mail d'expédition et ses paramètres SMTP, pour les e-mails de confirmation.
 
-## Étapes
+## Le plus simple : l'installateur en un fichier
+
+Chaque version publiée joint le fichier `novacreneaux-installer.php`. Il remplace les étapes 1 à 4 ci-dessous :
+
+1. Créez un dossier vide pour le site, avec un sous-dossier `public/`, et faites pointer la racine du site sur `public/`.
+2. Déposez `novacreneaux-installer.php` dans `public/`, puis ouvrez-le dans le navigateur (`https://votre-site/novacreneaux-installer.php`).
+3. Il vérifie le serveur (PHP, extensions `sodium` et `zip`, téléchargement, dossiers accessibles en écriture) et dit quoi corriger. Cliquez sur **Installer la version X.Y.Z**.
+4. Il télécharge la dernière version, vérifie sa signature ed25519 (la seconde signature, ML-DSA, est vérifiée par les mises à jour du site, pas par l'installateur), décompresse l'archive à côté de `public/`, crée `storage/`, le fichier `.env` et sa clé `APP_KEY`, se supprime, puis ouvre l'assistant d'installation.
+
+Il refuse de s'exécuter hors d'un dossier `public/` (les autres fichiers du site seraient accessibles depuis le Web) ou dans un dossier qui contient déjà le site (utilisez alors **Mise à jour**). Si la page par défaut de l'hébergeur (`public/index.html`) est présente, supprimez-la : elle s'afficherait à la place du site.
+
+## Installation à la main
 
 1. Téléchargez l'archive `novacreneaux-X.Y.Z.zip` de la dernière version publiée et décompressez-la sur le serveur, par exemple dans `/var/www/novacreneaux`.
 2. Faites pointer la racine du site sur le dossier **`public/`**, jamais sur le dossier du projet : les autres dossiers (configuration, sauvegardes) ne doivent pas être accessibles depuis le Web.

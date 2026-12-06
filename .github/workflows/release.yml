@@ -44,6 +44,9 @@ jobs:
         run: php scripts/release/sign.php "dist/novacreneaux-$VERSION.zip"
       - name: Verifier les signatures avec les cles publiques du depot
         run: php scripts/release/verify.php "dist/novacreneaux-$VERSION.zip"
+      - name: Installateur en un fichier
+        # Nom fixe : a deposer dans le dossier public/ d'un site vide ; installe la derniere version publiee
+        run: php scripts/release/installer.php --output=dist
       - name: Documentation en PDF
         # Edition generale seulement (les editions locales ne sont pas dans ce depot). Polices : vendor/dompdf.
         # Nom fixe : le bouton Documentation de l'administration ouvre releases/download/vX.Y.Z/NovaCreneaux-documentation.pdf
@@ -65,6 +68,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=("dist/novacreneaux-$VERSION.zip" "dist/novacreneaux-$VERSION.zip.sig" dist/NovaCreneaux-documentation.pdf)
+          files=("dist/novacreneaux-$VERSION.zip" "dist/novacreneaux-$VERSION.zip.sig" dist/NovaCreneaux-documentation.pdf dist/novacreneaux-installer.php)
           if [ -f "dist/novacreneaux-$VERSION.zip.mldsa.sig" ]; then files+=("dist/novacreneaux-$VERSION.zip.mldsa.sig"); fi
           gh release create "$GITHUB_REF_NAME" "${files[@]}" --title "$TITLE" --notes-file notes.md

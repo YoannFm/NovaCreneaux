@@ -129,3 +129,43 @@ function release_verify(string $zipPath, string $publicKeyBase64): bool
         && strlen($signature) === SODIUM_CRYPTO_SIGN_BYTES
         && sodium_crypto_sign_verify_detached($signature, file_get_contents($zipPath), $publicKey);
 }
+
+/** Nom fixe de l'installateur en un fichier, joint a chaque release. */
+const RELEASE_INSTALLER_NAME = 'novacreneaux-installer.php';
+
+/**
+ * Construit l'installateur en un fichier ($outputDir/novacreneaux-installer.php) depuis installer/template.php :
+ * depot, cle publique ed25519 et version minimale de PHP du site, plus la classe PathPolicy recopiee telle quelle
+ * (meme controle des chemins que les mises a jour, sans dependance).
+ */
+function release_build_installer(string $root, string $outputDir): string
+{
+    $publicKey = release_config_string($root, 'update_public_key');
+    $decoded = base64_decode($publicKey, true);
+    if ($decoded === false || strlen($decoded) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES) {
+        throw new RuntimeException("Cle publique 'update_public_key' absente ou invalide dans config/nova.php");
+    }
+    $repo = release_config_string($root, 'repo');
+    if (!preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $repo)) {
+        throw new RuntimeException("Depot 'repo' invalide dans config/nova.php : {$repo}");
+    }
+
+    // PathPolicy.php s'ecrit "namespace X;" : l'installateur la reprend en bloc "namespace X { ... }"
+    $policy = (string) file_get_contents("{$root}/app/Services/Update/PathPolicy.php");
+    $policy = preg_replace('/^<\?php\s*namespace\s+([\w\\\\]+);/', "namespace $1 {\n", $policy, 1, $count) . "\n}\n";
+    if ($count !== 1) {
+        throw new RuntimeException('PathPolicy.php ne commence plus par "<?php namespace ...;"');
+    }
+
+    $source = strtr((string) file_get_contents(__DIR__ . '/installer/template.php'), [
+        '/*__PATH_POLICY__*/' => $policy,
+        '__REPO__' => $repo,
+        '__PUBLIC_KEY__' => $publicKey,
+        '__MIN_PHP__' => release_min_php($root),
+    ]);
+    @mkdir($outputDir, 0755, true);
+    $path = rtrim($outputDir, '/') . '/' . RELEASE_INSTALLER_NAME;
+    file_put_contents($path, $source);
+
+    return $path;
+}

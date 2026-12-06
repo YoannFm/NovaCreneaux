@@ -199,7 +199,7 @@ class BackupAdminTest extends TestCase
 
     public function test_without_cron_the_first_visit_triggers_a_due_backup_after_the_response(): void
     {
-        config(['nova.backups.on_request' => true]);
+        config(['nova.backups.on_request' => true, 'app.installed' => true]);
 
         $this->get(route('login'))->assertOk();
         $this->get(route('login'))->assertOk();
@@ -212,7 +212,7 @@ class BackupAdminTest extends TestCase
         $this->get(route('login'))->assertOk();
         $this->assertCount(0, $this->manager()->list());
 
-        config(['nova.backups.on_request' => true]);
+        config(['nova.backups.on_request' => true, 'app.installed' => true]);
         app(SettingService::class)->set('backup_enabled', '0');
         $this->get(route('login'))->assertOk();
 
