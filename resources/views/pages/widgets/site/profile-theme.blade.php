@@ -11,7 +11,7 @@
         <form method="POST" action="{{ route('profile.theme') }}">
             @csrf @method('PATCH')
             <div class="mb-4">
-                <label class="form-label fw-semibold">Couleur principale personnalisee</label>
+                <label class="form-label fw-semibold">Couleur principale personnalisée</label>
                 <div class="d-flex align-items-center gap-3 mt-1">
                     <input type="color" name="accent_color" id="accent_color"
                            class="form-control form-control-color"
@@ -26,7 +26,7 @@
                     </button>
                     @endif
                 </div>
-                <div class="form-text">Laissez la valeur par defaut pour utiliser la couleur globale.</div>
+                <div class="form-text">Laissez la valeur par défaut pour utiliser la couleur globale.</div>
             </div>
             <button type="submit" class="btn btn-primary">
                 <i class="bi bi-check-lg me-1"></i> Enregistrer
