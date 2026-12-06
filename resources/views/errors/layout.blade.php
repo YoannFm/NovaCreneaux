@@ -12,6 +12,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title>@yield('title') - {{ $appName }}</title>
+    @include('partials.favicon')
     <style>
         :root { color-scheme: light dark; --accent: {{ $accent }}; }
         body { min-height: 100vh; margin: 0; padding: 1rem; box-sizing: border-box; display: flex; align-items: center; justify-content: center;

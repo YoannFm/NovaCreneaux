@@ -76,4 +76,17 @@ class SiteLogoTest extends TestCase
         (require database_path('migrations/2026_11_28_000003_move_site_logo_to_storage.php'))->up();
         $this->assertSame('', DB::table('settings')->where('key', 'site_logo')->value('value'));
     }
+
+    public function test_the_browser_tab_shows_the_logo_or_the_default_icon(): void
+    {
+        $default = '<link rel="icon" href="' . asset('favicon.svg') . '" type="image/svg+xml">';
+        $this->get(route('login'))->assertOk()->assertSee($default, false);
+        $this->get('/page-qui-n-existe-pas')->assertNotFound()->assertSee($default, false);
+        $this->assertFileExists(public_path('favicon.svg'));
+
+        $this->upload();
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('<link rel="icon" href="' . SiteLogo::url() . '">', false);
+        auth()->logout();
+        $this->get(route('login'))->assertSee('<link rel="icon" href="' . SiteLogo::url() . '">', false);
+    }
 }

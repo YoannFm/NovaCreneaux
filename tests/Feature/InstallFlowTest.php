@@ -42,7 +42,7 @@ class InstallFlowTest extends TestCase
 
     public function test_the_prerequisites_include_the_extensions_used_by_updates_signatures_and_html_cleaning(): void
     {
-        $page = $this->get(route('install.prerequisites'))->assertOk();
+        $page = $this->get(route('install.prerequisites'))->assertOk()->assertSee(asset('favicon.svg'), false);
 
         foreach (['pdo_mysql', 'mbstring', 'openssl', 'zip', 'sodium', 'dom'] as $extension) {
             $page->assertSee("Extension {$extension}");

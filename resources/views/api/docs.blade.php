@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>API - {{ setting('app_name', 'NovaCreneaux') }}</title>
+    @include('partials.favicon')
     <link rel="stylesheet" href="{{ asset('vendor/swagger-ui/swagger-ui.css') }}">
 </head>
 <body>

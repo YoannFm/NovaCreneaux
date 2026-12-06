@@ -21,6 +21,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex">
     <title>@yield('title') - Installation de NovaCreneaux</title>
+    @include('partials.favicon', ['fixed' => true])
     <script>
     (function () {
         var pref = localStorage.getItem('nc-theme') || 'system';
