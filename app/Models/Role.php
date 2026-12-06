@@ -31,14 +31,31 @@ class Role extends Model
 
     public function users() { return $this->hasMany(User::class); }
 
-    /** Les comptes du role recopient son statut d'administrateur (users.is_admin), aussi quand on modifie le role. */
+    /**
+     * Un nouveau role sans rang choisi prend sa place dans la liste (le plus haut = le plus eleve) : un role
+     * administrateur tout en haut, un autre juste au-dessus du role par defaut.
+     * Les comptes du role recopient son statut d'administrateur (users.is_admin), aussi quand on modifie le role.
+     */
     protected static function booted(): void
     {
+        static::creating(function (Role $role) {
+            $role->power ??= $role->is_admin ? (int) static::max('power') + 1 : static::makeRoomAboveDefault();
+        });
         static::saved(function (Role $role) {
             if ($role->wasChanged('is_admin')) {
                 $role->users()->update(['is_admin' => $role->is_admin]);
             }
         });
+    }
+
+    /** Libere le rang juste au-dessus du role par defaut (tout en bas sans lui) et le renvoie. */
+    private static function makeRoomAboveDefault(): int
+    {
+        $floor = static::where('name', 'user')->value('power') ?? -1;
+        // Requete directe : decaler les rangs n'est pas une modification a inscrire au journal
+        static::where('power', '>', $floor)->increment('power');
+
+        return $floor + 1;
     }
 
     /** Limites d'un nouveau role : celles du role par defaut ("Utilisateur") ; sans lui, celles de la base (sans limite). */

@@ -34,7 +34,6 @@ class RoleController extends Controller
             'permissions'             => $this->permissions($request),
             'api_access'              => $request->boolean('api_access', true),
             'locked'                  => false,
-            'power'                   => 0,
             // Limites de reservation : celles du role par defaut, a ajuster dans Parametres > Reservations
             ...Role::defaultLimits(),
         ]);

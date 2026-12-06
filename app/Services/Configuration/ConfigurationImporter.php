@@ -78,7 +78,7 @@ class ConfigurationImporter
 
         if ($role === null) {
             Role::create($values + ['name' => $input['name'], 'label' => $input['name'], 'color' => Role::DEFAULT_COLOR,
-                'is_admin' => false, 'locked' => false, 'power' => 0] + Role::defaultLimits());
+                'is_admin' => false, 'locked' => false] + Role::defaultLimits());
             $report->record('role', 'created');
         } elseif ($role->fill($values)->isDirty()) {
             // Des permissions donnees a un role qui a des comptes les font entrer dans l'administration : le signaler
