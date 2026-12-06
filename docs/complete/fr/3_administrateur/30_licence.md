@@ -2,7 +2,7 @@
 
 ## Licence de NovaCreneaux
 
-NovaCreneaux est distribué sous **licence MIT** (fichier `LICENSE` à la racine du projet, copyright 2026 LE BORGNE Yoann).
+NovaCreneaux est distribué sous **licence MIT** (fichier `LICENSE` à la racine du projet, copyright 2026 LE BORGNE Yoann). Le lien « Licence MIT » du pied de page en affiche le texte, livré avec chaque version dans `public/assets/vendor/licenses/novacreneaux.txt`.
 
 En pratique, la licence MIT permet d'utiliser, de copier, de modifier et de redistribuer le logiciel, y compris dans un cadre commercial. Une seule condition : conserver la mention de copyright et le texte de la licence dans toutes les copies. Le logiciel est fourni « tel quel », sans garantie.
 

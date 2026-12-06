@@ -21,6 +21,8 @@ class FooterAndLicenceTest extends TestCase
         $this->assertStringNotContainsString('Date :', $licence);
         $this->assertStringContainsString('Permission is hereby granted, free of charge', $licence);
         $this->assertStringNotContainsString('Propriétaire', $licence);
+        // Copie livree par les mises a jour (LICENSE, a la racine, n'est pas dans l'archive) : celle que montre le pied de page
+        $this->assertFileEquals(base_path('LICENSE'), public_path('assets/vendor/licenses/novacreneaux.txt'));
     }
 
     public function test_both_footers_link_to_the_public_repository_and_show_the_licence_from_the_file(): void
