@@ -36,11 +36,11 @@ L'assistant enchaîne cinq étapes. Il ne s'ouvre que tant que le site n'est pas
 
 [[prereq]]
 
-Si un contrôle échoue, corrigez le serveur et rechargez la page.
+Pour chaque contrôle qui échoue, l'assistant dit quoi faire (sur Debian ou Ubuntu, la commande `apt` qui installe l'extension manquante). Corrigez le serveur, puis cliquez sur **Vérifier de nouveau**.
 
 **2. Base de données.** Saisissez le serveur, le port, le nom de la base, l'utilisateur et le mot de passe. L'assistant teste la connexion, enregistre ces valeurs dans `.env`, puis crée les tables. Il crée aussi deux rôles (Administrateur et Utilisateur) et trois liens dans la barre de navigation (Accueil, Réserver, Mes réservations).
 
-**3. Site.** Saisissez le nom du site, son adresse (URL), le fuseau horaire (appliqués aussitôt) et le choix d'ouvrir ou non l'inscription libre. Le formulaire demande aussi un nombre maximal de réservations par jour. En version [[version]], cette valeur est enregistrée mais ne s'applique pas : les limites réelles se règlent par rôle (chapitre [[n regles]]).
+**3. Site.** Saisissez le nom du site, son adresse (proposée d'après celle de la page ouverte), le fuseau horaire (appliqués aussitôt) et le choix d'ouvrir ou non l'inscription libre. Les limites de réservation se règlent ensuite par rôle (chapitre [[n regles]]).
 
 **4. Compte administrateur.** Saisissez le nom, l'adresse e-mail et le mot de passe (8 caractères au moins) du premier administrateur.
 

@@ -1,26 +1,33 @@
-@extends('install.layout')
-@section('steps')
-<div class="step-indicator"><div class="step done"></div><div class="step active"></div><div class="step"></div><div class="step"></div><div class="step"></div></div>
-@endsection
+@extends('install.layout', ['step' => 'prerequisites'])
+@section('title', 'Prérequis')
+@section('lead', 'Le serveur doit avoir tout ce dont le site a besoin. Pour chaque point manquant, la marche à suivre est indiquée.')
 @section('content')
-<h2 class="mb-1" style="font-weight:700">Prérequis</h2>
-<p style="color:var(--text-muted)" class="mb-4">Vérification de l'environnement serveur.</p>
-@foreach($checks as $check)
-<div class="d-flex align-items-center justify-content-between py-2" style="border-bottom:1px solid var(--card-border)">
-    <span>{{ $check['name'] }}@if($check['detail'] ?? null) <span style="color:var(--text-muted)" class="small">({{ $check['detail'] }})</span>@endif</span>
-    @if($check['passed'])
-        <span style="color:#22c55e"><i class="bi bi-check-circle-fill"></i></span>
-    @else
-        <span style="color:#ff5956"><i class="bi bi-x-circle-fill"></i></span>
-    @endif
-</div>
-@endforeach
-<div class="mt-4">
+<ul class="installer-list">
+    @foreach($checks as $check)
+        <li>
+            <div class="installer-check">
+                <span>{{ $check['name'] }}@if($check['detail'] ?? null) <span class="text-muted small">({{ $check['detail'] }})</span>@endif</span>
+                <i class="bi {{ $check['passed'] ? 'bi-check-circle-fill' : 'bi-x-circle-fill' }}" aria-label="{{ $check['passed'] ? 'Correct' : 'Manquant' }}"></i>
+            </div>
+            @if(!$check['passed'] && ($check['hint'] ?? null))
+                <div class="installer-hint">{{ $check['hint'] }}@if($check['command'] ?? null)<br><code>{{ $check['command'] }}</code>@endif</div>
+            @endif
+        </li>
+    @endforeach
+</ul>
+
+@if($allPassed)
+    <div class="installer-notice is-ok"><i class="bi bi-check-circle-fill"></i><div>Le serveur est prêt.</div></div>
+@else
+    <div class="installer-notice is-ko"><i class="bi bi-exclamation-triangle-fill"></i><div>Corrigez les points en rouge, puis vérifiez de nouveau. Après l'ajout d'une extension, redémarrez PHP ou le serveur web.</div></div>
+@endif
+
+<div class="installer-actions">
+    <a href="{{ route('install.index') }}" class="btn-back"><i class="bi bi-arrow-left me-1"></i>Retour</a>
     @if($allPassed)
-        <a href="{{ route('install.db-config') }}" class="btn btn-accent w-100">Continuer <i class="bi bi-arrow-right ms-1"></i></a>
+        <a href="{{ route('install.db-config') }}" class="btn btn-install">Continuer <i class="bi bi-arrow-right ms-1"></i></a>
     @else
-        <div class="alert alert-danger small mb-3">Corrigez les erreurs ci-dessus avant de continuer.</div>
-        <a href="{{ route('install.prerequisites') }}" class="btn btn-outline-secondary w-100">Réessayer</a>
+        <a href="{{ route('install.prerequisites') }}" class="btn btn-install"><i class="bi bi-arrow-clockwise me-1"></i>Vérifier de nouveau</a>
     @endif
 </div>
 @endsection

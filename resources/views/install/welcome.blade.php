@@ -1,16 +1,14 @@
-@extends('install.layout')
-@section('steps')
-<div class="step-indicator"><div class="step active"></div><div class="step"></div><div class="step"></div><div class="step"></div><div class="step"></div></div>
-@endsection
+@extends('install.layout', ['step' => 'welcome'])
+@section('title', 'Bienvenue')
+@section('lead', "Cet assistant installe NovaCreneaux en quelques minutes : il vérifie le serveur, prépare la base de données et crée le premier compte administrateur.")
 @section('content')
-<h2 class="mb-1" style="font-weight:700">Bienvenue !</h2>
-<p style="color:var(--text-muted)" class="mb-4">NovaCreneaux est un logiciel flexible de réservation de créneaux. Cet assistant va vous guider pour configurer votre installation en quelques étapes.</p>
-<ul class="list-unstyled mb-4">
-    @foreach(['Gestion multi-ressources configurables','Réservations avec règles flexibles','Interface admin complète','Import CSV d\'utilisateurs','Notifications email'] as $f)
-    <li class="py-2" style="border-bottom:1px solid var(--card-border);color:var(--text-muted)">
-        <i class="bi bi-check-circle me-2" style="color:#22c55e"></i>{{ $f }}
-    </li>
-    @endforeach
+<p class="fw-semibold mb-2">Munissez-vous de :</p>
+<ul class="installer-list">
+    <li><i class="bi bi-database me-2"></i>les identifiants d'une base MySQL ou MariaDB <strong>vide</strong> (serveur, nom, utilisateur, mot de passe) ;</li>
+    <li><i class="bi bi-globe2 me-2"></i>l'adresse à laquelle le site sera ouvert, par exemple https://reservation.exemple.fr ;</li>
+    <li><i class="bi bi-envelope me-2"></i>l'adresse e-mail et le mot de passe du premier administrateur.</li>
 </ul>
-<a href="{{ route('install.prerequisites') }}" class="btn btn-accent w-100">Commencer l'installation <i class="bi bi-arrow-right ms-1"></i></a>
+<div class="installer-actions justify-content-end">
+    <a href="{{ route('install.prerequisites') }}" class="btn btn-install">Commencer <i class="bi bi-arrow-right ms-1"></i></a>
+</div>
 @endsection

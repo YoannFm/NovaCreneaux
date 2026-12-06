@@ -12,15 +12,15 @@ use Illuminate\Support\Facades\Hash;
 class InstallController extends Controller {
     public function __construct(private InstallationState $installation, private EnvFile $env, private SettingService $settings) {}
 
-    /** Extensions PHP exigees => usage affiche (null : evident). */
+    /** Extensions PHP exigees => [usage affiche (null : evident), paquet Debian ou Ubuntu (null : livree avec PHP)]. */
     private const EXTENSIONS = [
-        'pdo' => null,
-        'pdo_mysql' => null,
-        'mbstring' => null,
-        'openssl' => null,
-        'zip' => 'mises à jour et extensions',
-        'sodium' => 'vérification de la signature des mises à jour',
-        'dom' => 'nettoyage du contenu des pages, export PDF',
+        'pdo' => [null, null],
+        'pdo_mysql' => [null, 'mysql'],
+        'mbstring' => [null, 'mbstring'],
+        'openssl' => [null, null],
+        'zip' => ['mises à jour et extensions', 'zip'],
+        'sodium' => ['vérification de la signature des mises à jour', null],
+        'dom' => ['nettoyage du contenu des pages, export PDF', 'xml'],
     ];
 
     public function index() {
@@ -30,13 +30,22 @@ class InstallController extends Controller {
 
     public function prerequisites() {
         if ($this->isInstalled()) return redirect('/');
+        $php = PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
+        $writable = fn (string $path) => [
+            'hint' => 'Donnez au serveur web le droit d\'y écrire, depuis le dossier du site :',
+            'command' => "sudo chown -R www-data:www-data {$path}",
+        ];
         $checks = [
-            ['name'=>'PHP 8.3+','passed'=>version_compare(PHP_VERSION,'8.3.0','>='),'detail'=>PHP_VERSION],
-            ...array_map(fn (string $extension, ?string $usage) => [
-                'name' => "Extension {$extension}", 'passed' => extension_loaded($extension), 'detail' => $usage,
+            ['name'=>'PHP 8.3+','passed'=>version_compare(PHP_VERSION,'8.3.0','>='),'detail'=>PHP_VERSION,
+                'hint' => 'Installez PHP 8.3 ou plus récent, ou choisissez-le dans le panneau de votre hébergement.'],
+            ...array_map(fn (string $extension, array $about) => [
+                'name' => "Extension {$extension}", 'passed' => extension_loaded($extension), 'detail' => $about[0],
+                ...($about[1] === null
+                    ? ['hint' => 'Livrée avec PHP : activez-la dans php.ini ou demandez-la à votre hébergeur.']
+                    : ['hint' => 'Installez-la (Debian, Ubuntu), ou activez-la dans le panneau de votre hébergement :', 'command' => "sudo apt install php{$php}-{$about[1]}"]),
             ], array_keys(self::EXTENSIONS), self::EXTENSIONS),
-            ['name'=>'Dossier storage/ accessible en écriture','passed'=>is_writable(storage_path()),'detail'=>null],
-            ['name'=>'Dossier bootstrap/ accessible en écriture','passed'=>is_writable(base_path('bootstrap')),'detail'=>null],
+            ['name'=>'Dossier storage/ accessible en écriture','passed'=>is_writable(storage_path()),'detail'=>null, ...$writable('storage')],
+            ['name'=>'Dossier bootstrap/ accessible en écriture','passed'=>is_writable(base_path('bootstrap')),'detail'=>null, ...$writable('bootstrap/cache')],
         ];
         $allPassed = collect($checks)->every(fn($c) => $c['passed']);
         return view('install.prerequisites', compact('checks','allPassed'));
@@ -122,7 +131,6 @@ class InstallController extends Controller {
             'app_name'                 => ['required', 'string', 'max:100', 'regex:/^[^\r\n]*$/'],
             'app_url'                  => 'required|url|max:255',
             'timezone'                 => 'required|timezone',
-            'max_reservations_per_day' => 'required|integer|min:1|max:100',
             'registration_open'        => 'required|in:0,1',
         ]);
 
@@ -133,7 +141,6 @@ class InstallController extends Controller {
             'app_name'                 => $data['app_name'],
             'app_url'                  => $data['app_url'],
             'timezone'                 => $data['timezone'],
-            'max_reservations_per_day' => $data['max_reservations_per_day'],
             'registration_open'        => $data['registration_open'],
         ];
         foreach ($settings as $key => $value) {

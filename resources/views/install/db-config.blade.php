@@ -1,37 +1,22 @@
-@extends('install.layout')
-@section('steps')
-<div class="step-indicator"><div class="step done"></div><div class="step done"></div><div class="step active"></div><div class="step"></div><div class="step"></div><div class="step"></div></div>
-@endsection
+@extends('install.layout', ['step' => 'database'])
+@section('title', 'Base de données')
+@section('lead', "Identifiants de la base MySQL ou MariaDB. Elle doit déjà exister et être vide : l'assistant y crée les tables.")
 @section('content')
-<h2 class="mb-1" style="font-weight:700">Base de données</h2>
-<p style="color:var(--text-muted)" class="mb-4">Renseignez les identifiants de connexion MySQL.</p>
-
-@if($errors->any())
-<div class="alert alert-danger small mb-3">{{ $errors->first() }}</div>
-@endif
-
 <form method="POST" action="{{ route('install.db-config.store') }}">
     @csrf
-    <div class="mb-3">
-        <label class="form-label small fw-semibold">Hôte</label>
-        <input type="text" name="db_host" class="form-control" value="{{ old('db_host', 'localhost') }}" required>
+    <div class="row g-3">
+        <div class="col-sm-8"><x-install.field name="db_host" label="Serveur" :value="old('db_host', 'localhost')" required /></div>
+        <div class="col-sm-4"><x-install.field name="db_port" label="Port" :value="old('db_port', '3306')" inputmode="numeric" required /></div>
     </div>
-    <div class="mb-3">
-        <label class="form-label small fw-semibold">Port</label>
-        <input type="text" name="db_port" class="form-control" value="{{ old('db_port', '3306') }}" required>
+    <x-install.field name="db_database" label="Nom de la base" :value="old('db_database', 'novacreneaux')" required />
+    <div class="row g-3">
+        <div class="col-sm-6"><x-install.field name="db_username" label="Utilisateur" :value="old('db_username', 'novacreneaux_user')" autocomplete="off" required /></div>
+        <div class="col-sm-6"><x-install.field name="db_password" label="Mot de passe" type="password" autocomplete="off" /></div>
     </div>
-    <div class="mb-3">
-        <label class="form-label small fw-semibold">Nom de la base de données</label>
-        <input type="text" name="db_database" class="form-control" value="{{ old('db_database', 'novacreneaux') }}" required>
+    <div class="installer-notice is-info"><i class="bi bi-info-circle"></i><div>Ces valeurs sont enregistrées dans le fichier <code>.env</code> du site, après un essai de connexion.</div></div>
+    <div class="installer-actions">
+        <a href="{{ route('install.prerequisites') }}" class="btn-back"><i class="bi bi-arrow-left me-1"></i>Retour</a>
+        <button type="submit" class="btn btn-install">Tester et continuer <i class="bi bi-arrow-right ms-1"></i></button>
     </div>
-    <div class="mb-3">
-        <label class="form-label small fw-semibold">Utilisateur</label>
-        <input type="text" name="db_username" class="form-control" value="{{ old('db_username', 'novacreneaux_user') }}" required>
-    </div>
-    <div class="mb-3">
-        <label class="form-label small fw-semibold">Mot de passe</label>
-        <input type="password" name="db_password" class="form-control" value="{{ old('db_password') }}">
-    </div>
-    <button type="submit" class="btn btn-accent w-100 mt-2">Tester et continuer <i class="bi bi-arrow-right ms-1"></i></button>
 </form>
 @endsection

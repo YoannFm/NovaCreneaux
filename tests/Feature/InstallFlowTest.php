@@ -50,6 +50,27 @@ class InstallFlowTest extends TestCase
         $page->assertSee('vérification de la signature des mises à jour');
     }
 
+    public function test_a_missing_requirement_shows_what_to_do(): void
+    {
+        $checks = [
+            ['name' => 'Extension zip', 'passed' => false, 'detail' => null, 'hint' => 'Installez-la :', 'command' => 'sudo apt install php8.3-zip'],
+            ['name' => 'Extension pdo', 'passed' => true, 'detail' => null, 'hint' => 'Jamais affiche quand tout va bien'],
+        ];
+
+        $this->withViewErrors([])->view('install.prerequisites', ['checks' => $checks, 'allPassed' => false])
+            ->assertSee('sudo apt install php8.3-zip')
+            ->assertDontSee('Jamais affiche quand tout va bien')
+            ->assertSee('Vérifier de nouveau');
+    }
+
+    public function test_each_step_is_named_and_the_site_address_is_suggested(): void
+    {
+        $this->get(route('install.index'))->assertOk()->assertSeeInOrder(['Bienvenue', 'Prérequis', 'Base de données', 'Votre site', 'Administrateur']);
+        $this->get(route('install.site-config'))->assertOk()
+            ->assertSee('value="' . url('/') . '"', false)
+            ->assertSee('aria-current="step"', false);
+    }
+
     public function test_the_site_name_and_timezone_chosen_in_the_installer_apply_even_if_read_earlier(): void
     {
         // Pendant l'assistant, chaque page lit deja ces reglages (AppServiceProvider) : le cache gardait le nom par defaut
@@ -59,7 +80,7 @@ class InstallFlowTest extends TestCase
 
         $this->post(route('install.site-config.store'), [
             'app_name' => 'Lycee Test', 'app_url' => 'https://reservation.exemple.fr', 'timezone' => 'Europe/London',
-            'max_reservations_per_day' => 2, 'registration_open' => '1',
+            'registration_open' => '1',
         ])->assertRedirect(route('install.admin'));
 
         $this->assertSame('Lycee Test', setting('app_name'));
