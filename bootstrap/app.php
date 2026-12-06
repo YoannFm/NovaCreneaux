@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => \App\Http\Middleware\AdminMiddleware::class,
             'staff' => \App\Http\Middleware\EnsureStaff::class,
             'permission' => \App\Http\Middleware\RequirePermission::class,
+            'ip-block' => \App\Http\Middleware\BlockSuspiciousIps::class,
             'abilities' => \Laravel\Sanctum\Http\Middleware\CheckAbilities::class,
         ]);
         $middleware->appendToGroup('web', \App\Http\Middleware\CheckInstallation::class);

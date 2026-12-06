@@ -4,10 +4,7 @@ namespace App\Plugins;
 
 use App\Services\ActivityLogger;
 use App\Services\Update\PathPolicy;
-use App\Services\Update\SignatureVerifier;
-use App\Services\Update\UpdateException;
 use Illuminate\Filesystem\Filesystem;
-use Illuminate\Support\Facades\Http;
 use ZipArchive;
 
 /**
@@ -17,14 +14,13 @@ use ZipArchive;
  */
 class PluginInstaller
 {
-    private const MAX_ARCHIVE_BYTES = 20 * 1024 * 1024;
     private const MAX_FILES = 3000;
     private const MAX_UNPACKED_BYTES = 60 * 1024 * 1024;
     private const KEPT_BACKUPS = 2;
 
     public function __construct(
         private Catalog $catalog,
-        private SignatureVerifier $signature,
+        private PluginArchive $archive,
         private PluginManager $plugins,
         private Filesystem $files,
     ) {}
@@ -34,9 +30,6 @@ class PluginInstaller
     {
         if (! $this->catalog->signingConfigured()) {
             throw new PluginException("La clé de signature des extensions n'est pas configurée : installation refusée.");
-        }
-        if ($entry['size'] > self::MAX_ARCHIVE_BYTES) {
-            throw new PluginException("Taille d'archive refusée.");
         }
         // Jamais de retour a une version plus ancienne : un catalogue rejoue (ancien index signe) ne reinstalle pas une
         // version corrigee depuis. La meme version reste installable (reparation d'un dossier abime).
@@ -51,7 +44,7 @@ class PluginInstaller
         @mkdir($unpacked, 0700, true);
 
         try {
-            $this->download($entry, $zipPath);
+            $this->archive->download($entry, $zipPath);
             $manifest = $this->extract($zipPath, $unpacked, $entry);
             file_put_contents("{$unpacked}/" . PluginManager::SIGNATURE_FILE, json_encode([
                 'version' => $manifest['version'], 'sha256' => hash_file('sha256', $zipPath), 'installed_at' => now()->toIso8601String(),
@@ -70,24 +63,6 @@ class PluginInstaller
         ActivityLogger::log($previous ? 'Extension mise à jour' : 'Extension installée', "{$plugin->name()} {$plugin->version()}");
 
         return $plugin;
-    }
-
-    private function download(array $entry, string $zipPath): void
-    {
-        try {
-            Http::connectTimeout(5)->timeout(120)->withOptions(['sink' => $zipPath])->get($entry['archive_url'])->throw();
-            $signature = Http::connectTimeout(5)->timeout(20)->get($entry['signature_url'])->throw()->body();
-        } catch (\Throwable $e) {
-            throw new PluginException('Téléchargement impossible : ' . $e->getMessage());
-        }
-        if (filesize($zipPath) !== $entry['size']) {
-            throw new PluginException("L'archive téléchargée est incomplète.");
-        }
-        try {
-            $this->signature->verify($zipPath, mb_substr($signature, 0, 1024), config('nova.plugins.public_key'));
-        } catch (UpdateException $e) {
-            throw new PluginException($e->getMessage());
-        }
     }
 
     /** Controle tous les chemins avant d'ecrire quoi que ce soit, puis extrait. @return array le manifeste valide */

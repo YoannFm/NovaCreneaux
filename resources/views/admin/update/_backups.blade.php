@@ -1,12 +1,12 @@
 {{-- Section "Sauvegardes" de la page Mise a jour. Telecharger et supprimer demandent le mot de passe (fenetre en bas de ce fichier). --}}
 @php($schedule = $backup['schedule'])
 
-<div class="card shadow mb-4" id="sauvegardes">
+<div class="card shadow update-tab-card mb-4">
     <div class="card-body">
 
         <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-3">
             <div>
-                <h5 class="mb-1"><i class="bi bi-database me-2"></i>Sauvegardes de la base de données</h5>
+                <h2 class="h6 mb-1">Sauvegardes de la base de données</h2>
                 <p class="text-muted small mb-0">
                     Export SQL compressé : comptes, réservations et réglages. Les fichiers du site sont sauvegardés à part à chaque mise à jour.
                 </p>
@@ -114,13 +114,7 @@
                             <tr>
                                 <td>{{ $label }}</td>
                                 <td>
-                                    @if($item['trigger'] === 'auto')
-                                        <span class="badge bg-secondary">Automatique</span>
-                                    @elseif($item['trigger'] === 'update')
-                                        <span class="badge bg-info text-dark">Avant mise à jour</span>
-                                    @else
-                                        <span class="badge bg-primary">Manuelle</span>
-                                    @endif
+                                    {{ ['auto' => 'Automatique', 'update' => 'Avant mise à jour'][$item['trigger']] ?? 'Manuelle' }}
                                 </td>
                                 <td>{{ \Illuminate\Support\Number::fileSize($item['size'], 1) }}</td>
                                 <td class="text-end text-nowrap">
@@ -128,7 +122,7 @@
                                             data-backup-url="{{ route('admin.backups.download', $item['name']) }}" data-backup-label="{{ $label }}">
                                         <i class="bi bi-download me-1"></i> Télécharger
                                     </button>
-                                    <button type="button" class="btn btn-outline-danger btn-sm" data-backup-action="delete"
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-backup-action="delete"
                                             data-backup-url="{{ route('admin.backups.destroy', $item['name']) }}" data-backup-label="{{ $label }}">
                                         <i class="bi bi-trash me-1"></i> Supprimer
                                     </button>

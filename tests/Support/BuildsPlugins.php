@@ -39,6 +39,7 @@ trait BuildsPlugins
         File::deleteDirectory($this->pluginsWork);
         File::deleteDirectory(storage_path('app/plugins-tmp'));
         File::deleteDirectory(storage_path('app/plugins-backup'));
+        File::deleteDirectory(storage_path('app/plugins-preview'));
     }
 
     /** Nouveau gestionnaire qui recharge les extensions actives, comme au demarrage du site. */

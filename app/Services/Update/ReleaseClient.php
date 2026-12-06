@@ -1,13 +1,16 @@
 <?php
 namespace App\Services\Update;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
-/** Lit la derniere release publiee sur GitHub. Ne transmet rien d'autre que la requete elle-meme (aucune information sur le site). */
+/** Lit la derniere release publiee sur GitHub, et les notes de la version installee. Ne transmet rien d'autre que la requete elle-meme (aucune information sur le site). */
 class ReleaseClient {
     private const CACHE_KEY = 'update_check';
     /** Derniere release lue avec succes, gardee jusqu'au controle suivant (menu et tableau de bord, sans requete). */
     private const LATEST_KEY = 'update_latest';
+    /** Notes d'une version (suivi du numero), pour la page Mise a jour. */
+    private const NOTES_KEY = 'update_notes_';
 
     /**
      * @return array{release: ?array, error: ?string, checked_at: string}
@@ -38,16 +41,60 @@ class ReleaseClient {
         return Cache::get(self::LATEST_KEY);
     }
 
+    /**
+     * Notes de la release d'une version (celle qui est installee) : gardees sans limite une fois lues, une absence ou un echec
+     * est retente une heure plus tard.
+     * @return ?array{changelog: string, published_at: ?string, url: string}
+     */
+    public function notes(string $version): ?array {
+        if (!preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+            return null;
+        }
+        $key = self::NOTES_KEY . $version;
+        $cached = Cache::get($key);
+        if ($cached !== null) {
+            return $cached ?: null;
+        }
+
+        $notes = $this->fetchNotes($version);
+        Cache::put($key, $notes ?? [], $notes === null ? now()->addHour() : null);
+
+        return $notes;
+    }
+
+    private function fetchNotes(string $version): ?array {
+        try {
+            $response = $this->api("releases/tags/v{$version}");
+        } catch (\Throwable) {
+            return null;
+        }
+        if (!$response->successful()) {
+            return null;
+        }
+        $data = $response->json() ?? [];
+
+        return [
+            'changelog' => mb_substr((string) ($data['body'] ?? ''), 0, 20000),
+            'published_at' => $data['published_at'] ?? null,
+            'url' => 'https://github.com/' . config('nova.repo') . "/releases/tag/v{$version}",
+        ];
+    }
+
+    /** Requete a l'API de GitHub sur le depot du site ($path : apres /repos/{depot}/). */
+    private function api(string $path): Response {
+        return Http::withHeaders([
+            'Accept' => 'application/vnd.github+json',
+            'User-Agent' => 'NovaCreneaux-updater',
+            'X-GitHub-Api-Version' => '2022-11-28',
+        ])->connectTimeout(3)->timeout(8)->get('https://api.github.com/repos/' . config('nova.repo') . "/{$path}");
+    }
+
     private function fetch(): array {
         $repo = config('nova.repo');
         $result = ['release' => null, 'error' => null, 'checked_at' => now()->toIso8601String()];
 
         try {
-            $response = Http::withHeaders([
-                'Accept' => 'application/vnd.github+json',
-                'User-Agent' => 'NovaCreneaux-updater',
-                'X-GitHub-Api-Version' => '2022-11-28',
-            ])->connectTimeout(3)->timeout(8)->get("https://api.github.com/repos/{$repo}/releases/latest");
+            $response = $this->api('releases/latest');
         } catch (\Throwable $e) {
             return ['error' => 'Impossible de joindre GitHub : ' . $e->getMessage()] + $result;
         }

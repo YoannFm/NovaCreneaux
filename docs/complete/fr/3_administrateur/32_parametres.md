@@ -51,6 +51,8 @@ Ces réglages sont **chiffrés en base** avec la clé `APP_KEY` : [[secret_keys]
 
 **Proxys de confiance.** Si le site est servi derrière un proxy inverse (Nginx devant PHP, Cloudflare, répartiteur de charge), le site voit l'adresse du proxy au lieu de celle des visiteurs. Le journal et les limites de débit en sont faussés. La page **Sécurité** affiche l'adresse vue, celle annoncée par le proxy, et propose l'adresse à déclarer. Ne déclarez que des proxys que vous contrôlez.
 
+**Blocage des adresses IP qui insistent.** Activé par défaut. Après 50 connexions refusées en 15 minutes depuis une même adresse IP, cette adresse ne peut plus ouvrir les pages de connexion, d'inscription ni de mot de passe oublié : 5 minutes la première fois, puis 30 minutes, 2 heures, 12 heures, 1 jour, 3 jours, 1 semaine, et 3 semaines au plus à chaque récidive. Un blocage n'est jamais définitif, et le compte repart du début après 3 semaines sans blocage. Les administrateurs reçoivent un e-mail (un seul par vague, réglage « Prévenir les administrateurs par e-mail en cas de panne » de Paramètres > E-mail). Le seuil est volontairement haut : une classe entière arrive avec la même adresse IP. Les adresses bloquées sont listées sous le réglage, avec le numéro du blocage, un bouton **Débloquer** (qui remet aussi le compte à zéro) et un lien vers leurs lignes du journal. Le blocage et le déblocage sont inscrits dans le journal d'activité.
+
 **Fournisseurs SMS.** Les codes SMS de double authentification passent par l'un de ces fournisseurs : [[sms_drivers]]. `disabled` retire la méthode SMS des profils. Les adresses des services (ntfy, passerelle Android, webhook) doivent commencer par `http://` ou `https://`.
 
 ## E-mail

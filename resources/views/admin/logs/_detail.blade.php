@@ -17,6 +17,18 @@
 @if($log->context)
     <p class="text-muted small mb-3">{{ $log->context }}</p>
 @endif
+@if($log->url || $log->user_agent)
+    <dl class="row small mb-3">
+        @if($log->url)
+            <dt class="col-sm-3">Page appelée</dt>
+            <dd class="col-sm-9 text-break"><code>{{ $log->method }} {{ $log->url }}</code></dd>
+        @endif
+        @if($log->user_agent)
+            <dt class="col-sm-3">Navigateur</dt>
+            <dd class="col-sm-9 text-break">{{ $log->user_agent }}</dd>
+        @endif
+    </dl>
+@endif
 
 @if($changes)
     <div class="table-responsive">

@@ -7,11 +7,15 @@
 <div class="card mb-4">
     <div class="card-body">
         <form method="GET" action="{{ route('admin.logs.index') }}" class="row g-3 align-items-end">
-            <div class="col-sm-3">
+            <div class="col-sm-2">
                 <label class="form-label" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;">Utilisateur</label>
                 <input type="text" name="user" class="form-control" value="{{ $filters['user'] ?? '' }}" placeholder="Nom...">
             </div>
-            <div class="col-sm-3">
+            <div class="col-sm-2">
+                <label class="form-label" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;">Adresse IP</label>
+                <input type="text" name="ip" class="form-control font-monospace" value="{{ $filters['ip'] ?? '' }}" placeholder="203.0.113.7">
+            </div>
+            <div class="col-sm-2">
                 <label class="form-label" style="font-size:.72rem;text-transform:uppercase;letter-spacing:.7px;">Action</label>
                 <select name="action" class="form-select">
                     <option value="">Toutes les actions</option>
@@ -45,15 +49,15 @@
             <span class="text-muted" style="font-size:.82rem;">{{ $logs->total() }} entrée(s)</span>
             @if($oldCount > 0)
             <form method="POST" action="{{ route('admin.logs.purge') }}"
-                  onsubmit="return confirm('Supprimer {{ $oldCount }} log(s) de plus de 90 jours ?')">
+                  onsubmit="return confirm('Supprimer {{ $oldCount }} entrée(s) de plus de {{ \App\Models\ActivityLog::KEEP_DAYS }} jours ?')">
                 @csrf
                 <button type="submit" class="btn btn-sm btn-outline-danger">
-                    <i class="bi bi-trash me-1"></i> Purger &gt; 90 jours ({{ $oldCount }})
+                    <i class="bi bi-trash me-1"></i> Purger &gt; {{ \App\Models\ActivityLog::KEEP_DAYS }} jours ({{ $oldCount }})
                 </button>
             </form>
             @else
             <span class="text-muted" style="font-size:.78rem;">
-                <i class="bi bi-check-circle me-1" style="color:#22c55e"></i> Aucun log de plus de 90 jours
+                <i class="bi bi-check-circle me-1"></i> Aucune entrée de plus de {{ \App\Models\ActivityLog::KEEP_DAYS }} jours
             </span>
             @endif
         </div>
@@ -74,8 +78,9 @@
                     @forelse($logs as $log)
                     @php
                         $action = $log->action;
-                        $isGreen = str_contains($action, 'Connexion') || str_contains($action, 'Inscription');
-                        $isRed   = str_contains($action, 'supprimé') || str_contains($action, 'annulé') || str_contains($action, 'Déconnexion');
+                        // Rouge d'abord : « Connexion refusée » ou « Connexion bloquée » ne sont pas des reussites
+                        $isRed   = (bool) preg_match('/refus|(?<!dé)bloqu|supprim|annul|Déconnexion/u', $action);
+                        $isGreen = ! $isRed && preg_match('/^(Connexion|Inscription)/u', $action);
                         $badgeBg    = $isGreen ? 'var(--bs-success-bg-subtle)'  : ($isRed ? 'var(--bs-danger-bg-subtle)'  : 'var(--bs-secondary-bg)');
                         $badgeColor = $isGreen ? 'var(--bs-success-text-emphasis)' : ($isRed ? 'var(--bs-danger-text-emphasis)' : 'var(--bs-secondary-color)');
                     @endphp
@@ -83,7 +88,13 @@
                         <td class="px-4 py-2 text-muted" style="white-space:nowrap;font-family:monospace;font-size:.78rem;">
                             {{ $log->created_at->format('d/m/Y H:i:s') }}
                         </td>
-                        <td class="px-3 py-2 fw-medium" style="white-space:nowrap;">{{ $log->user_name }}</td>
+                        <td class="px-3 py-2 fw-medium" style="white-space:nowrap;">
+                            @if($canOpen($log))
+                                <a href="{{ route('admin.users.edit', $log->user_id) }}" title="Ouvrir la fiche du compte">{{ $log->user_name }}</a>
+                            @else
+                                {{ $log->user_name }}
+                            @endif
+                        </td>
                         <td class="px-3 py-2">
                             <span style="background:{{ $badgeBg }};color:{{ $badgeColor }};font-weight:600;font-size:.75rem;padding:.25rem .55rem;border-radius:3px;white-space:nowrap;">
                                 {{ $action }}
@@ -93,7 +104,11 @@
                             {{ $log->context ?? '-' }}
                         </td>
                         <td class="px-3 py-2 text-muted" style="font-family:monospace;font-size:.78rem;white-space:nowrap;">
-                            {{ $log->ip_address ?? '-' }}
+                            @if($log->ip_address)
+                                <a href="{{ route('admin.logs.index', ['ip' => $log->ip_address]) }}" class="text-reset" title="Toute l'activité de cette adresse">{{ $log->ip_address }}</a>
+                            @else
+                                -
+                            @endif
                         </td>
                         <td class="px-3 py-2 text-end">
                             <button type="button" class="btn btn-sm btn-link p-0 js-log-detail" data-template="log-detail-{{ $log->id }}"

@@ -14,6 +14,8 @@ Le catalogue officiel propose les extensions suivantes. Chacune s'installe, se r
 | **Présences** | Personnel (permission « Faire l'appel ») | L'appel de chaque séance sur une page : présent, absent ou absent justifié, avec une remarque, le bilan des absences et des exports PDF, CSV ou JSON. |
 | **Statistiques** | Personnel (permissions « Voir » et « Recevoir le bilan ») | Fréquentation par ressource, jour, heure et classe, annulations, export CSV, bloc du tableau de bord et bilan par e-mail. Aucun nom n'est affiché. |
 | **Écran d'affichage** | Personnel (permission « Gérer l'écran ») | Un écran plein écran pour l'entrée (télévision, borne) : places libres de chaque créneau du jour, heure, texte défilant, à une adresse secrète. |
+| **Astuces** | Chaque compte et personnel (permission « Gérer les astuces ») | Des astuces « Le saviez-vous ? » sur l'accueil et le tableau de bord du personnel ; l'administration en ajoute, les modifie ou les coupe. |
+| **Livres** | Personnel (permission « Gérer les livres et les prêts ») et chaque compte | Un catalogue de livres par ressource : prêts, réservations en ligne, rappels et retards par e-mail, import et export. |
 
 Chacune est décrite en détail (mise en place, réglages, pages, données) au chapitre [[n catalogue-extensions]].
 
@@ -24,6 +26,8 @@ Chacune est décrite en détail (mise en place, réglages, pages, données) au c
 **Catalogue.** La page lit la liste des extensions publiées dans le dépôt GitHub du catalogue (`YoannFm/NovaCreneaux-plugins` par défaut). Cette liste est signée, et une liste dont la signature est fausse est refusée. Le bouton d'actualisation la relit.
 
 [[fig extensions]]
+
+**Page d'une extension.** Le nom d'une extension, installée ou du catalogue (lien **En savoir plus**), ouvre sa page : un carrousel de captures d'écran, ce à quoi elle sert et sa mise en route, ses notes de version (la plus récente ouverte), ses permissions et les boutons pour l'installer, l'activer ou la mettre à jour. Pour une extension pas encore installée, ou quand une version plus récente est disponible, le site télécharge son archive signée, vérifie la signature et n'en garde que la présentation, les notes et les images (`storage/app/plugins-preview`). Les images sont servies par le site : le navigateur ne charge rien depuis un autre serveur.
 
 **Installer.** Le site télécharge l'archive, vérifie sa signature et son contenu (taille, nombre de fichiers, chemins interdits, liens symboliques refusés), puis la décompresse dans `plugins/<identifiant>/`. Seules les extensions du catalogue, signées, peuvent être activées.
 
@@ -90,5 +94,7 @@ Une extension est un dossier qui contient au minimum un fichier `plugin.json`. E
 Le code de l'extension appelé par le site (écouteur, bloc, tâche) est isolé : s'il échoue, l'erreur est inscrite dans le journal du serveur avec le nom de l'extension, et la réservation, le tableau de bord ou les autres tâches continuent.
 
 Les migrations du dossier `database/migrations` de l'extension sont lancées par le site à l'activation, et à chaque mise à jour de l'extension active. Une mise à jour du site ne les lance jamais.
+
+**Page de présentation.** Facultative, dans le dossier `docs/` de l'extension : `presentation.md` (Markdown, ce à quoi sert l'extension), `changelog.json` (liste de `{"version", "title", "notes"}`, notes en Markdown) et `images/` (8 images PNG, JPEG, WebP ou GIF au plus, 3 Mo chacune, affichées par ordre de nom ; le format est reconnu au contenu du fichier). Le HTML écrit dans le Markdown est affiché tel quel, jamais interprété. Sans ces fichiers, la page reprend la description de `plugin.json`.
 
 **Publier une extension.** Les scripts `scripts/plugins/pack.php` (construire l'archive) et `scripts/plugins/catalog.php` (produire l'index du catalogue) servent à l'éditeur du catalogue, qui signe archives et index avec sa clé secrète.

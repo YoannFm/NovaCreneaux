@@ -31,7 +31,7 @@
                 @forelse($installed as $plugin)
                     <tr>
                         <td>
-                            <strong>{{ $plugin->name() }}</strong>
+                            <a href="{{ route('admin.plugins.show', $plugin->id) }}" class="fw-bold">{{ $plugin->name() }}</a>
                             @if($plugin->version()) <span class="text-muted">{{ $plugin->version() }}</span> @endif
                             <code class="ms-1">{{ $plugin->id }}</code>
                             @isset($updates[$plugin->id]) <span class="badge bg-info text-dark">Mise à jour {{ $updates[$plugin->id]['version'] }}</span> @endisset
@@ -41,34 +41,10 @@
                         </td>
                         <td>@foreach($plugin->permissions() as $label)<div>{{ $label }}</div>@endforeach</td>
                         <td>
-                            @if($plugin->enabled)<span class="badge bg-success">Active</span>
-                            @elseif($plugin->failure)<span class="badge bg-danger">En erreur</span>
-                            @elseif($plugin->manifest === null)<span class="badge bg-danger">Invalide</span>
-                            @else<span class="badge bg-secondary">Inactive</span>@endif
-                            @if($plugin->manifest !== null && $plugin->signature === null)
-                                <span class="badge bg-warning text-dark" title="Installée sans archive signée">Non signée</span>
-                            @endif
+                            @include('admin.plugins._status')
                         </td>
                         <td class="text-end text-nowrap">
-                            @if($plugin->enabled)
-                                @if($plugin->settings() !== [])
-                                    <a href="{{ route('admin.plugins.settings', $plugin->id) }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-sliders"></i> Réglages</a>
-                                @endif
-                                <form method="POST" action="{{ route('admin.plugins.disable', $plugin->id) }}" class="d-inline">@csrf
-                                    <button class="btn btn-sm btn-outline-secondary">Désactiver</button></form>
-                            @else
-                                @if($plugin->manifest !== null)
-                                    <form method="POST" action="{{ route('admin.plugins.enable', $plugin->id) }}" class="d-inline">@csrf
-                                        <button class="btn btn-sm btn-primary">Activer</button></form>
-                                @endif
-                                <form method="POST" action="{{ route('admin.plugins.destroy', $plugin->id) }}" class="d-inline"
-                                      onsubmit="return confirm('Supprimer les fichiers de cette extension ? Ses tables de base de données sont conservées.')">@csrf @method('DELETE')
-                                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button></form>
-                            @endif
-                            @isset($updates[$plugin->id])
-                                <form method="POST" action="{{ route('admin.plugins.install', $plugin->id) }}" class="d-inline">@csrf
-                                    <button class="btn btn-sm btn-info">Mettre à jour</button></form>
-                            @endisset
+                            @include('admin.plugins._actions', ['entry' => null, 'update' => $updates[$plugin->id] ?? null])
                         </td>
                     </tr>
                 @empty
@@ -95,14 +71,14 @@
                     @forelse($available as $entry)
                         <tr>
                             <td>
-                                <strong>{{ $entry['name'] }}</strong> <span class="text-muted">{{ $entry['version'] }}</span>
+                                <a href="{{ route('admin.plugins.show', $entry['id']) }}" class="fw-bold">{{ $entry['name'] }}</a> <span class="text-muted">{{ $entry['version'] }}</span>
                                 @if($entry['author']) <span class="text-muted">par {{ $entry['author'] }}</span> @endif
                                 <div class="text-muted">{{ $entry['description'] }}</div>
                             </td>
                             <td>@forelse($entry['permissions'] as $label)<div>{{ $label }}</div>@empty<span class="text-muted">Aucune</span>@endforelse</td>
-                            <td class="text-end">
-                                <form method="POST" action="{{ route('admin.plugins.install', $entry['id']) }}">@csrf
-                                    <button class="btn btn-sm btn-primary"><i class="bi bi-download"></i> Installer</button></form>
+                            <td class="text-end text-nowrap">
+                                <a href="{{ route('admin.plugins.show', $entry['id']) }}" class="btn btn-sm btn-outline-secondary">En savoir plus</a>
+                                @include('admin.plugins._actions', ['plugin' => null, 'update' => null])
                             </td>
                         </tr>
                     @empty

@@ -63,12 +63,44 @@ class UpdateAdminTest extends TestCase
             ->assertSee('v1.0.0')->assertSee('dernière version')->assertSee("Aucune version n'a encore été publiée", false);
     }
 
+    public function test_the_notes_of_the_installed_version_are_read_once_and_escaped(): void
+    {
+        Http::fake(['api.github.com/repos/*/releases/tags/v1.0.0' => Http::sequence()
+            ->push(['body' => '<script>alert(1)</script> Premiere version', 'published_at' => '2026-12-01T10:00:00Z'])
+            ->push([], 500)]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get(route('admin.update.index'))->assertOk()
+            ->assertSee('Notes de la v1.0.0')->assertSee('data-notes-url="' . route('admin.update.notes') . '"', false);
+        foreach ([1, 2] as $visit) {
+            $this->actingAs($admin)->get(route('admin.update.notes'))->assertOk()
+                ->assertSee('Publiée le 1 décembre 2026')->assertSee('&lt;script&gt;alert(1)&lt;/script&gt; Premiere version', false)
+                ->assertDontSee('<script>alert(1)</script>', false)
+                ->assertSee('href="https://github.com/' . config('nova.repo') . '/releases/tag/v1.0.0"', false);
+        }
+        $this->assertCount(1, Http::recorded(fn ($request) => str_contains($request->url(), '/releases/tags/')), 'notes lues une seule fois');
+    }
+
+    public function test_missing_notes_say_so_and_are_asked_again_an_hour_later(): void
+    {
+        Http::fake(['api.github.com/*' => Http::response(['message' => 'Not Found'], 404)]);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->get(route('admin.update.notes'))->assertOk()->assertSee('ne sont pas disponibles pour l');
+        $this->actingAs($admin)->get(route('admin.update.notes'))->assertOk();
+        Http::assertSentCount(1);
+        $this->travel(61)->minutes();
+        $this->actingAs($admin)->get(route('admin.update.notes'))->assertOk();
+        Http::assertSentCount(2);
+    }
+
     public function test_an_available_update_shows_its_changelog_escaped_and_the_download_button(): void
     {
         $this->publish(['body' => '<script>alert(1)</script> Nouveautes']);
 
         $this->actingAs($this->admin())->get(route('admin.update.index'))->assertOk()
-            ->assertSee('Version 1.1.0 disponible')->assertSee("la base l'est aussi juste avant", false)
+            ->assertSeeInOrder(['Version installée : v1.0.0', 'v1.1.0', 'Nouvelle version', 'Nouveautés de la version 1.1.0'])
+            ->assertSee("la base l'est aussi juste avant", false)
             ->assertSee('Télécharger la version 1.1.0')
             ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt; Nouveautes', false)->assertDontSee('<script>alert(1)</script>', false);
     }

@@ -118,7 +118,7 @@
                            @checked(old('notify_admin_alerts', $s['notify_admin_alerts'] ?? '1') == '1')>
                     <label class="form-check-label" for="notify_admin_alerts">Prévenir les administrateurs par e-mail en cas de panne</label>
                 </div>
-                <div class="form-text">Sauvegarde automatique de la base en échec, tâche planifiée du serveur arrêtée depuis plus d'une heure. Un seul e-mail par panne, à chaque administrateur actif.</div>
+                <div class="form-text">Sauvegarde automatique de la base en échec, tâche planifiée du serveur arrêtée depuis plus d'une heure, adresse IP bloquée après trop de connexions refusées. Un seul e-mail par panne, à chaque administrateur actif.</div>
             </div>
 
             <div class="mb-4 pb-4 border-bottom">

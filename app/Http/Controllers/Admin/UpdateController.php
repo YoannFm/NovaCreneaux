@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\Backup\BackupOverview;
 use App\Services\Scheduler\SchedulerCron;
+use App\Services\Update\ReleaseClient;
 use App\Services\Update\UpdateException;
 use App\Services\Update\UpdateManager;
 use Illuminate\Http\JsonResponse;
@@ -17,6 +18,14 @@ class UpdateController extends Controller
     public function index(SchedulerCron $cron)
     {
         return view('admin.update.index', ['status' => $this->updates->status(), 'backup' => $this->backups->get(), 'scheduler' => $cron->warning()]);
+    }
+
+    /** Notes de la version installee (onglet de la page, charge a l'ouverture : la page n'attend pas GitHub). */
+    public function notes(ReleaseClient $client)
+    {
+        $version = (string) config('nova.version');
+
+        return view('admin.update._installed_notes', ['version' => $version, 'notes' => $client->notes($version)]);
     }
 
     /** Force une nouvelle lecture des releases GitHub. */

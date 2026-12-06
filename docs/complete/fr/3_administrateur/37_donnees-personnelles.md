@@ -13,7 +13,7 @@ Ce chapitre aide l'établissement, responsable du traitement, à remplir sa fich
 | Notifications du site | Prévenir d'une annulation, d'un changement d'horaire | Jusqu'à leur suppression par la personne, ou celle du compte |
 | Choix des e-mails, thème choisi | Préférences de la personne | Jusqu'à la suppression du compte |
 | Double authentification : clé de l'application (chiffrée), numéro de téléphone, clés physiques, codes de récupération (empreintes) | Sécurité du compte | Jusqu'à la désactivation de la méthode |
-| Journal d'activité : qui, quoi, quand, adresse IP, valeurs avant et après | Sécurité, traçabilité des actions du personnel | **90 jours**, puis effacé chaque nuit |
+| Journal d'activité : qui, quoi, quand, adresse IP, page appelée, navigateur, valeurs avant et après | Sécurité, traçabilité des actions du personnel, enquête après une attaque | **180 jours**, puis effacé chaque nuit |
 | Sessions ouvertes : adresse IP, navigateur | Rester connecté | Fin de la session |
 | Jetons d'API | Accès des applications autorisées | Jusqu'à leur expiration ou révocation |
 | Historique des envois de webhooks | Suivi technique | **30 jours** |
@@ -62,7 +62,7 @@ Les pages ne chargent rien depuis un autre serveur (polices, scripts et styles s
 
 **Rectification.** La personne corrige son nom, son adresse ou sa classe dans **Mon profil**, si l'établissement le permet ; sinon, le personnel le fait depuis la fiche du compte.
 
-**Effacement.** **Supprimer** le compte (fiche ou action groupée), ou la personne elle-même depuis **Mon profil > Zone de danger** si l'établissement l'autorise. Sont effacés : le compte, ses réservations, notifications, jetons, méthodes de double authentification, et ses données dans les extensions. Ses réservations à venir sont libérées. Restent : les lignes du journal d'activité qui le citent (effacées au bout de 90 jours) et les sauvegardes déjà faites (effacées à leur tour selon le réglage des sauvegardes).
+**Effacement.** **Supprimer** le compte (fiche ou action groupée), ou la personne elle-même depuis **Mon profil > Zone de danger** si l'établissement l'autorise. Sont effacés : le compte, ses réservations, notifications, jetons, méthodes de double authentification, et ses données dans les extensions. Ses réservations à venir sont libérées. Restent : les lignes du journal d'activité qui le citent (effacées au bout de 180 jours) et les sauvegardes déjà faites (effacées à leur tour selon le réglage des sauvegardes).
 
 **Fin d'année scolaire.** Supprimez les comptes des personnes parties (chapitre [[n exploitation-site]], « Fin d'année scolaire ») : le site ne supprime aucun compte tout seul.
 
@@ -78,6 +78,6 @@ Les pages ne chargent rien depuis un autre serveur (polices, scripts et styles s
 | Données | Identité (nom, classe), adresse e-mail, réservations, sanctions liées au service, journal technique (adresse IP) ; présences si l'extension est active |
 | Destinataires | Personnel habilité selon ses permissions ; administrateurs du site |
 | Sous-traitants | Hébergeur du site ; fournisseur d'e-mail et, s'ils sont utilisés, de SMS et d'agenda |
-| Durées | Compte et réservations : durée de la scolarité ; journal : 90 jours ; sauvegardes : selon le réglage |
+| Durées | Compte et réservations : durée de la scolarité ; journal : 180 jours ; sauvegardes : selon le réglage |
 | Transferts hors UE | Aucun par le site lui-même ; dépend des fournisseurs d'e-mail, de SMS et d'agenda choisis |
 | Sécurité | Mots de passe hachés, double authentification, secrets chiffrés, permissions par rôle, journal des actions, sauvegardes protégées par mot de passe |

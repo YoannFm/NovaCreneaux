@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Security\AccessDeniedLog;
 use Closure;
 use Illuminate\Http\Request;
 
@@ -11,6 +12,7 @@ class EnsureStaff
     public function handle(Request $request, Closure $next)
     {
         if (! $request->user()?->hasAdminAccess()) {
+            AccessDeniedLog::record($request, "Compte sans accès à l'administration");
             return redirect('/');
         }
 

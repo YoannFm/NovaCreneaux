@@ -160,13 +160,15 @@ Chaque personne peut en plus choisir sa propre couleur principale dans son profi
 
 **Activité** (menu Système) enregistre les actions importantes : connexions et déconnexions, créations, modifications et suppressions (ressources, créneaux, comptes, rôles, réglages, barre de navigation, couleurs), réservations, sanctions, exports, modèles des e-mails, PDF et pages modifiés ou remis à l'origine, réglages des extensions, changements de sécurité d'un compte (mot de passe, adresse e-mail, méthodes de double authentification), appels d'API refusés, webhooks abandonnés, mises à jour, sauvegardes, purges du journal.
 
-Chaque ligne indique qui, quand, depuis quelle adresse IP, et pour une modification les valeurs **avant et après**. Les réglages secrets n'apparaissent jamais en clair : seul le fait qu'ils ont changé est noté.
+Chaque ligne indique qui, quand, depuis quelle adresse IP, et pour une modification les valeurs **avant et après**. Le détail (l'œil) donne aussi la page appelée et le navigateur utilisé. Les réglages secrets n'apparaissent jamais en clair : seul le fait qu'ils ont changé est noté.
 
-Filtres : nom de la personne, période (du ... au ...), type d'action. 50 lignes par page. Un filtre invalide dans l'adresse (date mal écrite, par exemple) est ignoré : la page s'affiche avec l'avertissement « Un filtre de l'adresse n'est pas valide : il a été ignoré. » Il en va de même pour les filtres de la liste des comptes et du planning.
+Les connexions refusées (avec l'adresse e-mail saisie), les blocages après trop d'essais et les pages refusées faute de droit (une fois par personne et par page toutes les 10 minutes) sont aussi inscrits : en cas d'attaque, ils montrent par où la personne est passée. Le nom d'une personne ouvre sa fiche si vous pouvez gérer son compte ; une adresse IP n'affiche que les lignes de cette adresse.
+
+Filtres : nom de la personne, adresse IP, période (du ... au ...), type d'action. 50 lignes par page. Un filtre invalide dans l'adresse (date mal écrite, par exemple) est ignoré : la page s'affiche avec l'avertissement « Un filtre de l'adresse n'est pas valide : il a été ignoré. » Il en va de même pour les filtres de la liste des comptes et du planning.
 
 [[fig journal]]
 
-Les lignes de plus de **90 jours** sont supprimées chaque jour par la tâche planifiée. L'administrateur peut aussi lancer cette purge depuis la page.
+Les lignes de plus de **180 jours** sont supprimées chaque jour par la tâche planifiée. L'administrateur peut aussi lancer cette purge depuis la page.
 
 ## Sections ajoutées par les extensions
 

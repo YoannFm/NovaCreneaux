@@ -215,6 +215,8 @@ Route::middleware(['auth','staff'])->prefix('admin')->name('admin.')->group(func
         Route::prefix('plugins')->name('plugins.')->controller(\App\Http\Controllers\Admin\PluginController::class)->where(['plugin' => '[a-z][a-z0-9-]*'])->group(function () {
             Route::get('/', 'index')->name('index');
             Route::post('/refresh', 'refresh')->name('refresh');
+            Route::get('/{plugin}', 'show')->name('show');
+            Route::get('/{plugin}/images/{image}', 'image')->whereNumber('image')->middleware('throttle:120,1,plugin-images')->name('image');
             Route::post('/{plugin}/install', 'install')->name('install');
             Route::post('/{plugin}/enable', 'enable')->name('enable');
             Route::post('/{plugin}/disable', 'disable')->name('disable');
@@ -242,6 +244,7 @@ Route::middleware(['auth','staff'])->prefix('admin')->name('admin.')->group(func
             Route::get('/sso',         [\App\Http\Controllers\Admin\SettingController::class, 'sso'])->name('sso');
             Route::post('/sso',        [\App\Http\Controllers\Admin\SettingController::class, 'updateSso'])->name('sso.update');
             Route::post('/security/proxies', [\App\Http\Controllers\Admin\SettingController::class, 'updateProxies'])->name('security.proxies');
+            Route::delete('/security/blocked-ips/{blockedIp}', [\App\Http\Controllers\Admin\BlockedIpController::class, 'destroy'])->name('security.blocked-ips.destroy');
             Route::get('/mail',        [\App\Http\Controllers\Admin\SettingController::class, 'mail'])->name('mail');
             Route::post('/mail',       [\App\Http\Controllers\Admin\SettingController::class, 'updateMail'])->name('mail.update');
             Route::post('/mail/test',  [\App\Http\Controllers\Admin\SettingController::class, 'testMail'])->name('mail.test');
@@ -273,6 +276,7 @@ Route::middleware(['auth','staff'])->prefix('admin')->name('admin.')->group(func
         Route::prefix('update')->name('update.')->group(function () {
             Route::get('/', [UpdateController::class, 'index'])->name('index');
             Route::post('/check', [UpdateController::class, 'check'])->name('check');
+            Route::get('/notes', [UpdateController::class, 'notes'])->middleware('throttle:20,1,update-notes')->name('notes');
             Route::middleware('throttle:10,1,update')->group(function () {
                 Route::post('/download', [UpdateController::class, 'download'])->name('download');
                 Route::post('/install', [UpdateController::class, 'install'])->name('install');

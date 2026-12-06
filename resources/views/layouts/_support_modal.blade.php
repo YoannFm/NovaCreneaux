@@ -1,4 +1,4 @@
-{{-- Fenetre du bouton Support de l'administration : rejoindre le Discord ou ecrire un e-mail au support --}}
+{{-- Fenetre du bouton Support de l'administration : rejoindre le Discord, ecrire un e-mail au support ou ouvrir le depot public --}}
 <div class="modal fade" id="supportModal" tabindex="-1" aria-labelledby="supportModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
@@ -14,6 +14,9 @@
                     </a>
                     <a href="{{ \App\Support\SupportMail::url() }}" class="btn btn-outline-primary">
                         <i class="bi bi-envelope me-2"></i>Envoyer un e-mail
+                    </a>
+                    <a href="https://github.com/{{ config('nova.repo') }}" class="btn btn-outline-secondary" target="_blank" rel="noopener noreferrer">
+                        <i class="bi bi-github me-2"></i>Voir le projet sur GitHub
                     </a>
                 </div>
                 <p class="small text-muted mt-3 mb-0">L'e-mail s'ouvre dans votre messagerie, avec l'adresse du site et sa version déjà indiquées.</p>

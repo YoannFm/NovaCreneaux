@@ -9,6 +9,7 @@ use App\Plugins\PluginException;
 use App\Plugins\PluginInstaller;
 use App\Plugins\PluginManager;
 use App\Plugins\PluginSettings;
+use App\Plugins\PluginShowcase;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -26,12 +27,35 @@ class PluginController extends Controller
             'installed' => $installed,
             'catalog' => $catalog,
             'available' => array_diff_key($catalog['plugins'], $installed),
-            'updates' => array_filter($catalog['plugins'], fn (array $entry) => isset($installed[$entry['id']])
-                && $installed[$entry['id']]->version() !== null && version_compare($entry['version'], $installed[$entry['id']]->version(), '>')),
+            'updates' => array_filter($catalog['plugins'], fn (array $entry) => $this->isUpdate($entry, $installed[$entry['id']] ?? null)),
             'signingConfigured' => $this->catalog->signingConfigured(),
             'unsignedAllowed' => (bool) config('nova.plugins.allow_unsigned'),
             'apiVersion' => PluginManager::API_VERSION,
         ]);
+    }
+
+    /** Page d'une extension, installee ou du catalogue : carrousel, presentation, notes de version, actions. */
+    public function show(string $plugin, PluginShowcase $showcase)
+    {
+        $installed = $this->plugins->find($plugin);
+        $entry = $this->catalog->get()['plugins'][$plugin] ?? null;
+        abort_if($installed === null && $entry === null, 404);
+
+        return view('admin.plugins.show', [
+            'id' => $plugin,
+            'plugin' => $installed,
+            'entry' => $entry,
+            'update' => $entry && $this->isUpdate($entry, $installed) ? $entry : null,
+            'showcase' => $showcase->describe($plugin),
+        ]);
+    }
+
+    /** Image du carrousel, servie par le site (adresse sans extension de fichier, voir DocumentImages). */
+    public function image(string $plugin, int $image, PluginShowcase $showcase)
+    {
+        $found = $showcase->image($plugin, $image) ?? abort(404);
+
+        return response()->file($found['path'], ['Content-Type' => $found['mime'], 'Cache-Control' => 'private, max-age=3600']);
     }
 
     public function refresh(): RedirectResponse
@@ -106,6 +130,11 @@ class PluginController extends Controller
 
             return "Extension supprimée. Ses tables de base de données ont été conservées.";
         });
+    }
+
+    private function isUpdate(array $entry, ?Plugin $installed): bool
+    {
+        return $installed?->version() !== null && version_compare($entry['version'], $installed->version(), '>');
     }
 
     private function settingsUnavailable(): RedirectResponse

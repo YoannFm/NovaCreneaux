@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\TestMail;
+use App\Models\BlockedIp;
 use App\Models\Role;
 use App\Rules\TrustedProxyList;
 use App\Services\ActivityLogger;
@@ -158,6 +159,7 @@ class SettingController extends Controller
             's' => $this->settings->all(),
             'secrets' => $this->settings->secretsStatus(),
             'proxy' => $this->proxyDiagnostic($request),
+            'blockedIps' => BlockedIp::active()->orderByDesc('blocked_until')->get(),
         ]);
     }
 
@@ -196,7 +198,7 @@ class SettingController extends Controller
         $before = $this->settings->snapshot();
         // Toggles
         if (!$request->has('_sms_save')) {
-            $keys = ['force_email_verification', 'require_2fa_admin'];
+            $keys = ['force_email_verification', 'require_2fa_admin', 'ip_block_enabled'];
             foreach ($keys as $key) {
                 $this->settings->set($key, $request->boolean($key) ? '1' : '0');
             }

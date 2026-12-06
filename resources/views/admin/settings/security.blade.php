@@ -17,6 +17,15 @@
                         'label' => 'Double authentification obligatoire pour les administrateurs',
                         'desc'  => 'Les comptes admin devront configurer la 2FA pour accéder au panneau.',
                     ],
+                    'ip_block_enabled' => [
+                        'label' => 'Bloquer une adresse IP qui multiplie les connexions refusées',
+                        'desc'  => \App\Services\Security\IpBlocker::FAILURES . ' connexions refusées en ' . \App\Services\Security\IpBlocker::WINDOW_MINUTES
+                            . ' minutes, tous comptes confondus : les pages de connexion, d\'inscription et de mot de passe sont refusées à cette adresse, '
+                            . \App\Services\Security\IpBlocker::duration(\App\Services\Security\IpBlocker::BLOCK_MINUTES[0]) . ' la première fois, puis plus longtemps à chaque récidive ('
+                            . \App\Services\Security\IpBlocker::duration(last(\App\Services\Security\IpBlocker::BLOCK_MINUTES)) . ' au plus, jamais définitivement). '
+                            . 'Les administrateurs sont prévenus par e-mail. Les personnes déjà connectées ne sont pas touchées.',
+                        'default' => '1',
+                    ],
                 ];
             @endphp
 
@@ -30,7 +39,7 @@
                         <input class="form-check-input" type="checkbox"
                                id="{{ $key }}" name="{{ $key }}" value="1"
                                style="width:2.5rem;height:1.25rem;cursor:pointer;"
-                               {{ (($s[$key] ?? '0') === '1') ? 'checked' : '' }}>
+                               {{ (($s[$key] ?? $opt['default'] ?? '0') === '1') ? 'checked' : '' }}>
                         <label class="form-check-label visually-hidden" for="{{ $key }}">{{ $opt['label'] }}</label>
                     </div>
                 </div>
@@ -42,6 +51,33 @@
                 </button>
             </div>
         </form>
+
+        @if($blockedIps->isNotEmpty())
+            <hr class="my-4">
+            <h6 class="fw-semibold mb-3"><i class="bi bi-slash-circle me-1"></i> Adresses IP bloquées</h6>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Adresse</th><th>Raison</th><th>Blocage</th><th>Jusqu'à</th><th class="text-end">Action</th></tr></thead>
+                    <tbody>
+                        @foreach($blockedIps as $blocked)
+                            <tr>
+                                <td><a href="{{ route('admin.logs.index', ['ip' => $blocked->ip]) }}" class="font-monospace">{{ $blocked->ip }}</a></td>
+                                <td>{{ $blocked->reason }}</td>
+                                <td>n° {{ $blocked->strikes }}</td>
+                                <td>{{ $blocked->blocked_until->format('d/m/Y H:i') }}</td>
+                                <td class="text-end">
+                                    <form method="POST" action="{{ route('admin.settings.security.blocked-ips.destroy', $blocked) }}" class="d-inline">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-outline-secondary btn-sm"><i class="bi bi-unlock me-1"></i> Débloquer</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
 
         {{-- SMS (MFA) --}}
         <hr class="my-4">

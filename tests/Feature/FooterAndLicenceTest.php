@@ -38,7 +38,7 @@ class FooterAndLicenceTest extends TestCase
         }
     }
 
-    public function test_the_support_window_offers_the_discord_and_an_email_with_the_site_and_version(): void
+    public function test_the_support_window_offers_the_discord_an_email_with_the_site_and_version_and_the_repository(): void
     {
         $admin = User::factory()->create(['role_id' => Role::where('name', 'admin')->value('id'), 'is_admin' => true]);
         $url = \App\Support\SupportMail::url();
@@ -52,6 +52,7 @@ class FooterAndLicenceTest extends TestCase
             ->assertSee('data-bs-target="#supportModal"', false)
             ->assertSee('id="supportModal"', false)
             ->assertSee(config('nova.support_discord'), false)
+            ->assertSee('href="https://github.com/' . config('nova.repo') . '"', false)
             ->assertSee(e($url), false);
     }
 

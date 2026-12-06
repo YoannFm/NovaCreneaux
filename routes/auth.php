@@ -19,7 +19,8 @@ Route::post('mfa/challenge/webauthn', [\App\Http\Controllers\MfaController::clas
 Route::get('mfa/challenge/recovery', [\App\Http\Controllers\MfaController::class, 'challengeRecoveryForm'])->name('mfa.challenge.recovery.form');
 Route::post('mfa/challenge/recovery', [\App\Http\Controllers\MfaController::class, 'challengeRecovery'])->name('mfa.challenge.recovery');
 
-Route::middleware('guest')->group(function () {
+// Pages des visiteurs : refusees a une adresse IP bloquee apres trop de connexions refusees (Security\IpBlocker)
+Route::middleware(['guest', 'ip-block'])->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
         ->name('register');
 

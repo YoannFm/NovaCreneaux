@@ -76,7 +76,7 @@ NovaCreneaux [[version]] est une application web de réservation de créneaux. E
 | Limites | Par rôle : par jour, par semaine, délai d'annulation, jours à l'avance (`-1` = sans limite) | [[n regles]] |
 | Personnel | 9 permissions délégables ; réglages, rôles, mises à jour, sauvegardes, API, webhooks et extensions restent aux administrateurs | [[n guide-personnel]], [[n droits-personnel]], [[n roles]] |
 | Configuration | [[settings_count]] réglages dans l'administration, dont [[secret_count]] secrets chiffrés ; `.env` pour la base et la clé | [[n parametres]], [[n configuration-serveur]] |
-| Exploitation | Mise à jour signée en un clic, avec retour possible des fichiers ; sauvegardes `.sql.gz` automatiques ; journal purgé à 90 jours | [[n exploitation-site]], [[n exploitation-serveur]] |
+| Exploitation | Mise à jour signée en un clic, avec retour possible des fichiers ; sauvegardes `.sql.gz` automatiques ; journal purgé à 180 jours | [[n exploitation-site]], [[n exploitation-serveur]] |
 | Intégrations | API REST `/api/v1` avec jetons et droits ; webhooks signés vers [[presets_count]] services ; 4 fournisseurs SMS | [[n integrations]] |
 | Extensions | Système en place, installation bloquée en [[version]] faute de clé publique des extensions | [[n extensions]] |
 | Développement | Laravel 13, règles centralisées, [[tests_count]] tests automatisés, publication par étiquette `vX.Y.Z` | [[n developpeur]] |

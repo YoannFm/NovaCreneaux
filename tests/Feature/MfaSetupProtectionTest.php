@@ -198,7 +198,7 @@ class MfaSetupProtectionTest extends TestCase
 
     public function test_purging_the_activity_log_is_logged(): void
     {
-        ActivityLog::create(['user_name' => 'Système', 'action' => 'Ancienne entrée', 'created_at' => now()->subDays(120)]);
+        ActivityLog::create(['user_name' => 'Système', 'action' => 'Ancienne entrée', 'created_at' => now()->subDays(ActivityLog::KEEP_DAYS + 1)]);
 
         $this->actingAs($this->admin())->post(route('admin.logs.purge'));
 

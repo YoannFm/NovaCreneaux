@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Mail;
 
 /**
  * Previent par e-mail les administrateurs actifs d'une panne que personne ne verrait sans ouvrir l'administration
- * (sauvegarde automatique en echec, tache planifiee arretee). Un seul e-mail par panne : il repart seulement apres
+ * (sauvegarde automatique en echec, tache planifiee arretee, adresse IP bloquee). Un seul e-mail par panne : il repart seulement apres
  * le retour a la normale (resolve). Reglage notify_admin_alerts (Parametres > E-mail, oui par defaut).
  * Ne leve jamais d'exception : appele depuis une tache planifiee ou apres l'envoi d'une reponse.
  */
@@ -16,6 +16,8 @@ class AdminAlerts
 {
     public const BACKUP_FAILED = 'backup_failed';
     public const SCHEDULER_STOPPED = 'scheduler_stopped';
+    /** Adresse IP bloquee apres trop de connexions refusees (Security\IpBlocker) ; resolue quand plus aucune ne l'est. */
+    public const IP_BLOCKED = 'ip_blocked';
 
     public function __construct(private SettingService $settings) {}
 

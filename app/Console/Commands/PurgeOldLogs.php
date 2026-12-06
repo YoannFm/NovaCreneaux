@@ -5,7 +5,7 @@ use Illuminate\Console\Command;
 
 class PurgeOldLogs extends Command
 {
-    protected $signature   = 'logs:purge {--days=90 : Supprimer les logs plus anciens que N jours}';
+    protected $signature   = 'logs:purge {--days=' . ActivityLog::KEEP_DAYS . ' : Supprimer les logs plus anciens que N jours}';
     protected $description = 'Supprime les journaux d\'activité de plus de N jours';
 
     public function handle(): int
