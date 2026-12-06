@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\LogController;
 use App\Http\Controllers\Admin\UpdateController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Support\Permission;
+use App\Support\RouteId;
 use Illuminate\Support\Facades\Route;
 
 // Install wizard (no auth required)
@@ -49,7 +50,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/', [\App\Http\Controllers\HomeController::class, 'index'])->name('home');
     Route::get('/reserver', [\App\Http\Controllers\ReservationController::class, 'index'])->name('reservations.index');
     Route::post('/reservations', [\App\Http\Controllers\ReservationController::class, 'store'])->name('reservations.store');
-    Route::delete('/reservations/{id}', [\App\Http\Controllers\ReservationController::class, 'destroy'])->name('reservations.destroy');
+    Route::delete('/reservations/{id}', [\App\Http\Controllers\ReservationController::class, 'destroy'])->where('id', RouteId::PATTERN)->name('reservations.destroy');
     Route::get('/mes-reservations', [\App\Http\Controllers\ReservationController::class, 'my'])->name('reservations.my');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->middleware('throttle:6,1,password')->name('profile.update');
@@ -58,10 +59,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->middleware('throttle:6,1,password')->name('profile.destroy');
     Route::get('/notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
     Route::post('/notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'readAll'])->name('notifications.read-all');
-    Route::post('/notifications/{notification}/read', [\App\Http\Controllers\NotificationController::class, 'read'])->whereNumber('notification')->name('notifications.read');
-    Route::delete('/notifications/{notification}', [\App\Http\Controllers\NotificationController::class, 'destroy'])->whereNumber('notification')->name('notifications.destroy');
+    Route::post('/notifications/{notification}/read', [\App\Http\Controllers\NotificationController::class, 'read'])->where('notification', RouteId::PATTERN)->name('notifications.read');
+    Route::delete('/notifications/{notification}', [\App\Http\Controllers\NotificationController::class, 'destroy'])->where('notification', RouteId::PATTERN)->name('notifications.destroy');
     Route::post('/profile/api-tokens', [\App\Http\Controllers\ProfileApiTokenController::class, 'store'])->middleware('throttle:10,1,api-token')->name('profile.api-tokens.store');
-    Route::delete('/profile/api-tokens/{token}', [\App\Http\Controllers\ProfileApiTokenController::class, 'destroy'])->whereNumber('token')->name('profile.api-tokens.destroy');
+    Route::delete('/profile/api-tokens/{token}', [\App\Http\Controllers\ProfileApiTokenController::class, 'destroy'])->where('token', RouteId::PATTERN)->name('profile.api-tokens.destroy');
 
     // Double authentification. Ajouter une application, un numero ou une cle demande le mot de passe (password.confirm) :
     // sinon une session restee ouverte suffisait a installer sa propre methode et a enfermer le titulaire dehors.
@@ -216,7 +217,7 @@ Route::middleware(['auth','staff'])->prefix('admin')->name('admin.')->group(func
             Route::get('/', 'index')->name('index');
             Route::post('/refresh', 'refresh')->name('refresh');
             Route::get('/{plugin}', 'show')->name('show');
-            Route::get('/{plugin}/images/{image}', 'image')->whereNumber('image')->middleware('throttle:120,1,plugin-images')->name('image');
+            Route::get('/{plugin}/images/{image}', 'image')->where('image', RouteId::PATTERN)->middleware('throttle:120,1,plugin-images')->name('image');
             Route::post('/{plugin}/install', 'install')->name('install');
             Route::post('/{plugin}/enable', 'enable')->name('enable');
             Route::post('/{plugin}/disable', 'disable')->name('disable');
