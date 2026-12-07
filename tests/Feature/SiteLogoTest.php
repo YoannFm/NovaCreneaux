@@ -17,6 +17,7 @@ class SiteLogoTest extends TestCase
 
     private function upload(): void
     {
+        $this->skipWithoutImageLibrary();
         $this->actingAs($this->admin())->post(route('admin.settings.logo.upload'), ['logo' => UploadedFile::fake()->image('logo.png', 120, 40)])
             ->assertSessionHas('success', 'Logo mis à jour.');
     }

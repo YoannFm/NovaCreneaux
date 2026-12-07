@@ -31,6 +31,7 @@ class PluginShowcaseTest extends TestCase
 
     private function png(int $red = 200): string
     {
+        $this->skipWithoutImageLibrary();
         $image = imagecreatetruecolor(16, 9);
         imagefill($image, 0, 0, imagecolorallocate($image, $red, 80, 80));
         ob_start();

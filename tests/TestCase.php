@@ -22,6 +22,18 @@ abstract class TestCase extends BaseTestCase
     }
 
     /**
+     * Ignore le test quand l'extension PHP gd est absente : les tests qui fabriquent une image de reference
+     * (logo, image de document, apercu d'extension) ne peuvent pas tourner sans elle. Sur le poste et la CI, gd
+     * est present et ces tests s'executent normalement.
+     */
+    protected function skipWithoutImageLibrary(): void
+    {
+        if (! \function_exists('imagecreatetruecolor')) {
+            $this->markTestSkipped("Extension PHP gd absente : test d'image ignoré.");
+        }
+    }
+
+    /**
      * Verrou d'installation, dossier du logo et dossier des sauvegardes de la base propres a chaque test : ceux de la
      * copie de travail ne sont jamais touches (un test qui appelle toutes les routes, MalformedInputTest, y deposait
      * une sauvegarde a chaque passage).

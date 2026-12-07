@@ -18,6 +18,8 @@ class DocumentImagesTest extends TestCase
 
     private function upload(): string
     {
+        $this->skipWithoutImageLibrary();
+
         return $this->actingAs($this->admin())->post(route('admin.document-images.store'), ['image' => UploadedFile::fake()->image('photo.png', 40, 30)],
             ['Accept' => 'application/json'])->assertOk()->json('name');
     }

@@ -39,6 +39,7 @@ class DocumentTransferTest extends TestCase
 
     public function test_a_model_travels_to_another_site_with_its_images_without_being_saved(): void
     {
+        $this->skipWithoutImageLibrary();
         $image = $this->actingAs($this->admin())->post(route('admin.document-images.store'), ['image' => UploadedFile::fake()->image('logo.png', 30, 20)],
             ['Accept' => 'application/json'])->json('name');
         $design = $this->design('mail.reservation_confirmed');
