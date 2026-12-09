@@ -79,10 +79,12 @@ class AdminNavigation
                 $this->link('Sanctions', 'bi-exclamation-triangle', 'admin.sanctions.index', Permission::SANCTIONS, 'admin.sanctions.*'),
                 $this->link('Notifications', 'bi-bell', 'admin.notifications.index', Permission::NOTIFICATIONS, 'admin.notifications.*'),
             ]],
-            ['header' => 'Système', 'items' => [
-                $this->link('Activité', 'bi-journal-text', 'admin.logs.index', Permission::LOGS, 'admin.logs.*'),
+            ['header' => 'Autres', 'items' => [
                 $this->link('Intégrations API', 'bi-plug', 'admin.api-tokens.index', self::ADMIN_ONLY, 'admin.api-tokens.*'),
                 $this->link('Webhooks', 'bi-broadcast', 'admin.webhooks.index', self::ADMIN_ONLY, 'admin.webhooks.*'),
+            ]],
+            ['header' => 'Système', 'items' => [
+                $this->link('Activité', 'bi-journal-text', 'admin.logs.index', Permission::LOGS, 'admin.logs.*'),
                 $this->link('Extensions', 'bi-puzzle', 'admin.plugins.index', self::ADMIN_ONLY, 'admin.plugins.*'),
                 $this->link('Mise à jour', 'bi-cloud-download', 'admin.update.index', self::ADMIN_ONLY, 'admin.update.*') + [
                     'badge' => fn () => $this->updates->availableVersion() ? 'Une nouvelle version est disponible' : null,
