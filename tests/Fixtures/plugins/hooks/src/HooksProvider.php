@@ -58,6 +58,10 @@ class HooksProvider extends PluginProvider
         // API 6 : blocs de l'accueil et du profil, astuces (montrees par une extension d'affichage)
         $this->homeWidget('Passages comptés', 'hooks::home', fn (User $user) => ['count' => $user->reservations()->count()], 'bi-person-walking');
         $this->profileWidget('Exemple', 'hooks::profile');
+
+        // API 7 : bloc de la fiche d'un compte dans l'administration, calcule sur le compte affiche
+        $this->userPageWidget('Passages du compte', 'hooks::user', 'voir',
+            fn (User $user) => ['count' => $user->reservations()->count()], 'bi-person-lines-fill');
         $this->tip('passages', 'Retrouvez [vos passages] à tout moment.', route: 'plugin.hooks.mine',
             when: fn (User $user) => $user->reservations()->exists());
         $this->tip('bloc', 'Le bloc « Exemple » du tableau de bord compte les réservations.', PluginTips::ADMIN, permission: 'hooks.voir');

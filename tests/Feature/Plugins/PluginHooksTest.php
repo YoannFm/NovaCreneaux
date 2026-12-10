@@ -348,7 +348,7 @@ class PluginHooksTest extends TestCase
     {
         $this->activate();
         $types = app(\App\Documents\DocumentTypes::class);
-        $this->assertSame("Exemple de l'API 6", $types->find('hooks.resume')->group);
+        $this->assertSame("Exemple de l'API 7", $types->find('hooks.resume')->group);
 
         $this->actingAs($this->admin())->get(route('admin.documents.index'))->assertSee('Résumé de mes réservations')->assertSee('Liste des passages');
         $this->get(route('admin.documents.edit', 'hooks.passages'))->assertOk();
@@ -398,6 +398,25 @@ class PluginHooksTest extends TestCase
         $this->book($student);
         $this->actingAs($student)->get(route('home'))->assertOk()->assertSee('Passages comptés')->assertSee('Vous êtes passé 1 fois.');
         $this->actingAs($student)->get(route('profile.edit'))->assertOk()->assertSee("Réglages de l'exemple.", false);
+    }
+
+    public function test_a_user_page_widget_is_shown_on_the_fiche_with_its_permission_and_computed_on_the_subject(): void
+    {
+        $this->activate();
+        $student = $this->student();
+        $this->book($student); // le compte affiche a 1 reservation ; l'administrateur et le personnel en ont 0
+
+        // Administrateur : la carte, calculee sur le compte affiche (le sujet), pas sur le lecteur
+        $this->actingAs($this->admin())->get(route('admin.users.edit', $student))->assertOk()
+            ->assertSee('Passages du compte')->assertSee('Ce compte a 1 réservation(s).');
+
+        // Personnel qui gere les comptes et a la permission du plugin : la carte
+        $this->actingAs($this->staff([Permission::USERS, 'hooks.voir']))->get(route('admin.users.edit', $student))->assertOk()
+            ->assertSee('Ce compte a 1 réservation(s).');
+
+        // Personnel qui ouvre la fiche mais n'a pas la permission du plugin : pas de carte
+        $this->actingAs($this->staff([Permission::USERS], 'sans'))->get(route('admin.users.edit', $student))->assertOk()
+            ->assertDontSee('Passages du compte');
     }
 
     public function test_plugin_widgets_stay_on_a_home_page_customized_before_they_existed(): void

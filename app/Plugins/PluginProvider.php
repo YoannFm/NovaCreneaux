@@ -129,6 +129,18 @@ abstract class PluginProvider extends ServiceProvider
     }
 
     /**
+     * Carte de la fiche d'un compte dans l'administration (API 7), pour le personnel qui gere ce compte. La fonction
+     * recoit le compte affiche (le sujet de la fiche), pas le membre du personnel qui la regarde. Vue vide : pas de carte.
+     *
+     * @param  ?string  $permission  cle de App\Support\Permission, d'une extension (`id.cle`), Manifest::ADMIN_ONLY, ou null (tout le personnel qui ouvre la fiche)
+     * @param  ?callable(\App\Models\User): array  $data  variables de la vue, calculees sur le compte affiche
+     */
+    protected function userPageWidget(string $title, string $view, ?string $permission = null, ?callable $data = null, string $icon = 'bi-puzzle'): void
+    {
+        $this->widget(PluginWidgets::USER, $title, $view, $permission === null ? null : $this->permissionKey($permission), $data, $icon);
+    }
+
+    /**
      * Astuce « Le saviez-vous ? » (API 6), montree par l'extension d'affichage des astuces si elle est installee
      * (voir App\Plugins\PluginTips). Texte simple ; la partie entre crochets devient le lien vers la route.
      *

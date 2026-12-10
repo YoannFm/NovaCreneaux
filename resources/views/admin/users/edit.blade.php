@@ -233,6 +233,8 @@
 </div>
 @endif
 
+@include('admin.users._plugin_widgets')
+
 @includeWhen($canSuspend, 'admin.users._suspend_modal')
 
 @push('header-styles')
