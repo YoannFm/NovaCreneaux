@@ -46,9 +46,16 @@ function keepSidebarScroll(content) {
         return; // navigation privee ou stockage refuse : on laisse le menu en haut
     }
     const saved = parseInt(store.getItem(KEY) ?? '', 10);
-    if (saved > 0) {
-        content.scrollTop = saved;
-    }
+    // SimpleBar calcule la hauteur a faire defiler apres la mise en page : tant qu'elle vaut 0,
+    // scrollTop est ramene a 0. On restaure donc aussi au frame suivant et au chargement complet.
+    const restore = () => {
+        if (saved > 0 && content.scrollTop !== saved) {
+            content.scrollTop = saved;
+        }
+    };
+    restore();
+    requestAnimationFrame(restore);
+    window.addEventListener('load', restore, { once: true });
     content.addEventListener('scroll', () => store.setItem(KEY, String(content.scrollTop)));
 }
 
