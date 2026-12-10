@@ -30,6 +30,28 @@ function stackTables() {
     });
 }
 
+/**
+ * Garder la position du menu lateral d'une page a l'autre : sans cela il remontait en haut
+ * a chaque rafraichissement. Memorisee pour l'onglet (sessionStorage), restauree a l'ouverture.
+ */
+function keepSidebarScroll(content) {
+    if (!content) {
+        return;
+    }
+    const KEY = 'nc-sidebar-scroll';
+    let store;
+    try {
+        store = window.sessionStorage;
+    } catch (error) {
+        return; // navigation privee ou stockage refuse : on laisse le menu en haut
+    }
+    const saved = parseInt(store.getItem(KEY) ?? '', 10);
+    if (saved > 0) {
+        content.scrollTop = saved;
+    }
+    content.addEventListener('scroll', () => store.setItem(KEY, String(content.scrollTop)));
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     stackTables();
 
@@ -40,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const scroller = document.querySelector('.js-simplebar');
     if (scroller) {
         const bar = new SimpleBar(scroller);
+        keepSidebarScroll(bar.getScrollElement());
         // Une rubrique du menu qui s'ouvre ou se ferme change la hauteur a faire defiler
         document.querySelectorAll('.js-sidebar [data-bs-parent]').forEach((group) => {
             group.addEventListener('shown.bs.collapse', () => bar.recalculate());
