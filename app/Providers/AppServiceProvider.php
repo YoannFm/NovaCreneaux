@@ -47,6 +47,11 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by($person('sso', $request)),
             Limit::perMinute(300)->by($ip('sso', $request)),
         ]);
+        // Connexion par un fournisseur externe : meme logique (un aller et un retour par personne)
+        RateLimiter::for('social', fn (Request $request) => [
+            Limit::perMinute(10)->by($person('social', $request)),
+            Limit::perMinute(300)->by($ip('social', $request)),
+        ]);
         RateLimiter::for('register', fn (Request $request) => [
             Limit::perMinute(3)->by($email('register', $request)),
             Limit::perMinute(100)->by($ip('register', $request)),

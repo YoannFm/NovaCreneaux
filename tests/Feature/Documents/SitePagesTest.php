@@ -58,7 +58,7 @@ class SitePagesTest extends TestCase
 
         $saved = app(DocumentDesigns::class)->design(app(DocumentTypes::class)->find('page.login'));
         $widgets = array_values(array_filter(array_map(fn (array $block) => $block['props']['widget'] ?? null, $saved['blocks'])));
-        $this->assertSame(['messages', 'sso', 'links', 'login_form'], $widgets, 'formulaire remis a la fin, liens en double retires');
+        $this->assertSame(['messages', 'social', 'sso', 'links', 'login_form'], $widgets, 'formulaire remis a la fin, liens en double retires');
         $this->get(route('login'))->assertSee('name="password"', false);
     }
 

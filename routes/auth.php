@@ -37,6 +37,14 @@ Route::middleware(['guest', 'ip-block'])->group(function () {
         Route::get('login/etablissement/retour', [\App\Http\Controllers\Auth\SsoController::class, 'callback'])->name('sso.callback');
     });
 
+    // Connexion / inscription avec un fournisseur externe (Google, Microsoft, Discord, GitHub), si elle est activee
+    Route::middleware('throttle:social')->group(function () {
+        Route::get('login/externe/{provider}', [\App\Http\Controllers\Auth\SocialController::class, 'redirect'])
+            ->where('provider', '[a-z]+')->name('social.redirect');
+        Route::get('login/externe/{provider}/retour', [\App\Http\Controllers\Auth\SocialController::class, 'callback'])
+            ->where('provider', '[a-z]+')->name('social.callback');
+    });
+
     Route::get('forgot-password', [PasswordResetLinkController::class, 'create'])
         ->name('password.request');
 

@@ -244,6 +244,8 @@ Route::middleware(['auth','staff'])->prefix('admin')->name('admin.')->group(func
             Route::post('/security',   [\App\Http\Controllers\Admin\SettingController::class, 'updateSecurity'])->name('security.update');
             Route::get('/sso',         [\App\Http\Controllers\Admin\SettingController::class, 'sso'])->name('sso');
             Route::post('/sso',        [\App\Http\Controllers\Admin\SettingController::class, 'updateSso'])->name('sso.update');
+            Route::get('/connexions-externes',  [\App\Http\Controllers\Admin\SettingController::class, 'social'])->name('social');
+            Route::post('/connexions-externes', [\App\Http\Controllers\Admin\SettingController::class, 'updateSocial'])->name('social.update');
             Route::post('/security/proxies', [\App\Http\Controllers\Admin\SettingController::class, 'updateProxies'])->name('security.proxies');
             Route::delete('/security/blocked-ips/{blockedIp}', [\App\Http\Controllers\Admin\BlockedIpController::class, 'destroy'])->name('security.blocked-ips.destroy');
             Route::get('/mail',        [\App\Http\Controllers\Admin\SettingController::class, 'mail'])->name('mail');

@@ -5,7 +5,8 @@ use App\Support\SecretValue;
 use Illuminate\Support\Facades\Cache;
 class SettingService {
     /** Reglages chiffres en base, jamais reaffiches ni mis en cache en clair. */
-    public const SECRET_KEYS = ['mail_smtp_password', 'sms_ntfy_token', 'sms_android_pass', 'sms_free_mobile_key', 'oidc_client_secret'];
+    // Les quatre dernieres (secrets des fournisseurs externes) doivent rester alignees avec SocialSettings::secretKeys()
+    public const SECRET_KEYS = ['mail_smtp_password', 'sms_ntfy_token', 'sms_android_pass', 'sms_free_mobile_key', 'oidc_client_secret', 'social_google_client_secret', 'social_microsoft_client_secret', 'social_discord_client_secret', 'social_github_client_secret'];
 
     public static function isSecret(string $key): bool {
         return in_array($key, self::SECRET_KEYS, true);

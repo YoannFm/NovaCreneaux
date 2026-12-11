@@ -14,6 +14,7 @@ use App\Support\HtmlSanitizer;
 use App\Support\ProfileFields;
 use App\Support\ReservationLimits;
 use App\Support\SiteLogo;
+use App\Support\SocialSettings;
 use App\Support\SsoSettings;
 use App\Services\SettingService;
 use App\Support\MailPreferences;
@@ -148,6 +149,26 @@ class SettingController extends Controller
         $this->storeSettings($data);
         $this->logSettings("Compte de l'établissement", $before);
         return back()->with('success', "Paramètres de connexion par l'établissement enregistrés.");
+    }
+
+    // ---------------------------------------------------------------
+    // Connexions externes (Google, Microsoft, Discord, GitHub)
+    // ---------------------------------------------------------------
+    public function social()
+    {
+        return view('admin.settings.social', ['s' => $this->settings->all(), 'secrets' => $this->settings->secretsStatus()]);
+    }
+
+    public function updateSocial(Request $request)
+    {
+        $before = $this->settings->snapshot();
+        $data = $request->validate(SocialSettings::rules());
+        foreach (array_keys(SocialSettings::PROVIDERS) as $provider) {
+            $data["social_{$provider}_enabled"] = $request->boolean("social_{$provider}_enabled") ? '1' : '0';
+        }
+        $this->storeSettings($data);
+        $this->logSettings('Connexions externes', $before);
+        return back()->with('success', 'Paramètres des connexions externes enregistrés.');
     }
 
     // ---------------------------------------------------------------

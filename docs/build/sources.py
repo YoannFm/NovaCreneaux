@@ -55,6 +55,11 @@ SECTIONS = {
     'api': ('Intégrations API', ['api_enabled']),
     'sso': ("Paramètres > Compte de l'établissement", ['sso_driver', 'sso_label', 'sso_auto_create', 'oidc_issuer', 'oidc_client_id', 'oidc_client_secret',
                                                         'oidc_scopes', 'cas_url', 'cas_email_attribute']),
+    'social': ('Paramètres > Connexions externes', [
+        'social_google_enabled', 'social_google_client_id', 'social_google_client_secret',
+        'social_microsoft_enabled', 'social_microsoft_client_id', 'social_microsoft_client_secret',
+        'social_discord_enabled', 'social_discord_client_id', 'social_discord_client_secret',
+        'social_github_enabled', 'social_github_client_id', 'social_github_client_secret']),
     'backup': ('Mise à jour > Sauvegardes', ['backup_enabled', 'backup_frequency', 'backup_time', 'backup_weekday', 'backup_keep']),
 }
 
@@ -121,6 +126,18 @@ ROLES = {
     'oidc_scopes': "OpenID Connect : portées demandées.",
     'cas_url': "CAS : adresse du serveur (https).",
     'cas_email_attribute': "CAS : attribut qui contient l'adresse e-mail.",
+    'social_google_enabled': "1 : connexion et inscription avec un compte Google proposées sur la page de connexion. 0 : non.",
+    'social_google_client_id': "Google : identifiant du client OAuth déclaré dans la console Google Cloud.",
+    'social_google_client_secret': "Google : secret du client. Chiffré en base.",
+    'social_microsoft_enabled': "1 : connexion et inscription avec un compte Microsoft proposées. 0 : non.",
+    'social_microsoft_client_id': "Microsoft : identifiant d'application (client) déclaré dans Microsoft Entra ID.",
+    'social_microsoft_client_secret': "Microsoft : secret du client. Chiffré en base.",
+    'social_discord_enabled': "1 : connexion et inscription avec un compte Discord proposées. 0 : non.",
+    'social_discord_client_id': "Discord : identifiant du client OAuth déclaré sur le portail développeur Discord.",
+    'social_discord_client_secret': "Discord : secret du client. Chiffré en base.",
+    'social_github_enabled': "1 : connexion et inscription avec un compte GitHub proposées. 0 : non.",
+    'social_github_client_id': "GitHub : identifiant du client de l'application OAuth GitHub.",
+    'social_github_client_secret': "GitHub : secret du client. Chiffré en base.",
     'backup_enabled': 'Active la sauvegarde automatique de la base.',
     'backup_frequency': 'daily (tous les jours), weekly (chaque semaine) ou monthly (le 1er du mois).',
     'backup_time': 'Heure de la sauvegarde (HH:MM).',
@@ -148,6 +165,10 @@ def _code_setting_keys():
     keys |= set(re.findall(r"^\s*'([a-z_]+)' =>", re.search(r'function rules\(\).*?return \[(.*?)\];', read('app/Support/SsoSettings.php'), re.S).group(1), re.M))
     keys |= set(re.findall(r"->set\('([a-z_]+)'", read('app/Http/Controllers/Admin/ApiTokenController.php')))
     keys |= set(re.findall(r"->set\('([a-z_]+)'", read('app/Support/SiteLogo.php')))
+    # Connexions externes : les cles sont construites par fournisseur (social_<id>_enabled/client_id/client_secret)
+    providers = re.findall(r"'([a-z]+)'\s*=>\s*\['label'", re.search(r'PROVIDERS = \[(.*?)\];', read('app/Support/SocialSettings.php'), re.S).group(1))
+    for p in providers:
+        keys |= {f'social_{p}_enabled', f'social_{p}_client_id', f'social_{p}_client_secret'}
     keys -= {'clear_secrets', 'mail_use_site_color', 'test_email', 'logo', 'roles', 'unlimited'}
     return keys
 

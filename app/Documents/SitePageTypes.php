@@ -21,6 +21,8 @@ final class SitePageTypes
         return [
             self::page('page.login', 'Connexion', 'Page de connexion (formulaire, connexion par l\'établissement, liens).', 'auth.login', [
                 'messages' => self::messages(),
+                'social' => ['label' => 'Boutons « fournisseurs externes »', 'icon' => 'bi-box-arrow-in-right', 'view' => 'pages.widgets.auth.social',
+                    'fields' => ['separator' => ['Texte sous les boutons', 'text']], 'defaults' => ['separator' => '']],
                 'sso' => ['label' => 'Bouton « compte de l\'établissement »', 'icon' => 'bi-building', 'view' => 'pages.widgets.auth.sso',
                     'fields' => ['separator' => ['Texte sous le bouton', 'text']], 'defaults' => ['separator' => 'ou avec votre mot de passe']],
                 'login_form' => ['label' => 'Formulaire de connexion', 'icon' => 'bi-box-arrow-in-right', 'view' => 'pages.widgets.auth.login-form', 'required' => true,
@@ -29,14 +31,16 @@ final class SitePageTypes
                 'links' => ['label' => 'Liens (mot de passe oublié, créer un compte)', 'icon' => 'bi-link-45deg', 'view' => 'pages.widgets.auth.login-links',
                     'fields' => ['forgot' => ['Lien « Mot de passe oublié »', 'toggle'], 'register' => ['Lien « Créer un compte » (si les inscriptions sont ouvertes)', 'toggle']],
                     'defaults' => ['forgot' => true, 'register' => true]],
-            ], fn () => self::authDesign('Connexion', 'Entrez vos identifiants pour accéder à votre espace.', ['sso', 'login_form', 'links'])),
+            ], fn () => self::authDesign('Connexion', 'Entrez vos identifiants pour accéder à votre espace.', ['social', 'sso', 'login_form', 'links'])),
 
             self::page('page.register', 'Créer un compte', 'Page d\'inscription (si les inscriptions sont ouvertes).', 'auth.register', [
                 'messages' => self::messages(),
+                'social' => ['label' => 'Boutons « fournisseurs externes »', 'icon' => 'bi-box-arrow-in-right', 'view' => 'pages.widgets.auth.social',
+                    'fields' => ['separator' => ['Texte sous les boutons', 'text']], 'defaults' => ['separator' => 'ou avec une adresse e-mail']],
                 'register_form' => ['label' => 'Formulaire d\'inscription', 'icon' => 'bi-person-plus', 'view' => 'pages.widgets.auth.register-form', 'required' => true,
                     'fields' => ['button' => ['Texte du bouton', 'text']], 'defaults' => ['button' => 'S\'inscrire']],
                 'links' => ['label' => 'Lien vers la connexion', 'icon' => 'bi-link-45deg', 'view' => 'pages.widgets.auth.register-links'],
-            ], fn () => self::authDesign('Créer un compte', 'Les champs marqués d\'un astérisque sont obligatoires.', ['register_form', 'links']),
+            ], fn () => self::authDesign('Créer un compte', 'Les champs marqués d\'un astérisque sont obligatoires.', ['social', 'register_form', 'links']),
                 preview: fn () => ['terms' => (string) setting('registration_terms', '')]),
 
             self::page('page.forgot_password', 'Mot de passe oublié', 'Demande du lien pour choisir un nouveau mot de passe.', 'auth.forgot-password', [

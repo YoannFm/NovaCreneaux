@@ -121,6 +121,22 @@ Pendant la maintenance, la connexion, la déconnexion, la double authentificatio
 
 > **Exemple.** Un lycée utilise l'ENT de l'académie en CAS. L'administrateur choisit « CAS », saisit l'adresse du serveur CAS de l'ENT et garde l'attribut `mail`. Les élèves dont le compte a été importé avec leur adresse de l'ENT cliquent sur le bouton de l'établissement et entrent sans mot de passe propre au site.
 
+## Connexions externes
+
+*Paramètres > Connexions externes.* Permet de se connecter et de s'inscrire avec un compte **Google**, **Microsoft**, **Discord** ou **GitHub**, en plus du mot de passe et du compte de l'établissement. Chaque fournisseur est désactivé par défaut et s'active séparément.
+
+[[settings social]]
+
+**Mise en place (par fournisseur).**
+
+1. Créez une application OAuth chez le fournisseur et déclarez-y l'**adresse de retour** affichée sur la page (`https://<votre-site>/login/externe/<fournisseur>/retour`).
+2. Recopiez l'identifiant et le secret du client, puis cochez « Activer ». Enregistrez.
+3. Un bouton « Continuer avec ... » apparaît sur les pages de connexion et d'inscription.
+
+**Comment le compte est retrouvé.** La personne est reliée de façon durable au premier compte reconnu (même si son adresse change ensuite). À la première fois, le site rapproche par l'**adresse e-mail**, mais seulement si le fournisseur l'a **vérifiée** : sinon la connexion est refusée. Une adresse inconnue ne crée un compte que si les inscriptions sont ouvertes (**Paramètres > Authentification**) et si son domaine est autorisé. Un compte désactivé est refusé ; un compte avec double authentification doit encore saisir son code.
+
+> **Remarque.** Si vous avez personnalisé la page de connexion ou d'inscription (Paramètres > E-mails et PDF), ajoutez-y le bloc « Boutons fournisseurs externes » pour que les boutons apparaissent.
+
 ## Configuration : export, import et modèles
 
 *Paramètres > Configuration.* Un **fichier de configuration** (JSON) transporte le réglage d'un site vers un autre, ou sert de sauvegarde du paramétrage.
