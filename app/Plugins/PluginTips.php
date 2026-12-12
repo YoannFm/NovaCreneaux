@@ -25,6 +25,9 @@ class PluginTips
     /** @var array<string, array{plugin: string, place: string, text: string, route: ?string, permission: ?string, when: ?\Closure}> */
     private array $tips = [];
 
+    /** @var list<\Closure(User, string): ?bool> autorisations de vote des astuces qu'une extension gere elle-meme */
+    private array $voteAuthorizers = [];
+
     /**
      * @param  ?string  $permission  cle de App\Support\Permission, d'une extension (`id.cle`), Manifest::ADMIN_ONLY ou null
      * @param  ?\Closure(User): bool  $when  condition d'affichage
@@ -70,18 +73,41 @@ class PluginTips
     }
 
     /**
-     * Le compte peut-il voir cette astuce, donc voter dessus ? L'astuce doit etre declaree, de l'endroit accessible
-     * (une astuce de l'administration pour le personnel seulement) et autorisee par sa permission. La condition
+     * Une extension d'affichage autorise les votes sur les astuces qu'elle gere elle-meme, hors du registre (par
+     * exemple des astuces ecrites dans l'administration). Le rappel rend true ou false, ou null si la cle ne la
+     * concerne pas (une autre extension la gere peut-etre).
+     *
+     * @param  \Closure(User, string): ?bool  $authorizer
+     */
+    public function authorizeVotesWith(\Closure $authorizer): void
+    {
+        $this->voteAuthorizers[] = $authorizer;
+    }
+
+    /**
+     * Le compte peut-il voir cette astuce, donc voter dessus ? Une astuce declaree doit etre de l'endroit accessible
+     * (une astuce de l'administration pour le personnel seulement) et autorisee par sa permission. Une astuce absente
+     * du registre est soumise aux autorisations des extensions d'affichage (`authorizeVotesWith`). La condition
      * d'affichage (`when`) n'entre pas en compte : on ne vote que sur une astuce visible, et elle l'est deja.
      */
     public function mayAccess(User $user, string $key): bool
     {
         $tip = $this->tips[$key] ?? null;
-        if ($tip === null || ($tip['place'] === self::ADMIN && ! $user->hasAdminAccess())) {
-            return false;
+        if ($tip !== null) {
+            if ($tip['place'] === self::ADMIN && ! $user->hasAdminAccess()) {
+                return false;
+            }
+
+            return PluginPermission::allows($user, $tip['permission']);
+        }
+        foreach ($this->voteAuthorizers as $authorizer) {
+            $allowed = $authorizer($user, $key);
+            if ($allowed !== null) {
+                return $allowed;
+            }
         }
 
-        return PluginPermission::allows($user, $tip['permission']);
+        return false;
     }
 
     /** Texte echappe ; `[...]` devient le lien (le premier seulement), sinon « En savoir plus » s'ajoute a la fin. */

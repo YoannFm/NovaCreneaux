@@ -161,6 +161,21 @@ abstract class PluginProvider extends ServiceProvider
     }
 
     /**
+     * Autorise les votes sur les astuces que cette extension gere elle-meme, hors `tip()` (par exemple des astuces
+     * ecrites dans l'administration). Le rappel recoit le compte et la cle du vote, et rend true ou false, ou null si
+     * la cle ne concerne pas cette extension. Une erreur du rappel vaut « non » (le vote est refuse en silence).
+     *
+     * @param  \Closure(\App\Models\User, string): ?bool  $authorizer
+     */
+    protected function authorizeTipVotes(\Closure $authorizer): void
+    {
+        $id = $this->plugin->id;
+        $this->app->make(PluginTips::class)->authorizeVotesWith(
+            fn ($user, string $key) => PluginGuard::run($id, 'autorisation de vote d\'astuce', fn () => $authorizer($user, $key))
+        );
+    }
+
+    /**
      * E-mail ou PDF personnalisable dans Admin > Modeles, cle `{id}.{nom}`, range sous le nom de l'extension. L'envoi
      * passe par une classe qui etend App\Mail\DocumentMail (e-mail) ou par App\Documents\DocumentPdf (PDF).
      * Une erreur dans les fonctions de l'extension donne un modele vide ou des exemples vides, jamais une erreur du site.

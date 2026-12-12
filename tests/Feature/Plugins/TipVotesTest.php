@@ -64,6 +64,20 @@ class TipVotesTest extends TestCase
         $this->assertSame(0, TipVote::count());
     }
 
+    public function test_a_display_extension_can_authorize_votes_on_its_own_tips(): void
+    {
+        // Une astuce hors registre : une extension d'affichage autorise « demo.perso-5 », refuse « demo.perso-9 »
+        app(PluginTips::class)->authorizeVotesWith(
+            fn ($user, string $key) => str_starts_with($key, 'demo.perso-') ? $key === 'demo.perso-5' : null,
+        );
+
+        $this->assertTrue($this->votes->record($this->student(), 'demo.perso-5', TipVote::UP));
+        $this->assertFalse($this->votes->record($this->student(), 'demo.perso-9', TipVote::UP));
+        // Une cle qu'aucune autorisation ne reconnait reste refusee
+        $this->assertFalse($this->votes->record($this->student(), 'autre.cle', TipVote::UP));
+        $this->assertSame(1, TipVote::count());
+    }
+
     public function test_an_invalid_value_is_refused(): void
     {
         $this->assertFalse($this->votes->record($this->student(), 'demo.accueil', 0));
