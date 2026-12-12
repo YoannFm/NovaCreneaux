@@ -69,6 +69,21 @@ class PluginTips
         return $shown;
     }
 
+    /**
+     * Le compte peut-il voir cette astuce, donc voter dessus ? L'astuce doit etre declaree, de l'endroit accessible
+     * (une astuce de l'administration pour le personnel seulement) et autorisee par sa permission. La condition
+     * d'affichage (`when`) n'entre pas en compte : on ne vote que sur une astuce visible, et elle l'est deja.
+     */
+    public function mayAccess(User $user, string $key): bool
+    {
+        $tip = $this->tips[$key] ?? null;
+        if ($tip === null || ($tip['place'] === self::ADMIN && ! $user->hasAdminAccess())) {
+            return false;
+        }
+
+        return PluginPermission::allows($user, $tip['permission']);
+    }
+
     /** Texte echappe ; `[...]` devient le lien (le premier seulement), sinon « En savoir plus » s'ajoute a la fin. */
     public static function html(string $text, ?string $url): string
     {
