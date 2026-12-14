@@ -60,6 +60,7 @@ SECTIONS = {
         'social_microsoft_enabled', 'social_microsoft_client_id', 'social_microsoft_client_secret',
         'social_discord_enabled', 'social_discord_client_id', 'social_discord_client_secret',
         'social_github_enabled', 'social_github_client_id', 'social_github_client_secret']),
+    'footer': ('Paramètres > Pied de page', ['admin_footer_items']),
     'backup': ('Mise à jour > Sauvegardes', ['backup_enabled', 'backup_frequency', 'backup_time', 'backup_weekday', 'backup_keep']),
 }
 
@@ -138,6 +139,7 @@ ROLES = {
     'social_github_enabled': "1 : connexion et inscription avec un compte GitHub proposées. 0 : non.",
     'social_github_client_id': "GitHub : identifiant du client de l'application OAuth GitHub.",
     'social_github_client_secret': "GitHub : secret du client. Chiffré en base.",
+    'admin_footer_items': "Lignes ajoutées au bas des pages de l'administration (lien ou texte, avec couleur, alignement et mise en forme), au-dessus de la ligne de copyright. Enregistré au format JSON par le formulaire Paramètres > Pied de page, pas à la main. Vide : seule la ligne de copyright s'affiche.",
     'backup_enabled': 'Active la sauvegarde automatique de la base.',
     'backup_frequency': 'daily (tous les jours), weekly (chaque semaine) ou monthly (le 1er du mois).',
     'backup_time': 'Heure de la sauvegarde (HH:MM).',
@@ -169,7 +171,9 @@ def _code_setting_keys():
     providers = re.findall(r"'([a-z]+)'\s*=>\s*\['label'", re.search(r'PROVIDERS = \[(.*?)\];', read('app/Support/SocialSettings.php'), re.S).group(1))
     for p in providers:
         keys |= {f'social_{p}_enabled', f'social_{p}_client_id', f'social_{p}_client_secret'}
-    keys -= {'clear_secrets', 'mail_use_site_color', 'test_email', 'logo', 'roles', 'unlimited'}
+    # Pied de page : la cle est une constante de AdminFooter (ecriture ->set(AdminFooter::SETTING, ...))
+    keys |= {re.search(r"SETTING = '([a-z0-9_]+)'", read('app/Support/AdminFooter.php')).group(1)}
+    keys -= {'clear_secrets', 'mail_use_site_color', 'test_email', 'logo', 'roles', 'unlimited', 'items'}
     return keys
 
 

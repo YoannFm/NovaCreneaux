@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Mail\TestMail;
 use App\Models\BlockedIp;
+use App\Models\NavItem;
 use App\Models\Role;
 use App\Rules\TrustedProxyList;
 use App\Services\ActivityLogger;
 use App\Support\ActivityChanges;
+use App\Support\AdminFooter;
 use App\Support\Customization;
 use App\Support\HtmlSanitizer;
 use App\Support\ProfileFields;
@@ -169,6 +171,43 @@ class SettingController extends Controller
         $this->storeSettings($data);
         $this->logSettings('Connexions externes', $before);
         return back()->with('success', 'Paramètres des connexions externes enregistrés.');
+    }
+
+    // ---------------------------------------------------------------
+    // Pied de page de l'administration
+    // ---------------------------------------------------------------
+    public function footer()
+    {
+        return view('admin.settings.footer', ['items' => AdminFooter::items()]);
+    }
+
+    public function updateFooter(Request $request)
+    {
+        $before = $this->settings->snapshot();
+        $request->validate([
+            'items'         => 'nullable|array|max:' . AdminFooter::MAX_ITEMS,
+            'items.*.type'  => ['required', Rule::in(AdminFooter::TYPES)],
+            'items.*.text'  => 'required|string|max:' . AdminFooter::TEXT_MAX,
+            'items.*.url'   => ['nullable', 'string', 'max:' . AdminFooter::URL_MAX, function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                $index = explode('.', $attribute)[1] ?? null;
+                if ($request->input("items.{$index}.type") === 'link'
+                    && (! is_string($value) || ! NavItem::isSafeUrl(trim($value)))) {
+                    $fail("Un lien doit avoir une adresse commençant par https://, http://, mailto:, tel: ou / (chemin du site).");
+                }
+            }],
+            'items.*.color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'items.*.align' => ['nullable', Rule::in(AdminFooter::ALIGNMENTS)],
+            'items.*.size'  => ['nullable', Rule::in(AdminFooter::SIZES)],
+        ], [
+            'items.*.text.required' => 'Chaque élément du pied de page doit avoir un texte.',
+            'items.*.color.regex'   => 'La couleur doit être au format #RRGGBB.',
+        ]);
+
+        $items = AdminFooter::normalize($request->input('items', []));
+        $this->settings->set(AdminFooter::SETTING, json_encode($items, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $this->logSettings('Pied de page', $before);
+
+        return back()->with('success', 'Pied de page enregistré.');
     }
 
     // ---------------------------------------------------------------

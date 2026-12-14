@@ -137,6 +137,16 @@ Pendant la maintenance, la connexion, la déconnexion, la double authentificatio
 
 > **Remarque.** Si vous avez personnalisé la page de connexion ou d'inscription (Paramètres > E-mails et PDF), ajoutez-y le bloc « Boutons fournisseurs externes » pour que les boutons apparaissent.
 
+## Pied de page
+
+*Paramètres > Pied de page.* Ajoute vos propres lignes au bas des pages de l'**administration**, au-dessus de la ligne de copyright, qui ne change pas.
+
+[[settings footer]]
+
+Chaque ligne est un **lien** ou un **texte**, avec sa **couleur** (vide : couleur du thème), son **alignement** (gauche, centre, droite), sa **taille** et sa **mise en forme** (gras, italique). Les boutons de la liste permettent d'ajouter, de monter, de descendre ou de supprimer une ligne (dix au maximum). Une ligne vide ne s'affiche pas. L'adresse d'un lien doit commencer par `https://`, `http://`, `mailto:`, `tel:` ou `/`.
+
+> **Exemple.** Une médiathèque ajoute une ligne de texte « Service informatique - poste 4512 » en petit et en gris, puis un lien « Signaler un problème » vers son adresse d'assistance.
+
 ## Configuration : export, import et modèles
 
 *Paramètres > Configuration.* Un **fichier de configuration** (JSON) transporte le réglage d'un site vers un autre, ou sert de sauvegarde du paramétrage.

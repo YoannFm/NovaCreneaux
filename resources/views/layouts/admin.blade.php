@@ -165,6 +165,7 @@
 
         <footer class="footer">
             <div class="container-fluid text-center text-muted" style="font-size:.78rem;">
+                @include('layouts._admin_footer_items')
                 <div>
                     &copy; Copyright 2025{{ now()->year > 2025 ? ' - ' . now()->year : '' }} -
                     <a href="https://github.com/{{ config('nova.repo') }}" target="_blank" rel="noopener"

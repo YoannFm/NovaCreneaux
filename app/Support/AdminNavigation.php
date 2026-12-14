@@ -60,6 +60,7 @@ class AdminNavigation
                     $this->link('Authentification', null, 'admin.settings.auth', self::ADMIN_ONLY),
                     $this->link("Compte de l'établissement", null, 'admin.settings.sso', self::ADMIN_ONLY),
                     $this->link('Connexions externes', null, 'admin.settings.social', self::ADMIN_ONLY),
+                    $this->link('Pied de page', null, 'admin.settings.footer', self::ADMIN_ONLY),
                     $this->link('Sécurité', null, 'admin.settings.security', self::ADMIN_ONLY),
                     $this->link('E-mail', null, 'admin.settings.mail', self::ADMIN_ONLY),
                     $this->link('E-mails, PDF et pages', null, 'admin.documents.index', self::ADMIN_ONLY, 'admin.documents.*'),
