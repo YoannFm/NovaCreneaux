@@ -61,7 +61,7 @@ Installées par Composer (`composer.lock`). Chaque paquet garde son fichier de l
 | `laravel/sanctum` | v4.3.3 | MIT |
 | `laravel/serializable-closure` | v2.2.0 | MIT |
 | `laravel/tinker` | v3.0.2 | MIT |
-| `league/commonmark` | 2.10.12 | BSD-3-Clause |
+| `league/commonmark` | 2.11.2 | BSD-3-Clause |
 | `league/config` | v1.2.0 | BSD-3-Clause |
 | `league/flysystem` | 3.36.0 | MIT |
 | `league/flysystem-local` | 3.35.3 | MIT |
