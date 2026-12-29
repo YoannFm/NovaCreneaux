@@ -49,7 +49,7 @@ Installées par Composer (`composer.lock`). Chaque paquet garde son fichier de l
 | `dompdf/php-font-lib` | 1.0.2 | LGPL-2.1-or-later |
 | `dompdf/php-svg-lib` | 1.0.2 | LGPL-3.0-or-later |
 | `dragonmantank/cron-expression` | v3.6.1 | MIT |
-| `egulias/email-validator` | 4.0.5 | MIT |
+| `egulias/email-validator` | 4.0.7 | MIT |
 | `fruitcake/php-cors` | v1.4.0 | MIT |
 | `graham-campbell/result-type` | v1.2.0 | MIT |
 | `guzzlehttp/guzzle` | 8.8.1 | MIT |
@@ -61,18 +61,18 @@ Installées par Composer (`composer.lock`). Chaque paquet garde son fichier de l
 | `laravel/sanctum` | v4.3.3 | MIT |
 | `laravel/serializable-closure` | v2.2.0 | MIT |
 | `laravel/tinker` | v3.0.2 | MIT |
-| `league/commonmark` | 2.11.2 | BSD-3-Clause |
+| `league/commonmark` | 2.12.1 | BSD-3-Clause |
 | `league/config` | v1.2.0 | BSD-3-Clause |
 | `league/flysystem` | 3.36.0 | MIT |
 | `league/flysystem-local` | 3.35.3 | MIT |
 | `league/mime-type-detection` | 1.17.0 | MIT |
 | `league/uri` | 7.10.1 | MIT |
 | `league/uri-interfaces` | 7.10.1 | MIT |
-| `masterminds/html5` | 2.13.0 | MIT |
+| `masterminds/html5` | 2.15.1 | MIT |
 | `monolog/monolog` | 3.13.0 | MIT |
-| `nesbot/carbon` | 3.15.2 | MIT |
+| `nesbot/carbon` | 3.17.0 | MIT |
 | `nette/schema` | v1.4.0 | BSD-3-Clause ou GPL-2.0-only ou GPL-3.0-only |
-| `nette/utils` | v4.1.6 | BSD-3-Clause ou GPL-2.0-only ou GPL-3.0-only |
+| `nette/utils` | v4.1.7 | BSD-3-Clause ou GPL-2.0-only ou GPL-3.0-only |
 | `nikic/php-parser` | v5.7.0 | BSD-3-Clause |
 | `nunomaduro/termwind` | v2.4.1 | MIT |
 | `paragonie/pqcrypto_compat` | v0.3.4 | ISC |
